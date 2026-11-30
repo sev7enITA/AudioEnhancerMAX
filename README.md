@@ -2,7 +2,7 @@
 
 # AudioEnhancerMAX
 
-**Current public BETAs.** Apple Silicon Mac has a notarized [4.1.17 DMG, build 4.1.21](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1) with narration aligned to scene timestamps. Android has the signed [Companion 4.1.10 APK, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1). Both include Review Desk export checks. iOS 4.1.9 build 17 is prepared for TestFlight, with enrollment pending.
+**Current public BETAs.** Apple Silicon Mac has a notarized [4.1.17 DMG, build 4.1.21](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1) with narration aligned to scene timestamps. Android has the signed [Companion 4.1.10 APK, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1). Both include Review Desk export checks. [iOS Companion 4.1.9 beta, build 17](https://testflight.apple.com/join/SZhfrBzn) is open on TestFlight for iOS and iPadOS 17 or later. Studio and Review Desk use adaptive layouts for iPhone Duo, previewed in the simulator. The App Store release is in preparation.
 
 [Project wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki) · [Linux feasibility](https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#linux-desktop)
 
