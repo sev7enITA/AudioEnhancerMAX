@@ -2,11 +2,13 @@
 
 # AudioEnhancerMAX
 
-**Current public BETAs.** Apple Silicon Mac has a notarized [4.1.17 DMG, build 4.1.21](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1) with narration aligned to scene timestamps. Android has the signed [Companion 4.1.10 APK, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1). Both include Review Desk export checks. [iOS Companion 4.1.9 beta, build 17](https://testflight.apple.com/join/SZhfrBzn) is open on TestFlight for iOS and iPadOS 17 or later. Studio and Review Desk use adaptive layouts for iPhone Duo, previewed in the simulator. The App Store release is in preparation.
+**On the App Store.** [AudioEnhancerMAX for Mac 4.1.18 (build 4.1.22)](https://apps.apple.com/app/audioenhancermax/id6791591803) includes local C2PA verification, Studio and Review Desk. [Companion 1.0 for iPhone and iPad](https://apps.apple.com/app/audioenhancermax-companion/id6839935301) brings on-device editing, verification and review to iOS and iPadOS 17 or later. [Release notes](releases/APP_STORE_2026-12-04.md).
+
+**Direct betas.** Apple Silicon Mac has the signed and notarized [4.1.17 DMG, build 4.1.21](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1). Android has the signed [Companion 4.1.10 APK, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1). Both include Review Desk export checks.
 
 [Project wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki) · [Linux feasibility](https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#linux-desktop)
 
-[Release guide](https://www.fabriziodegni.com/AudioEnhancerMAX/release-4.html) · [Downloads and checksums](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html) · [Release evidence](https://www.fabriziodegni.com/AudioEnhancerMAX/status.html) · [Watch the English trailer](https://www.fabriziodegni.com/AudioEnhancerMAX/release-4.html#trailer)
+[App Store release guide](https://www.fabriziodegni.com/AudioEnhancerMAX/release-4-1-18.html) · [Downloads and checksums](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html) · [Release evidence](https://www.fabriziodegni.com/AudioEnhancerMAX/status.html) · [Watch the English trailer](https://www.fabriziodegni.com/AudioEnhancerMAX/release-4.html#trailer)
 
 **Earlier release:** **[Mac 4.1.2 BETA](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.2-beta.1)** refreshes the workspace and detects acceleration on the Mac running it. [Downloads](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html#beta-4-1-2) · [C2PA test samples](https://www.fabriziodegni.com/AudioEnhancerMAX/#verify-content-4-1-2).
 
@@ -78,10 +80,10 @@ Requires Apple Silicon and macOS 13+.
 
 | Channel | Download and status |
 | --- | --- |
-| Latest stable | [3.9.0, build 3.9.2](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0): Music brief assistant and updated dependency pins |
+| Stable direct download | [3.9.0, build 3.9.2](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0): Music brief assistant and updated dependency pins |
 | Previous stable | [3.8.3, build 3.8.4](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.8.3): retained for rollback |
 | Earlier experimental preview | [3.9.0 Experimental 1, build 3.9.1](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0-experimental.1): separate installation and data; its Music brief feature is now part of stable 3.9.0 |
-| Mac App Store | A separate distribution workflow. This release does not establish App Store availability or approval. |
+| Mac App Store | [4.1.18, build 4.1.22](https://apps.apple.com/app/audioenhancermax/id6791591803): local C2PA verification, Studio and Review Desk. [Changelog](releases/APP_STORE_2026-12-04.md#mac-4118). |
 
 [Compare downloads](https://fabriziodegni.com/AudioEnhancerMAX/download.html) · [SourceForge mirror](https://sourceforge.net/projects/audioenhancermax/files/v3.9.0/).
 

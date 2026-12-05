@@ -2,6 +2,12 @@
 
 All notable changes to AudioEnhancerMAX are documented here.
 
+## Mac App Store 4.1.18 and Companion 1.0 (2026-12-04)
+
+- Mac 4.1.18 (build 4.1.22) adds local C2PA file verification, multitrack Studio, and Review Desk for captions, chapters, clips and A/B listening. It also brings timed narration, short-clip peak normalization, and the Music brief builder to the Mac App Store.
+- Companion 1.0 is the first App Store release for iPhone and iPad. It includes local selection editing, C2PA and SHA-256 verification, and caption, chapter and clip review with JSON handoff.
+- The [App Store release notes](releases/APP_STORE_2026-12-04.md) link to both Apple listings and the separate Mac and Android direct packages.
+
 ## [3.9.0 / build 3.9.2] - 2026-10-27
 
 ### Added
