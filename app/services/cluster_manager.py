@@ -12,9 +12,11 @@ import struct
 import threading
 import time
 from collections import OrderedDict
+from ipaddress import IPv4Address, IPv4Interface
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+import psutil
 import soundfile as sf
 
 logger = logging.getLogger(__name__)
@@ -147,14 +149,15 @@ class ClusterManager:
                     data, addr = sock.recvfrom(8192)
                     ip = addr[0]
 
-                    # Skip packets from our own IP
-                    if self._is_local_ip(ip):
-                        continue
-
                     if data.startswith(DISCOVERY_MAGIC):
+                        interfaces = self._ipv4_interfaces()
+                        if any(ip == str(interface.ip) for interface in interfaces):
+                            continue
                         payload_str = data[len(DISCOVERY_MAGIC):].decode("utf-8")
                         payload = json.loads(payload_str)
                         port = payload.get("port", WORKER_API_PORT)
+                        if not self._is_worker_endpoint(ip, port, interfaces):
+                            continue
 
                         # Register or update worker
                         key = f"{ip}:{port}"
@@ -197,29 +200,22 @@ class ClusterManager:
             except (AttributeError, OSError):
                 pass
 
-            local_ip = self._get_local_ip()
-            payload = json.dumps({
-                "ip": local_ip,
-                "port": 8000,
-                "name": "AudioEnhancerMAX",
-                "cluster_api": f"http://{local_ip}:8000/api/cluster/add",
-            }).encode("utf-8")
-
-            message = SERVER_MAGIC + payload
-
-            logger.info(f" Server announcer broadcasting on UDP:{SERVER_ANNOUNCE_PORT} (server IP: {local_ip})")
+            logger.info("Server announcer broadcasting on UDP:%d", SERVER_ANNOUNCE_PORT)
 
             while self._running:
                 try:
-                    # Broadcast to 255.255.255.255 and subnet broadcasts
-                    for broadcast_addr in self._get_broadcast_addresses():
-                        try:
-                            packet = socket.inet_aton(broadcast_addr)
-                            sock.sendto(message, (broadcast_addr, SERVER_ANNOUNCE_PORT))
-                        except Exception:
-                            pass
-                    # Always try global broadcast
-                    sock.sendto(message, ("255.255.255.255", SERVER_ANNOUNCE_PORT))
+                    for interface in self._ipv4_interfaces():
+                        if interface.ip.is_loopback or interface.network.prefixlen >= 31:
+                            continue
+                        local_ip = str(interface.ip)
+                        payload = json.dumps({
+                            "ip": local_ip,
+                            "port": 8000,
+                            "name": "AudioEnhancerMAX",
+                            "cluster_api": f"http://{local_ip}:8000/api/cluster/add",
+                        }).encode("utf-8")
+                        broadcast = str(interface.network.broadcast_address)
+                        sock.sendto(SERVER_MAGIC + payload, (broadcast, SERVER_ANNOUNCE_PORT))
                 except Exception as e:
                     logger.debug(f"Server announce failed: {e}")
 
@@ -234,37 +230,44 @@ class ClusterManager:
                 pass
 
     @staticmethod
-    def _get_broadcast_addresses() -> list:
-        """Get subnet broadcast addresses for all interfaces."""
-        import ipaddress
-        addresses = []
+    def _ipv4_interfaces() -> list[IPv4Interface]:
+        interfaces = []
+        for addresses in psutil.net_if_addrs().values():
+            for address in addresses:
+                if address.family == socket.AF_INET and address.netmask:
+                    interfaces.append(IPv4Interface(f"{address.address}/{address.netmask}"))
+        return interfaces
+
+    @staticmethod
+    def _is_worker_endpoint(ip: str, port: int, interfaces: list[IPv4Interface]) -> bool:
+        if type(port) is not int or not 1 <= port <= 65535:
+            return False
         try:
-            for iface_name in socket.if_nameindex():
-                try:
-                    # Get addresses for each interface using netifaces-like approach
-                    pass
-                except Exception:
-                    pass
-            # Fallback: derive from local IP
-            local_ip = ClusterManager._get_local_ip()
-            if local_ip != "unknown":
-                # Assume /24 subnet
-                parts = local_ip.split(".")
-                if len(parts) == 4:
-                    addresses.append(f"{parts[0]}.{parts[1]}.{parts[2]}.255")
-        except Exception:
-            pass
-        return addresses
+            address = IPv4Address(ip)
+        except ValueError:
+            return False
+        if address.is_unspecified or address.is_multicast or address.is_reserved:
+            return False
+        return any(
+            address in interface.network
+            and (
+                interface.network.prefixlen >= 31
+                or address not in (interface.network.network_address, interface.network.broadcast_address)
+            )
+            for interface in interfaces
+        )
 
     async def add_worker(self, ip: str, port: int = WORKER_API_PORT) -> dict:
         """Manually add a worker by IP address."""
         import httpx
 
+        if not self._is_worker_endpoint(ip, port, self._ipv4_interfaces()):
+            return {"status": "error", "message": "Use a worker IPv4 address on a connected local network and a valid port."}
         key = f"{ip}:{port}"
         worker = WorkerInfo(ip, port)
 
         try:
-            async with httpx.AsyncClient(timeout=10) as client:
+            async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
                 resp = await client.get(f"{worker.url}/worker/health")
                 if resp.status_code == 200:
                     data = resp.json()
@@ -315,33 +318,11 @@ class ClusterManager:
             "worker_api_port": WORKER_API_PORT,
         }
 
-    @staticmethod
-    def _get_local_ip() -> str:
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.connect(("8.8.8.8", 80))
-            ip = s.getsockname()[0]
-            s.close()
-            return ip
-        except Exception:
-            return "unknown"
-
-    @staticmethod
-    def _is_local_ip(ip: str) -> bool:
-        """Check if an IP belongs to this machine."""
-        try:
-            local_ips = set()
-            local_ips.add("127.0.0.1")
-            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-                local_ips.add(info[4][0])
-            # Also check via UDP trick
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.connect(("8.8.8.8", 80))
-            local_ips.add(s.getsockname()[0])
-            s.close()
-            return ip in local_ips
-        except Exception:
-            return False
+    def _get_local_ip(self) -> str:
+        return next(
+            (str(interface.ip) for interface in self._ipv4_interfaces() if not interface.ip.is_loopback),
+            "unknown",
+        )
 
     def _expire_stale_workers(self):
         """Mark workers as offline if not seen for 30+ seconds."""
@@ -475,6 +456,8 @@ class ClusterManager:
         """Send an audio chunk to a worker for processing."""
         import httpx
 
+        if not self._is_worker_endpoint(worker.ip, worker.port, self._ipv4_interfaces()):
+            raise ValueError("Worker is no longer on a connected local network")
         worker.status = "busy"
         worker.current_task = f"chunk-{chunk_id}"
 
@@ -486,7 +469,7 @@ class ClusterManager:
         start_time = time.time()
 
         try:
-            async with httpx.AsyncClient(timeout=120) as client:
+            async with httpx.AsyncClient(timeout=120, trust_env=False) as client:
                 resp = await client.post(
                     f"{worker.url}/worker/process",
                     files={"audio": ("chunk.wav", wav_bytes, "audio/wav")},
@@ -561,9 +544,13 @@ class ClusterManager:
         """Ping all workers and update status."""
         import httpx
 
-        for key, worker in list(self._workers.items()):
+        interfaces = self._ipv4_interfaces()
+        for worker in list(self._workers.values()):
+            if not self._is_worker_endpoint(worker.ip, worker.port, interfaces):
+                worker.status = "offline"
+                continue
             try:
-                async with httpx.AsyncClient(timeout=5) as client:
+                async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
                     resp = await client.get(f"{worker.url}/worker/health")
                     if resp.status_code == 200:
                         worker.status = "online"

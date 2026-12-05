@@ -1,13 +1,16 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
 
-from app.services import voice_profiles
+from app.services import voice_clone_worker, voice_profiles
 
 
 class VoiceProfileTests(unittest.TestCase):
@@ -79,6 +82,51 @@ class VoiceProfileTests(unittest.TestCase):
             self.assertEqual(linked["engine"], "future_engine")
             self.assertEqual(linked["seconds"], 7.5)
             self.assertTrue(linked["available"])
+
+    def test_synthesis_adapter_uses_private_job_files(self):
+        sr = 24000
+        samples = np.zeros(480, dtype=np.float32)
+        cloner = SimpleNamespace(
+            sample_rate=sr,
+            name="test-engine",
+            synthesize=lambda *_args, **_kwargs: samples,
+            close=lambda: None,
+        )
+        config = SimpleNamespace(tts=SimpleNamespace(
+            backend="local", model="test-model", steps=1,
+            external_commands={}, external_timeout_seconds=1,
+        ))
+        runtime_modules = {
+            "makemyvoice.audio": SimpleNamespace(io=SimpleNamespace()),
+            "makemyvoice.tts.base": SimpleNamespace(build=lambda *_args, **_kwargs: cloner),
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            storage = Path(temporary)
+            capability = {"available": True, "backend": cloner.name}
+
+            def run_worker(command, **_kwargs):
+                job_id = command[command.index("--job-id") + 1]
+                request = json.loads((storage / job_id / "request.json").read_text(encoding="utf-8"))
+                self.assertEqual(set(request), {"text", "reference_text", "speed", "source_profile_id"})
+                voice_clone_worker.synthesize(job_id, storage)
+                return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+            with (
+                patch.object(voice_profiles, "VOICE_PROFILES_DIR", storage),
+                patch.object(voice_profiles, "MAKEMYVOICE_ROOT", storage),
+                patch.object(voice_profiles, "clone_adapter_capabilities", return_value=capability),
+                patch.object(voice_profiles, "build_profile_reference",
+                             return_value=(samples, sr, "Reference", {"name": "Local profile"})),
+                patch.object(voice_profiles.subprocess, "run", side_effect=run_worker),
+                patch.object(voice_clone_worker, "VOICE_PROFILES_DIR", storage),
+                patch.object(voice_clone_worker, "_load_runtime", return_value=(config, "1.0")),
+                patch.dict(sys.modules, runtime_modules),
+            ):
+                audio, output_sr, metadata = voice_profiles.synthesize_voice_profile("Test", "local")
+            self.assertEqual(len(audio), len(samples))
+            self.assertEqual(output_sr, sr)
+            self.assertEqual(metadata["engine"], cloner.name)
+            self.assertEqual(list(storage.iterdir()), [])
 
     def test_enrollment_requires_voice_owner_consent(self):
         with tempfile.TemporaryDirectory() as temporary:

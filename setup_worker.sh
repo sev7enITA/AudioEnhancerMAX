@@ -7,6 +7,14 @@
 
 set -e
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+WORKER_SOURCE="${WORKER_SCRIPT:-$SCRIPT_DIR/app/services/edge_worker.py}"
+if [[ ! -f "$WORKER_SOURCE" ]]; then
+    echo "Worker source not found. Run from a checkout or set WORKER_SCRIPT to your local edge_worker.py."
+    exit 1
+fi
+WORKER_SOURCE="$(cd -- "$(dirname -- "$WORKER_SOURCE")" && pwd)/$(basename -- "$WORKER_SOURCE")"
+
 echo "╔══════════════════════════════════════════════════╗"
 echo "║  AudioEnhancerMAX — Edge Worker Setup            ║"
 echo "║  Setting up your phone as a compute node...      ║"
@@ -19,7 +27,7 @@ pkg update -y && pkg upgrade -y
 
 # 2. Install system dependencies
 echo "▶ [2/6] Installing system dependencies..."
-pkg install -y python git build-essential cmake libopenblas patchelf
+pkg install -y python git build-essential cmake libopenblas patchelf libsndfile
 
 # 3. Install Python system packages (avoid compilation issues)
 echo "▶ [3/6] Installing Python scientific packages..."
@@ -36,24 +44,19 @@ echo "▶ [5/6] Installing Python packages..."
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 
-pip install --upgrade pip
-pip install fastapi uvicorn soundfile noisereduce httpx
+# Termux maintains pip through its Python package.
+python -m pip install --only-binary=:all: fastapi uvicorn python-multipart soundfile noisereduce httpx
 
 # psutil doesn't support Android — skip it (worker has fallbacks)
-pip install psutil 2>/dev/null || echo "⚠ psutil not available on Android (using /proc fallback)"
+python -m pip install --only-binary=:all: psutil 2>/dev/null || echo "⚠ psutil not available on Android (using /proc fallback)"
 
 # Try pedalboard (may fail on some ARM devices)
-pip install pedalboard 2>/dev/null || echo "⚠ pedalboard not available on this device (DSP will use fallback)"
+python -m pip install --only-binary=:all: pedalboard 2>/dev/null || echo "⚠ pedalboard not available on this device (DSP will use fallback)"
 
-# 6. Download worker script
-echo "▶ [6/6] Downloading edge worker..."
-
-# If MAC_IP is set, download from orchestrator
-if [ -n "$MAC_IP" ]; then
-    curl -sSL "http://${MAC_IP}:8000/static/edge_worker.py" -o edge_worker.py
-else
-    echo "⚠ MAC_IP not set. Please copy edge_worker.py manually."
-    echo "   Example: scp user@mac:~/AudioEnhancer/app/services/edge_worker.py ."
+# 6. Install the worker source from the local checkout or a trusted copy.
+echo "▶ [6/6] Installing edge worker..."
+if [[ ! "$WORKER_SOURCE" -ef edge_worker.py ]]; then
+    install -m 0644 "$WORKER_SOURCE" edge_worker.py
 fi
 
 # Create launcher script
@@ -71,7 +74,10 @@ echo "   Device: $DEVICE_MODEL"
 echo "   Port: 8877"
 echo ""
 
-python3 edge_worker.py --port 8877 --name "$WORKER_NAME"
+if [[ -z "${WORKER_HOST:-}" ]]; then
+    echo "Set WORKER_HOST to this phone's Wi-Fi IPv4 address to enable LAN discovery."
+fi
+python3 edge_worker.py --host "${WORKER_HOST:-127.0.0.1}" --port 8877 --name "$WORKER_NAME"
 LAUNCHER
 chmod +x start_worker.sh
 
@@ -81,9 +87,9 @@ echo "║  ✅ Setup complete!                              ║"
 echo "║                                                  ║"
 echo "║  To start the worker:                            ║"
 echo "║    cd ~/audioenhancer-worker                     ║"
-echo "║    ./start_worker.sh                             ║"
+echo "║    WORKER_HOST=<phone-ip> ./start_worker.sh        ║"
 echo "║                                                  ║"
-echo "║  The worker will auto-announce on the network.   ║"
+echo "║  The worker announces on the selected interface. ║"
 echo "║  Or add manually from AudioEnhancerMAX UI:       ║"
 echo "║    Enter this phone's IP address + port 8877     ║"
 echo "╚══════════════════════════════════════════════════╝"

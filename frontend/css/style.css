@@ -2842,7 +2842,7 @@ select:focus {
     gap: 12px;
 }
 
-.setting-item label:first-child {
+.setting-item label:first-child, .readiness-status-label {
     font-size: 0.78rem;
     color: var(--text-secondary);
 }
@@ -5034,6 +5034,9 @@ body.navigation-open {
 .report-modal-backdrop {
     position: absolute;
     inset: 0;
+    width: 100%;
+    border: 0;
+    padding: 0;
     background: rgba(0, 0, 0, 0.78);
     backdrop-filter: blur(8px);
 }

@@ -412,9 +412,7 @@ def synthesize_speech(
         audio = _apply_pitch(audio, sr, pitch)
         engine_used = clone_metadata.get("engine", "makemyvoice")
         logger.info(
-            " Personal voice TTS: %s via %s - %.1fs generated",
-            clone_metadata.get("voice_profile_name", voice_profile_id),
-            engine_used,
+            " Personal voice TTS: %.1fs generated",
             len(audio) / sr,
         )
     elif is_kokoro:

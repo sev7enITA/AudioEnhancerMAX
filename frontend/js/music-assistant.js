@@ -346,5 +346,5 @@ function initMusicAssistant() {
     musicElement('retry').addEventListener('click', musicLoadPresets);
     musicElement('settings').addEventListener('click', musicOpenSettings);
     refreshMusicAssistantPrivacy();
-    musicLoadPresets();
+    void musicLoadPresets();
 }

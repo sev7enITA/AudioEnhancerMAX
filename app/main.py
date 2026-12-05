@@ -5,11 +5,13 @@ Optimized for Apple Silicon M3 MAX.
 """
 import os
 import asyncio
+import json
 import logging
 import mimetypes
 import re
 import uuid
 from pathlib import Path
+from threading import Lock
 from typing import Optional, List
 
 import numpy as np
@@ -49,6 +51,8 @@ from app.release import APP_VERSION, APP_BUILD as DEFAULT_APP_BUILD, RELEASE_CHA
 
 APP_BUILD = os.getenv("AEMAX_BUILD_NUMBER", DEFAULT_APP_BUILD)
 _PROCESSING_FILES: set[str] = set()
+_BATCH_TASKS: set[asyncio.Task] = set()
+_ROADMAP_VOTES_LOCK = Lock()
 SAFE_FILE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 STREAMABLE_AUDIO_VERSIONS = {"original", "processed"}
 DOWNLOAD_AUDIO_VERSIONS = {"original", "processed", "speech_edit", "watermarked", "tts"}
@@ -1228,25 +1232,21 @@ async def transcribe_audio_stream(request: TranscriptionRequest):
 
 
 @app.get("/api/transcribe/resume/{file_id}")
-async def check_transcript_resume(file_id: str):
+def check_transcript_resume(file_id: str):
     """Check if a partial transcript exists from a previous interrupted session."""
-    import json
     file_id = _require_file_id(file_id)
     output_path = OUTPUT_DIR / f"{file_id}_transcript.json"
-    if output_path.exists():
-        try:
-            with open(output_path) as f:
-                data = json.load(f)
-            return {
-                "has_partial": True,
-                "complete": data.get("complete", False),
-                "segments_count": data.get("segments_count", 0),
-                "text": data.get("text", ""),
-                "language": data.get("language", ""),
-            }
-        except Exception:
-            pass
-    return {"has_partial": False}
+    try:
+        data = json.loads(output_path.read_text(encoding="utf-8"))
+        return {
+            "has_partial": True,
+            "complete": data.get("complete", False),
+            "segments_count": data.get("segments_count", 0),
+            "text": data.get("text", ""),
+            "language": data.get("language", ""),
+        }
+    except (OSError, ValueError, AttributeError):
+        return {"has_partial": False}
 
 
 # ══════════════════════════════════════════════════════════
@@ -1857,10 +1857,11 @@ async def start_batch(request: BatchRequest):
             if preset:
                 options = ProcessingOptions(**preset["options"])
 
-    job = create_batch_job(job_id, file_ids, options)
+    create_batch_job(job_id, file_ids, options)
 
-    # Process files sequentially in background
-    asyncio.create_task(_process_batch(job_id, file_ids, options))
+    task = asyncio.create_task(_process_batch(job_id, file_ids, options))
+    _BATCH_TASKS.add(task)
+    task.add_done_callback(_BATCH_TASKS.discard)
 
     return {"job_id": job_id, "status": "started", "total_files": len(file_ids)}
 
@@ -2122,40 +2123,44 @@ def _count_steps(options: ProcessingOptions) -> int:
 # Routes - Community Roadmap Voting API
 # ══════════════════════════════════════════════════════════
 
+def _read_roadmap_votes() -> dict:
+    try:
+        votes = json.loads(ROADMAP_VOTES_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(votes, dict):
+        raise ValueError("Invalid roadmap vote data")
+    return votes
+
+
 @app.get("/api/roadmap/votes")
-async def get_roadmap_votes():
-    import json
-    votes_file = ROADMAP_VOTES_FILE
-    if votes_file.exists():
-        try:
-            with open(votes_file, "r") as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Failed to read votes file: {e}")
-    return {}
+def get_roadmap_votes():
+    try:
+        return _read_roadmap_votes()
+    except (OSError, ValueError):
+        logger.exception("Failed to read roadmap votes")
+        return {}
+
 
 @app.post("/api/roadmap/vote")
-async def vote_feature(request: dict):
-    import json
+def vote_feature(request: dict):
+    from app.services.artifact_store import atomic_json
+
     feature_id = request.get("feature_id")
-    if not feature_id:
+    if not isinstance(feature_id, str) or not feature_id:
         raise HTTPException(400, "Missing feature_id")
 
-    votes_file = ROADMAP_VOTES_FILE
-    votes = {}
-    if votes_file.exists():
+    with _ROADMAP_VOTES_LOCK:
         try:
-            with open(votes_file, "r") as f:
-                votes = json.load(f)
-        except Exception:
-            pass
+            votes = _read_roadmap_votes()
+            previous = votes.get(feature_id, 0)
+            if type(previous) is not int or previous < 0:
+                raise ValueError("Invalid roadmap vote count")
+            count = previous + 1
+            votes[feature_id] = count
+            atomic_json(ROADMAP_VOTES_FILE, votes)
+        except (OSError, ValueError) as exc:
+            logger.exception("Failed to save roadmap vote")
+            raise HTTPException(500, "Failed to save vote") from exc
 
-    votes[feature_id] = votes.get(feature_id, 0) + 1
-    try:
-        with open(votes_file, "w") as f:
-            json.dump(votes, f, indent=2)
-    except Exception as e:
-        logger.error(f"Failed to save votes: {e}")
-        raise HTTPException(500, f"Failed to save vote: {e}")
-
-    return {"feature_id": feature_id, "votes": votes[feature_id]}
+    return {"feature_id": feature_id, "votes": count}

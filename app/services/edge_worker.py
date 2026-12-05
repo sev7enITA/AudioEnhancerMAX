@@ -5,7 +5,7 @@ Lightweight FastAPI server that processes audio chunks for the main orchestrator
 Only DSP filters - no heavy ML models.
 
 Usage:
-  python3 edge_worker.py [--port 8877] [--name "My Phone"]
+  python3 edge_worker.py [--host WIFI_IPV4] [--port 8877] [--name "My Phone"]
 """
 import asyncio
 import io
@@ -282,10 +282,11 @@ async def process_audio(
 # Discovery Broadcast
 # ══════════════════════════════════════════════════════════
 
-def _broadcast_presence():
+def _broadcast_presence(host: str):
     """Periodically broadcast presence on the LAN."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    sock.bind((host, 0))
 
     payload = json.dumps({
         "port": WORKER_PORT,
@@ -314,19 +315,26 @@ def _broadcast_presence():
 
 if __name__ == "__main__":
     import argparse
+    from ipaddress import IPv4Address
 
     parser = argparse.ArgumentParser(description="AudioEnhancerMAX Edge Worker")
+    parser.add_argument("--host", type=IPv4Address, default=os.getenv("WORKER_HOST", "127.0.0.1"),
+                        help="IPv4 interface to bind; defaults to loopback")
     parser.add_argument("--port", type=int, default=WORKER_PORT)
     parser.add_argument("--name", type=str, default=WORKER_NAME)
     args = parser.parse_args()
+    if args.host.is_unspecified or args.host.is_multicast or args.host.is_reserved:
+        parser.error("--host must be a specific unicast IPv4 address")
 
     WORKER_PORT = args.port
     WORKER_NAME = args.name
     DEVICE_INFO["name"] = WORKER_NAME
 
-    # Start discovery broadcast in background
-    broadcast_thread = threading.Thread(target=_broadcast_presence, daemon=True)
-    broadcast_thread.start()
+    if not args.host.is_loopback:
+        broadcast_thread = threading.Thread(
+            target=_broadcast_presence, args=(str(args.host),), daemon=True,
+        )
+        broadcast_thread.start()
 
     logger.info(f" Edge Worker starting: {WORKER_NAME}")
     logger.info(f"   Device: {DEVICE_INFO['device_model']}")
@@ -335,4 +343,4 @@ if __name__ == "__main__":
     logger.info(f"   Port: {WORKER_PORT}")
     logger.info(f"   Filters: {len(AVAILABLE_FILTERS)} DSP filters available")
 
-    uvicorn.run(app, host="0.0.0.0", port=WORKER_PORT, log_level="info")
+    uvicorn.run(app, host=str(args.host), port=WORKER_PORT, log_level="info")

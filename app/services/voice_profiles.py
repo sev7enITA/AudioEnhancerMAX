@@ -513,16 +513,13 @@ def synthesize_voice_profile(text: str, profile_id: str, speed: float = 1.0) -> 
         sf.write(reference_path, reference, sr, subtype="PCM_16")
         request_path.write_text(json.dumps({
             "text": text,
-            "reference_audio": str(reference_path),
             "reference_text": reference_text,
-            "output_audio": str(output_path),
-            "result": str(result_path),
             "speed": speed,
             "source_profile_id": profile.get("source_profile_id"),
         }, ensure_ascii=False), encoding="utf-8")
         command = [
             str(python), "-m", "app.services.voice_clone_worker",
-            "--request", str(request_path), "--mmv-root", str(root),
+            "--job-id", temp.name, "--mmv-root", str(root),
         ]
         completed = subprocess.run(
             command,
