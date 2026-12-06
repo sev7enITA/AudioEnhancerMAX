@@ -6,9 +6,10 @@ import fi.iki.elonen.NanoHTTPD
 import java.io.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import javax.net.ssl.SSLContext
 
 /**
- * Embedded HTTP server implementing the AudioEnhancerMAX Edge Worker API.
+ * Embedded HTTPS server implementing the AudioEnhancerMAX Edge Worker API.
  * Compatible with cluster_manager.py protocol:
  *   GET  /worker/health  — Health check + capabilities
  *   GET  /worker/status  — Current load
@@ -16,10 +17,15 @@ import java.nio.ByteOrder
  */
 class HttpServer(
     port: Int,
+    tls: SSLContext,
     private val deviceInfo: DeviceInfo,
     private val onTaskStarted: () -> Unit = {},
     private val onTaskCompleted: (durationMs: Long) -> Unit = {}
 ) : NanoHTTPD(port) {
+    init {
+        val protocols = tls.supportedSSLParameters.protocols.filter { it in setOf("TLSv1.2", "TLSv1.3") }
+        makeSecure(tls.serverSocketFactory, protocols.toTypedArray())
+    }
 
     private val tag = "HttpServer"
     private val gson = Gson()
