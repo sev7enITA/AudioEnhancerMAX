@@ -1,5 +1,6 @@
 package com.audioenhancermax.worker
 
+import android.os.Build
 import android.security.keystore.KeyProperties
 import android.security.keystore.KeyProtection
 import java.io.InputStream
@@ -48,6 +49,11 @@ internal object WorkerTls {
         val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
             init(store, null)
         }
-        return SSLContext.getInstance("TLS").apply { init(keys.keyManagers, null, null) }
+        val context = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            SSLContext.getInstance("TLSv1.3")
+        } else {
+            SSLContext.getInstance("TLSv1.2")
+        }
+        return context.apply { init(keys.keyManagers, null, null) }
     }
 }
