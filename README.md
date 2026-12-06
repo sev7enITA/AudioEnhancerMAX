@@ -70,7 +70,7 @@ AudioEnhancerMAX has also been recognized with the **SourceForge Rising Star Awa
 | Transcription | Faster-Whisper, streaming SSE delivery, TXT/SRT/VTT/JSON export, crash-resilient partial saves |
 | TTS | Local Kokoro, optional Edge Neural, expressive rewrite, and named MakeMyVoice personal-voice profiles |
 | Monitoring | Whole-system, SoC, and AudioEnhancer process CPU plus GPU/ANE/RAM/power/thermal data; adaptive ETA only when real progress exists |
-| Edge compute | Android Kotlin worker app with HTTP processing and UDP discovery on trusted LANs |
+| Edge compute | Android Kotlin worker app with HTTPS processing and UDP discovery on trusted LANs |
 
 ## Quick Start
 
@@ -148,7 +148,7 @@ export AEMAX_MAKEMYVOICE_ROOT="/absolute/path/to/MakeMyVoice"
 
 ## Android Edge Worker
 
-The native Android worker lives in [android-worker](android-worker/). It exposes a small HTTP service on port `8877` and advertises itself to the master over UDP on trusted local networks.
+The native Android worker lives in [android-worker](android-worker/). It exposes an HTTPS service on port `8877` and advertises itself to the master over UDP on trusted local networks. See the [edge worker setup](docs/edge-computing.md) for certificate provisioning.
 
 ```bash
 cd android-worker
@@ -194,7 +194,7 @@ AudioEnhancerMAX should be evaluated as a **local-first, AI-assisted tool**, not
 | Kokoro TTS | Runs locally when installed | Local model availability depends on installed packages and voice assets. |
 | Edge Neural TTS | Optional external service | Text is sent to Microsoft Edge TTS when this engine is selected. |
 | MakeMyVoice personal voices | Optional local sibling runtime | Named profiles and defaults are owned by AudioEnhancerMAX; reference selection, cloning and approved fine-tuned models are resolved through the current MakeMyVoice runtime. Explicit voice-owner consent is required for enrollment. |
-| Android edge workers | Audio chunks are sent over trusted LAN | Use only with devices you control and networks you trust. |
+| Android edge workers | Audio chunks are sent over certificate-verified HTTPS on the LAN | Use only with devices you control and networks you trust. |
 | SourceForge badge | Browser loads SourceForge badge script on public pages | This is presentation metadata, not part of the audio pipeline. |
 
 For governance-sensitive workflows, keep the original audio, record the selected preset/options, review AI-generated transcripts, and document any external engine used for TTS or distribution.

@@ -339,6 +339,9 @@ async def remove_cluster_worker(req: WorkerAddRequest):
 async def cluster_health_check():
     """Ping all workers and update their status."""
     from app.services.cluster_manager import cluster_manager
+    from app.services.runtime_settings import external_service_allowed
+    if not external_service_allowed("trusted-lan"):
+        raise HTTPException(403, "Trusted-LAN processing is disabled in Settings")
     await cluster_manager.health_check_all()
     return await cluster_manager.get_status()
 

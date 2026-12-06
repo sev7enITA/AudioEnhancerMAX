@@ -13,7 +13,7 @@ import java.net.NetworkInterface
 
 /**
  * Foreground service keeping the Edge Worker alive.
- * Runs the HTTP server and UDP discovery broadcaster continuously.
+ * Runs the HTTPS server and UDP discovery broadcaster continuously.
  */
 class WorkerService : Service() {
 
@@ -36,6 +36,8 @@ class WorkerService : Service() {
             private set
         var deviceInfo: DeviceInfo? = null
             private set
+        var startError: String? = null
+            private set
         var localIp: String = "unknown"
             private set
     }
@@ -49,6 +51,8 @@ class WorkerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (isRunning) return START_STICKY
+        startError = null
         val port = intent?.getIntExtra("port", DEFAULT_PORT) ?: DEFAULT_PORT
 
         // Start foreground immediately
@@ -59,32 +63,39 @@ class WorkerService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        // Acquire wake lock
+        localIp = getLocalIpAddress()
+        val device = DeviceInfo.detect()
+        deviceInfo = device
+
+        try {
+            val server = HttpServer(
+                port = port,
+                tls = WorkerTls.context(),
+                deviceInfo = device,
+                onTaskStarted = { updateNotification("Processing audio...") },
+                onTaskCompleted = {
+                    updateNotification("Online: ${httpServer?.tasksCompleted ?: 0} tasks completed")
+                }
+            )
+            server.start()
+            httpServer = server
+        } catch (error: Exception) {
+            startError = "Could not start HTTPS. Check the worker certificate and port."
+            Log.w(TAG, "HTTPS worker startup failed", error)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AudioEnhancerMAX::Worker")
-        wakeLock?.acquire(24 * 60 * 60 * 1000L) // 24 hours max
-
-        // Detect device
-        localIp = getLocalIpAddress()
-        deviceInfo = DeviceInfo.detect()
-
-        // Start HTTP server
-        httpServer = HttpServer(
-            port = port,
-            deviceInfo = deviceInfo!!,
-            onTaskStarted = { updateNotification("⚡ Processing audio...") },
-            onTaskCompleted = { ms ->
-                updateNotification("✅ Online — ${httpServer?.tasksCompleted ?: 0} tasks completed")
-            }
-        )
-        httpServer?.start()
+        wakeLock?.acquire(24 * 60 * 60 * 1000L)
 
         // Start discovery broadcaster (announces this worker)
-        discoveryBroadcaster = DiscoveryBroadcaster(port, deviceInfo!!)
+        discoveryBroadcaster = DiscoveryBroadcaster(port, device)
         discoveryBroadcaster?.start()
 
-        // Start server discovery listener (finds the desktop server and auto-registers)
-        serverDiscoveryListener = ServerDiscoveryListener(port, deviceInfo!!)
+        // Listen for desktop announcements. The desktop verifies this worker over HTTPS.
+        serverDiscoveryListener = ServerDiscoveryListener()
         serverDiscoveryListener?.start()
 
         isRunning = true
@@ -99,9 +110,10 @@ class WorkerService : Service() {
 
     override fun onDestroy() {
         httpServer?.stop()
+        httpServer = null
         discoveryBroadcaster?.stop()
         serverDiscoveryListener?.stop()
-        wakeLock?.release()
+        wakeLock?.takeIf { it.isHeld }?.release()
         isRunning = false
         instance = null
         Log.i(TAG, "Worker stopped")

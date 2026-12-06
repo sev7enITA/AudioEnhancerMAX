@@ -348,3 +348,12 @@ function initMusicAssistant() {
     refreshMusicAssistantPrivacy();
     void musicLoadPresets();
 }
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        musicAssistantState, musicReadBrief, musicApplyPreset, musicRevise,
+        musicBuild, musicOpenSettings, musicExportData, musicRefine,
+        musicPreviewPreset, musicAppendSuggestions, musicCopy, musicLoadPresets,
+        refreshMusicAssistantPrivacy,
+    };
+}

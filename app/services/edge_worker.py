@@ -5,7 +5,7 @@ Lightweight FastAPI server that processes audio chunks for the main orchestrator
 Only DSP filters - no heavy ML models.
 
 Usage:
-  python3 edge_worker.py [--host WIFI_IPV4] [--port 8877] [--name "My Phone"]
+  python3 edge_worker.py --tls-cert worker.pem --tls-key worker.key [--host WIFI_IPV4]
 """
 import asyncio
 import io
@@ -14,6 +14,7 @@ import logging
 import os
 import platform
 import socket
+import ssl
 import struct
 import subprocess
 import sys
@@ -290,6 +291,7 @@ def _broadcast_presence(host: str):
 
     payload = json.dumps({
         "port": WORKER_PORT,
+        "transport": "https",
         "name": DEVICE_INFO["name"],
         "device_model": DEVICE_INFO["device_model"],
         "cpu_cores": DEVICE_INFO["cpu_cores"],
@@ -322,7 +324,12 @@ if __name__ == "__main__":
                         help="IPv4 interface to bind; defaults to loopback")
     parser.add_argument("--port", type=int, default=WORKER_PORT)
     parser.add_argument("--name", type=str, default=WORKER_NAME)
+    parser.add_argument("--tls-cert", default=os.getenv("WORKER_TLS_CERT"),
+                        help="PEM server certificate with an IP subject alternative name")
+    parser.add_argument("--tls-key", default=os.getenv("WORKER_TLS_KEY"), help="PEM private key")
     args = parser.parse_args()
+    if not args.tls_cert or not args.tls_key:
+        parser.error("HTTPS requires --tls-cert and --tls-key (or WORKER_TLS_CERT and WORKER_TLS_KEY)")
     if args.host.is_unspecified or args.host.is_multicast or args.host.is_reserved:
         parser.error("--host must be a specific unicast IPv4 address")
 
@@ -343,4 +350,7 @@ if __name__ == "__main__":
     logger.info(f"   Port: {WORKER_PORT}")
     logger.info(f"   Filters: {len(AVAILABLE_FILTERS)} DSP filters available")
 
-    uvicorn.run(app, host=str(args.host), port=WORKER_PORT, log_level="info")
+    uvicorn.run(
+        app, host=str(args.host), port=WORKER_PORT, log_level="info",
+        ssl_certfile=args.tls_cert, ssl_keyfile=args.tls_key, ssl_version=ssl.PROTOCOL_TLS_SERVER,
+    )

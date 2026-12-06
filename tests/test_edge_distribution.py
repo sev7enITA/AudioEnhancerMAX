@@ -1,6 +1,14 @@
+import asyncio
+import os
+import socket
+import subprocess
+import sys
+import tempfile
 import time
 import unittest
 from ipaddress import IPv4Interface
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -52,6 +60,73 @@ class EdgeDistributionTests(unittest.IsolatedAsyncioTestCase):
         worker.available_filters = list(AVAILABLE_FILTERS)
         manager._workers["127.0.0.2:8877"] = worker
         self.assertFalse(manager.can_distribute({"frequency_restoration": True}))
+
+
+class EdgeWorkerHttpsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_verified_https_offloads_audio_and_rejects_an_untrusted_certificate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            certificate = directory / "worker.pem"
+            key = directory / "worker.key"
+            subprocess.run([
+                "openssl", "req", "-x509", "-newkey", "ec",
+                "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "1",
+                "-subj", "/CN=AudioEnhancerMAX test worker",
+                "-addext", "subjectAltName=IP:127.0.0.1",
+                "-keyout", str(key), "-out", str(certificate),
+            ], check=True, capture_output=True, timeout=15)
+
+            with socket.socket() as reservation:
+                reservation.bind(("127.0.0.1", 0))
+                port = reservation.getsockname()[1]
+            with (directory / "worker.log").open("w+") as log:
+                with subprocess.Popen([
+                    sys.executable, "-m", "app.services.edge_worker", "--port", str(port),
+                    "--tls-cert", str(certificate), "--tls-key", str(key),
+                ], stdout=log, stderr=subprocess.STDOUT) as worker_process:
+                    try:
+                        await self.exercise_worker(port, certificate)
+                    except Exception:
+                        log.seek(0)
+                        print(log.read())
+                        raise
+                    finally:
+                        worker_process.terminate()
+                        worker_process.wait(timeout=5)
+
+    async def exercise_worker(self, port: int, certificate: Path) -> None:
+        manager = ClusterManager()
+        with patch.dict(os.environ, {"AEMAX_WORKER_CA_FILE": str(certificate)}):
+            for _ in range(50):
+                response = await manager.add_worker("127.0.0.1", port)
+                if response["status"] == "ok":
+                    break
+                await asyncio.sleep(0.1)
+            else:
+                self.fail(response["message"])
+
+            await manager.health_check_all()
+            self.assertEqual(len(manager.online_workers), 1)
+            self.assertIn("auto_eq", manager.online_workers[0].available_filters)
+            sample_rate = 16000
+            audio = (0.1 * np.sin(2 * np.pi * 440 * np.arange(sample_rate) / sample_rate)).astype(np.float32)
+            processed = await manager.process_distributed(audio, sample_rate, {"auto_eq": True})
+            self.assertEqual(processed.shape, audio.shape)
+            self.assertTrue(np.all(np.isfinite(processed)))
+            self.assertEqual(manager.online_workers[0].tasks_completed, 1)
+
+        worker = manager.online_workers[0]
+        untrusted = ClusterManager()
+        with patch.dict(os.environ, {"AEMAX_WORKER_CA_FILE": ""}):
+            with patch("app.services.cluster_manager.DATA_DIR", certificate.parent):
+                rejected = await untrusted.add_worker("127.0.0.1", port)
+                fallback = await manager.process_distributed(audio, sample_rate, {"auto_eq": True})
+        self.assertEqual(rejected["status"], "error")
+        self.assertEqual(untrusted.worker_count, 0)
+        self.assertEqual(worker.tasks_completed, 1)
+        self.assertEqual(manager.online_workers, [])
+        self.assertEqual(fallback.shape, audio.shape)
+        self.assertTrue(np.all(np.isfinite(fallback)))
 
 
 if __name__ == "__main__":

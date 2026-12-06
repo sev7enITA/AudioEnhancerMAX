@@ -71,9 +71,13 @@ WORKER_NAME="${DEVICE_MODEL}"
 
 echo "🚀 Starting AudioEnhancerMAX Edge Worker..."
 echo "   Device: $DEVICE_MODEL"
-echo "   Port: 8877"
+echo "   HTTPS port: 8877"
 echo ""
 
+if [[ -z "${WORKER_TLS_CERT:-}" || -z "${WORKER_TLS_KEY:-}" ]]; then
+    echo "Set WORKER_TLS_CERT and WORKER_TLS_KEY to the worker identity files. See docs/edge-computing.md."
+    exit 1
+fi
 if [[ -z "${WORKER_HOST:-}" ]]; then
     echo "Set WORKER_HOST to this phone's Wi-Fi IPv4 address to enable LAN discovery."
 fi
@@ -85,7 +89,7 @@ echo ""
 echo "╔══════════════════════════════════════════════════╗"
 echo "║  ✅ Setup complete!                              ║"
 echo "║                                                  ║"
-echo "║  To start the worker:                            ║"
+echo "║  Set WORKER_TLS_CERT and WORKER_TLS_KEY first.   ║"
 echo "║    cd ~/audioenhancer-worker                     ║"
 echo "║    WORKER_HOST=<phone-ip> ./start_worker.sh        ║"
 echo "║                                                  ║"

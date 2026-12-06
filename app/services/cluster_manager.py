@@ -7,17 +7,22 @@ import asyncio
 import io
 import json
 import logging
+import os
 import socket
-import struct
+import ssl
 import threading
 import time
 from collections import OrderedDict
 from ipaddress import IPv4Address, IPv4Interface
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+import httpx
 import numpy as np
 import psutil
 import soundfile as sf
+
+from app.config import DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -55,13 +60,14 @@ class WorkerInfo:
         self.benchmark_score = 0.0  # chunks/second
         self.status = "unknown"  # online, busy, offline
         self.last_seen = 0.0
+        self.last_probe = 0.0
         self.tasks_completed = 0
         self.total_processing_seconds = 0.0
         self.current_task = None
 
     @property
     def url(self) -> str:
-        return f"http://{self.ip}:{self.port}"
+        return f"https://{self.ip}:{self.port}"
 
     def to_dict(self) -> dict:
         return {
@@ -88,20 +94,24 @@ class ClusterManager:
 
     def __init__(self):
         self._workers: Dict[str, WorkerInfo] = OrderedDict()
-        self._lock = asyncio.Lock()
+        self._lock = threading.Lock()
         self._discovery_thread: Optional[threading.Thread] = None
         self._announce_thread: Optional[threading.Thread] = None
         self._running = False
 
+    def _worker_snapshot(self) -> list[WorkerInfo]:
+        with self._lock:
+            return list(self._workers.values())
+
     @property
     def worker_count(self) -> int:
-        return len(self._workers)
+        return len(self._worker_snapshot())
 
     @property
     def online_workers(self) -> List[WorkerInfo]:
         now = time.time()
         return [
-            w for w in self._workers.values()
+            w for w in self._worker_snapshot()
             if w.status in ("online", "busy") and (now - w.last_seen) < 30
         ]
 
@@ -159,21 +169,14 @@ class ClusterManager:
                         if not self._is_worker_endpoint(ip, port, interfaces):
                             continue
 
-                        # Register or update worker
+                        if payload.get("transport") != "https":
+                            continue
+
                         key = f"{ip}:{port}"
-                        if key not in self._workers:
-                            worker = WorkerInfo(ip, port)
-                            worker.name = payload.get("name", f"Worker-{ip}")
-                            worker.device_model = payload.get("device_model", "Unknown")
-                            worker.cpu_cores = payload.get("cpu_cores", 0)
-                            worker.ram_gb = payload.get("ram_gb", 0)
-                            worker.available_filters = payload.get("filters", [])
-                            worker.benchmark_score = payload.get("benchmark", 0)
-                            self._workers[key] = worker
-                            logger.info(f" Worker discovered: {worker.name} ({ip}:{port}) - {worker.device_model}")
-                        
-                        self._workers[key].status = "online"
-                        self._workers[key].last_seen = time.time()
+                        with self._lock:
+                            if key not in self._workers:
+                                self._workers[key] = WorkerInfo(ip, port)
+                                logger.info(" Discovered HTTPS worker at %s:%d", ip, port)
 
                 except socket.timeout:
                     # Check for stale workers every timeout cycle
@@ -212,7 +215,6 @@ class ClusterManager:
                             "ip": local_ip,
                             "port": 8000,
                             "name": "AudioEnhancerMAX",
-                            "cluster_api": f"http://{local_ip}:8000/api/cluster/add",
                         }).encode("utf-8")
                         broadcast = str(interface.network.broadcast_address)
                         sock.sendto(SERVER_MAGIC + payload, (broadcast, SERVER_ANNOUNCE_PORT))
@@ -257,44 +259,50 @@ class ClusterManager:
             for interface in interfaces
         )
 
-    async def add_worker(self, ip: str, port: int = WORKER_API_PORT) -> dict:
-        """Manually add a worker by IP address."""
-        import httpx
+    @staticmethod
+    def _tls_context() -> ssl.SSLContext:
+        configured = os.getenv("AEMAX_WORKER_CA_FILE")
+        local_ca = DATA_DIR / "edge-worker-ca.pem"
+        ca_file = Path(configured).expanduser() if configured else local_ca
+        return ssl.create_default_context(cafile=str(ca_file) if configured or ca_file.exists() else None)
 
+    async def _probe_worker(self, worker: WorkerInfo, client: httpx.AsyncClient) -> None:
+        worker.last_probe = time.time()
+        response = await client.get(f"{worker.url}/worker/health")
+        response.raise_for_status()
+        data = response.json()
+        worker.name = str(data.get("name", f"Worker-{worker.ip}"))
+        worker.device_model = str(data.get("device_model", "Unknown"))
+        worker.cpu_cores = data.get("cpu_cores", 0)
+        worker.ram_gb = data.get("ram_gb", 0.0)
+        worker.available_filters = data.get("filters", [])
+        worker.benchmark_score = data.get("benchmark", 0)
+        worker.last_seen = time.time()
+        if worker.status != "busy":
+            worker.status = "online"
+
+    async def add_worker(self, ip: str, port: int = WORKER_API_PORT) -> dict:
+        """Verify and add a worker by IP address."""
         if not self._is_worker_endpoint(ip, port, self._ipv4_interfaces()):
             return {"status": "error", "message": "Use a worker IPv4 address on a connected local network and a valid port."}
         key = f"{ip}:{port}"
         worker = WorkerInfo(ip, port)
 
         try:
-            async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
-                resp = await client.get(f"{worker.url}/worker/health")
-                if resp.status_code == 200:
-                    data = resp.json()
-                    worker.name = data.get("name", f"Worker-{ip}")
-                    worker.device_model = data.get("device_model", "Unknown")
-                    worker.cpu_cores = data.get("cpu_cores", 0)
-                    worker.ram_gb = data.get("ram_gb", 0)
-                    worker.available_filters = data.get("filters", [])
-                    worker.benchmark_score = data.get("benchmark", 0)
-                    worker.status = "online"
-                    worker.last_seen = time.time()
+            async with httpx.AsyncClient(timeout=5, verify=self._tls_context(), trust_env=False) as client:
+                await self._probe_worker(worker, client)
+        except (httpx.HTTPError, OSError, ValueError, AttributeError) as error:
+            logger.info(" HTTPS worker verification failed for %s:%d: %s", ip, port, error)
+            return {"status": "error", "message": "Cannot verify the HTTPS worker. Check its address and the trusted worker CA."}
 
-                    async with self._lock:
-                        self._workers[key] = worker
-
-                    logger.info(f" Worker added: {worker.name} ({ip}:{port})")
-                    return {"status": "ok", "worker": worker.to_dict()}
-                else:
-                    return {"status": "error", "message": f"Worker responded with {resp.status_code}"}
-
-        except Exception as e:
-            return {"status": "error", "message": f"Cannot reach worker at {ip}:{port}: {e}"}
+        with self._lock:
+            self._workers[key] = worker
+        return {"status": "ok", "worker": worker.to_dict()}
 
     async def remove_worker(self, ip: str, port: int = WORKER_API_PORT) -> dict:
         """Remove a worker from the cluster."""
         key = f"{ip}:{port}"
-        async with self._lock:
+        with self._lock:
             if key in self._workers:
                 del self._workers[key]
                 return {"status": "ok", "message": f"Worker {key} removed"}
@@ -302,15 +310,22 @@ class ClusterManager:
 
     async def get_status(self) -> dict:
         """Get cluster status."""
-        workers = [w.to_dict() for w in self._workers.values()]
-        online = sum(1 for w in self._workers.values() if w.status in ("online", "busy"))
+        if self._running:
+            now = time.time()
+            due_workers = sorted(
+                (worker for worker in self._worker_snapshot() if now - worker.last_probe >= 15),
+                key=lambda worker: worker.last_probe,
+            )
+            await self._refresh_workers(due_workers[:8])
+        workers = [worker.to_dict() for worker in self._worker_snapshot()]
+        online = len(self.online_workers)
 
         # Get local machine IP for worker setup
         local_ip = self._get_local_ip() if self._running else "disabled"
 
         return {
             "enabled": self._running,
-            "total_workers": len(self._workers),
+            "total_workers": len(workers),
             "online_workers": online,
             "workers": workers,
             "orchestrator_ip": local_ip,
@@ -327,7 +342,7 @@ class ClusterManager:
     def _expire_stale_workers(self):
         """Mark workers as offline if not seen for 30+ seconds."""
         now = time.time()
-        for w in self._workers.values():
+        for w in self._worker_snapshot():
             if w.status == "online" and (now - w.last_seen) > 30:
                 logger.info(f" Worker {w.name} ({w.ip}) went stale, marking offline")
                 w.status = "offline"
@@ -357,8 +372,6 @@ class ClusterManager:
         Split audio into chunks, distribute to workers, reassemble.
         Only DSP filters are offloaded; ML filters run locally after.
         """
-        import httpx
-
         workers = self.online_workers
         if not workers:
             return audio
@@ -454,47 +467,34 @@ class ClusterManager:
         chunk_id: int,
     ) -> np.ndarray:
         """Send an audio chunk to a worker for processing."""
-        import httpx
-
         if not self._is_worker_endpoint(worker.ip, worker.port, self._ipv4_interfaces()):
             raise ValueError("Worker is no longer on a connected local network")
         worker.status = "busy"
         worker.current_task = f"chunk-{chunk_id}"
 
-        # Serialize audio as WAV bytes
-        buf = io.BytesIO()
-        sf.write(buf, chunk, sr, format="WAV", subtype="FLOAT")
-        wav_bytes = buf.getvalue()
-
-        start_time = time.time()
-
         try:
-            async with httpx.AsyncClient(timeout=120, trust_env=False) as client:
-                resp = await client.post(
+            buf = io.BytesIO()
+            sf.write(buf, chunk, sr, format="WAV", subtype="FLOAT")
+            start_time = time.monotonic()
+            async with httpx.AsyncClient(timeout=120, verify=self._tls_context(), trust_env=False) as client:
+                response = await client.post(
                     f"{worker.url}/worker/process",
-                    files={"audio": ("chunk.wav", wav_bytes, "audio/wav")},
+                    files={"audio": ("chunk.wav", buf.getvalue(), "audio/wav")},
                     data={"filters": json.dumps(filters), "sr": str(sr)},
                 )
-
-                if resp.status_code == 200:
-                    # Deserialize result
-                    result_buf = io.BytesIO(resp.content)
-                    result_audio, _ = sf.read(result_buf)
-                    elapsed = time.time() - start_time
-                    worker.total_processing_seconds += elapsed
-                    logger.info(
-                        f" Worker {worker.name} processed chunk-{chunk_id} "
-                        f"in {elapsed:.1f}s"
-                    )
-                    return result_audio.astype(np.float32)
-                else:
-                    raise Exception(f"HTTP {resp.status_code}: {resp.text[:200]}")
-
-        except Exception as e:
-            logger.error(f"Worker {worker.name} failed on chunk-{chunk_id}: {e}")
-            raise
+                response.raise_for_status()
+                result_audio, rate = sf.read(io.BytesIO(response.content), dtype="float32")
+                if rate != sr or result_audio.shape != chunk.shape:
+                    raise ValueError("Worker returned unexpected audio dimensions")
+                elapsed = time.monotonic() - start_time
+                worker.total_processing_seconds += elapsed
+                worker.last_seen = time.time()
+                worker.status = "online"
+                logger.info(" Worker at %s processed chunk %d in %.1fs", worker.ip, chunk_id, elapsed)
+                return result_audio
         finally:
-            worker.status = "online"
+            if worker.status == "busy":
+                worker.status = "offline"
             worker.current_task = None
 
     @staticmethod
@@ -540,26 +540,37 @@ class ClusterManager:
 
         return np.concatenate(result_parts)
 
-    async def health_check_all(self):
-        """Ping all workers and update status."""
-        import httpx
+    async def _refresh_workers(self, workers: list[WorkerInfo]) -> None:
+        if not workers:
+            return
+        now = time.time()
+        for worker in workers:
+            worker.last_probe = now
+        try:
+            context = self._tls_context()
+        except (OSError, ValueError) as error:
+            logger.warning(" Cannot load the worker trust store: %s", error)
+            for worker in workers:
+                worker.status = "offline"
+            return
 
         interfaces = self._ipv4_interfaces()
-        for worker in list(self._workers.values()):
-            if not self._is_worker_endpoint(worker.ip, worker.port, interfaces):
-                worker.status = "offline"
-                continue
-            try:
-                async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
-                    resp = await client.get(f"{worker.url}/worker/health")
-                    if resp.status_code == 200:
-                        worker.status = "online"
-                        worker.last_seen = time.time()
-                    else:
-                        worker.status = "offline"
-            except Exception:
-                if time.time() - worker.last_seen > 60:
+        async with httpx.AsyncClient(timeout=3, verify=context, trust_env=False) as client:
+            async def refresh(worker: WorkerInfo) -> None:
+                if not self._is_worker_endpoint(worker.ip, worker.port, interfaces):
                     worker.status = "offline"
+                    return
+                try:
+                    await self._probe_worker(worker, client)
+                except (httpx.HTTPError, OSError, ValueError, AttributeError):
+                    if worker.status != "busy":
+                        worker.status = "offline"
+
+            await asyncio.gather(*(refresh(worker) for worker in workers))
+
+    async def health_check_all(self) -> None:
+        """Refresh worker capabilities over certificate-verified HTTPS."""
+        await self._refresh_workers(self._worker_snapshot())
 
 
 # Global singleton

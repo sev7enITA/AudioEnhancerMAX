@@ -4476,3 +4476,10 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => applyIntentProfile(saved), 200);
     }
 });
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        state, options, startProcessing, loadDeliveryCompliance, downloadFile,
+        loadRuntimePrivacySettings, saveRuntimePrivacySettings, updateOptions, copyTranscript,
+    };
+}
