@@ -94,15 +94,15 @@ function buttonIcon(name) { return svgIcon(name, 'icon-img btn-icon-svg'); }
 document.addEventListener('DOMContentLoaded', () => {
     initUploadZone();
     initBatchUpload();
-    initCapabilities();
-    initPreflight();
-    checkSystemHealth();
-    loadPresets();
+    void initCapabilities();
+    void initPreflight();
+    void checkSystemHealth();
+    void loadPresets();
     initSettingsPanel();
-    loadOutputProfiles();
-    loadRuntimePrivacySettings();
-    loadVoiceProfiles();
-    initAboutPanel();
+    void loadOutputProfiles();
+    void loadRuntimePrivacySettings();
+    void loadVoiceProfiles();
+    void initAboutPanel();
     initReviewDeck();
     if (typeof initMusicAssistant === 'function') initMusicAssistant();
 });
@@ -218,7 +218,7 @@ function renderPreflight(report) {
 }
 
 function openSystemReadiness() {
-    initPreflight(true);
+    void initPreflight(true);
 }
 
 async function configurePreflight() {
@@ -317,13 +317,13 @@ function initUploadZone() {
         e.preventDefault();
         zone.classList.remove('drag-over');
         if (e.dataTransfer.files.length > 0) {
-            uploadFile(e.dataTransfer.files[0]);
+            void uploadFile(e.dataTransfer.files[0]);
         }
     });
 
     input.addEventListener('change', (e) => {
         if (e.target.files.length > 0) {
-            uploadFile(e.target.files[0]);
+            void uploadFile(e.target.files[0]);
         }
     });
 }
@@ -361,7 +361,7 @@ async function uploadFile(file) {
         document.getElementById('file-size').textContent = formatFileSize(data.size_bytes);
 
         // Show waveform
-        initWaveform(data.audio_url);
+        initWaveform(data.audio_url).catch(() => showToast('error', 'Could not load the audio waveform'));
 
         // Enable buttons
         document.getElementById('btn-process').disabled = false;
@@ -572,16 +572,16 @@ function updateSliderValue(slider, unit = '%') {
 
     if (unit === 'dB') {
         display.textContent = '-' + val + 'dB';
-        options[option] = -parseFloat(val);
+        options[option] = -Number.parseFloat(val);
     } else if (unit === 'Hz') {
         display.textContent = val + ' Hz';
-        options[option] = parseFloat(val);
+        options[option] = Number.parseFloat(val);
     } else if (unit === 'LUFS') {
         display.textContent = val + ' LUFS';
-        options[option] = parseFloat(val);
+        options[option] = Number.parseFloat(val);
     } else {
         display.textContent = val + '%';
-        options[option] = parseFloat(val) / 100;
+        options[option] = Number.parseFloat(val) / 100;
     }
     syncOutputProfileOverrides();
 }
@@ -590,7 +590,7 @@ function updateOptions() {
     document.querySelectorAll('select[data-option]').forEach(sel => {
         const option = sel.dataset.option;
         const val = sel.value;
-        options[option] = isNaN(val) ? val : parseInt(val);
+        options[option] = Number.isNaN(Number(val)) ? val : Number.parseInt(val, 10);
     });
     syncOutputProfileOverrides();
 }
@@ -1329,7 +1329,7 @@ async function startProcessing() {
         document.getElementById('download-info-text').textContent = downloadSummary;
         const reportButton = document.getElementById('btn-quality-report');
         if (reportButton) reportButton.style.display = state.processingReportUrl ? '' : 'none';
-        activateReviewDeck(result);
+        activateReviewDeck(result).catch(() => setComplianceError('Could not load delivery evidence'));
 
         updateActivity('Complete!', 1.0);
         addActivityStep('Processing complete - audio ready for download');
@@ -1828,7 +1828,7 @@ async function renderSpeechEditor() {
         document.getElementById('download-info-text').textContent = speechRenderSummary;
         const reportButton = document.getElementById('btn-quality-report');
         if (reportButton) reportButton.style.display = state.processingReportUrl ? '' : 'none';
-        activateReviewDeck(result);
+        activateReviewDeck(result).catch(() => setComplianceError('Could not load delivery evidence'));
         stopActivity(true);
         showToast('success', 'Approved speech edits rendered to a new file');
     } catch (error) {
@@ -2024,7 +2024,7 @@ async function startTranscription() {
             if (btnCopy) btnCopy.disabled = false;
             if (btnDl) btnDl.disabled = false;
 
-            saveOperationTiming('transcribe', parseFloat(elapsed));
+            saveOperationTiming('transcribe', Number.parseFloat(elapsed));
 
             // Auto-download
             _autoDownloadTranscript(formatted, format);
@@ -2147,10 +2147,14 @@ function _autoDownloadTranscript(formattedText, format) {
     URL.revokeObjectURL(url);
 }
 
-function copyTranscript() {
+async function copyTranscript() {
     const text = document.getElementById('transcript-output').textContent;
-    navigator.clipboard.writeText(text);
-    showToast('info', 'Transcript copied to clipboard');
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast('info', 'Transcript copied to clipboard');
+    } catch (error) {
+        showToast('error', 'Could not copy the transcript. Select and copy the text manually.');
+    }
 }
 
 function downloadTranscript() {
@@ -2183,9 +2187,9 @@ function currentVoiceSettings() {
     return {
         language: selectedVoiceProfile()?.settings?.language || (voiceId.startsWith('kokoro') ? 'en' : (voiceId.split('_')[0] || 'it')),
         style: document.getElementById('tts-style').value,
-        speed: parseFloat(document.getElementById('tts-speed').value) / 100,
-        pitch: parseFloat(document.getElementById('tts-pitch').value) / 100,
-        warmth: parseFloat(document.getElementById('tts-warmth').value) / 100,
+        speed: Number.parseFloat(document.getElementById('tts-speed').value) / 100,
+        pitch: Number.parseFloat(document.getElementById('tts-pitch').value) / 100,
+        warmth: Number.parseFloat(document.getElementById('tts-warmth').value) / 100,
     };
 }
 
@@ -2202,7 +2206,7 @@ function applyVoiceSettings(settings) {
     ]) {
         const slider = document.getElementById(id);
         if (!slider || value === undefined) continue;
-        slider.value = Math.round(parseFloat(value) * 100);
+        slider.value = Math.round(Number.parseFloat(value) * 100);
         slider.nextElementSibling.textContent = slider.value + '%';
     }
 }
@@ -2473,9 +2477,9 @@ async function synthesizeSpeech() {
             language: language,
             voice_id: voiceId,
             style: document.getElementById('tts-style').value,
-            speed: parseFloat(document.getElementById('tts-speed').value) / 100,
-            pitch: parseFloat(document.getElementById('tts-pitch').value) / 100,
-            warmth: parseFloat(document.getElementById('tts-warmth').value) / 100,
+            speed: Number.parseFloat(document.getElementById('tts-speed').value) / 100,
+            pitch: Number.parseFloat(document.getElementById('tts-pitch').value) / 100,
+            warmth: Number.parseFloat(document.getElementById('tts-warmth').value) / 100,
             clone_voice_file_id: null,
             voice_profile_id: voiceProfile?.id || null,
             // Only send expressive=true if we haven't already rewritten in the preview
@@ -2542,7 +2546,7 @@ async function startDiarization() {
     updateActivity('Analyzing speakers...', 0.1);
 
     try {
-        const numSpeakers = parseInt(document.getElementById('diarize-speakers').value) || null;
+        const numSpeakers = Number.parseInt(document.getElementById('diarize-speakers').value) || null;
 
         const res = await fetch('/api/diarize', {
             method: 'POST',
@@ -2578,7 +2582,7 @@ function renderDiarization(data) {
     data.segments.forEach(seg => {
         const left = (seg.start / totalDuration) * 100;
         const width = ((seg.end - seg.start) / totalDuration) * 100;
-        const speakerIdx = parseInt(seg.speaker.replace('SPEAKER_', '')) || 0;
+        const speakerIdx = Number.parseInt(seg.speaker.replace('SPEAKER_', '')) || 0;
         const color = colors[speakerIdx % colors.length];
 
         html += `<div class="diarization-segment" style="left:${left}%;width:${width}%;background:${color}">${seg.speaker_label}</div>`;
@@ -2734,7 +2738,7 @@ async function saveCurrentAsPreset() {
         });
         if (!res.ok) throw new Error('Save failed');
         showToast('success', `Preset "${name}" saved`);
-        loadPresets();
+        void loadPresets();
     } catch (e) {
         showToast('error', e.message);
     }
@@ -2748,7 +2752,14 @@ function initBatchUpload() {
     const zone = document.getElementById('batch-upload-zone');
     const input = document.getElementById('batch-file-input');
 
-    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('click', (event) => {
+        if (event.target !== input) input.click();
+    });
+    zone.addEventListener('keydown', (event) => {
+        if (event.target !== zone || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        input.click();
+    });
 
     zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
     zone.addEventListener('dragleave', () => { zone.classList.remove('drag-over'); });
@@ -2756,11 +2767,11 @@ function initBatchUpload() {
     zone.addEventListener('drop', (e) => {
         e.preventDefault();
         zone.classList.remove('drag-over');
-        handleBatchFiles(e.dataTransfer.files);
+        handleBatchFiles(e.dataTransfer.files).catch(() => showToast('error', 'Could not update the batch file list'));
     });
 
     input.addEventListener('change', (e) => {
-        handleBatchFiles(e.target.files);
+        handleBatchFiles(e.target.files).catch(() => showToast('error', 'Could not update the batch file list'));
     });
 }
 
@@ -2812,7 +2823,7 @@ async function startBatchProcessing() {
 
         const data = await res.json();
         // Poll for progress
-        pollBatchStatus(data.job_id);
+        await pollBatchStatus(data.job_id);
 
     } catch (e) {
         showToast('error', e.message);
@@ -2842,7 +2853,7 @@ async function pollBatchStatus(jobId) {
             showToast('error', 'Lost connection to batch job');
         }
     };
-    poll();
+    await poll();
 }
 
 // ==========================================================
@@ -2852,7 +2863,7 @@ async function pollBatchStatus(jobId) {
 function initReviewDeck() {
     setReviewWorkflowStage('diagnose');
     updateCapsulePrivacyLabel();
-    ensureComplianceTargets(false);
+    void ensureComplianceTargets(false);
     document.addEventListener('keydown', handleReportModalKeydown);
 }
 
@@ -2968,7 +2979,7 @@ function resetReviewDeck() {
 function handleComplianceTargetChange(targetId) {
     if (!state.hasProcessed || !state.fileId) return;
     state.complianceTargetId = String(targetId || 'podcast');
-    loadDeliveryCompliance();
+    void loadDeliveryCompliance();
 }
 
 async function loadDeliveryCompliance() {
@@ -3068,7 +3079,7 @@ function randomBlindMapping() {
         window.crypto.getRandomValues(value);
         swap = Boolean(value[0] & 1);
     } else {
-        swap = Math.random() >= 0.5;
+        swap = (globalThis.crypto.getRandomValues(new Uint8Array(1))[0] & 1) === 1;
     }
     return swap ? { A: 'processed', B: 'original' } : { A: 'original', B: 'processed' };
 }
@@ -3286,7 +3297,7 @@ async function downloadFile(format) {
 function handleComplianceFormatChange(format) {
     if (!state.hasProcessed || state.isProcessing) return;
     state.deliveryFormat = format;
-    loadDeliveryCompliance();
+    void loadDeliveryCompliance();
 }
 
 async function downloadProcessingReport() {
@@ -3321,7 +3332,7 @@ async function openProcessingReport() {
         reportReturnFocus = document.activeElement;
         modal.hidden = false;
         document.body.classList.add('report-open');
-        modal.querySelector('button')?.focus();
+        modal.querySelector('.report-sheet-header button')?.focus();
     } catch (error) {
         showToast('error', error.message);
     }
@@ -3345,7 +3356,7 @@ function handleReportModalKeydown(event) {
         return;
     }
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+    const focusable = Array.from(modal.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'))
         .filter(element => element.getClientRects().length > 0);
     if (!focusable.length) return;
     const first = focusable[0];
@@ -3469,7 +3480,7 @@ function showToast(type, message) {
 }
 
 function formatDuration(seconds) {
-    if (!seconds || isNaN(seconds)) return '0:00';
+    if (!seconds || Number.isNaN(Number(seconds))) return '0:00';
     const m = Math.floor(seconds / 60);
     const s = Math.floor(seconds % 60);
     return `${m}:${s.toString().padStart(2, '0')}`;
@@ -3488,7 +3499,7 @@ function formatFileSize(bytes) {
 let clusterPollInterval = null;
 
 function startClusterPolling() {
-    pollClusterStatus();
+    void pollClusterStatus();
     clusterPollInterval = setInterval(pollClusterStatus, 5000);
 }
 
@@ -3634,7 +3645,7 @@ function computeBenchmark(worker) {
 
 async function addWorkerManually() {
     const ip = document.getElementById('add-worker-ip').value.trim();
-    const port = parseInt(document.getElementById('add-worker-port').value) || 8877;
+    const port = Number.parseInt(document.getElementById('add-worker-port').value) || 8877;
 
     if (!ip) {
         showToast('error', 'Please enter an IP address');
@@ -3651,7 +3662,7 @@ async function addWorkerManually() {
         if (data.status === 'ok') {
             showToast('success', `Worker ${data.worker?.name || ip} added!`);
             document.getElementById('add-worker-ip').value = '';
-            pollClusterStatus();
+            void pollClusterStatus();
         } else {
             showToast('error', data.message || 'Failed to add worker');
         }
@@ -3670,7 +3681,7 @@ async function removeWorker(ip, port) {
         const data = await res.json();
         if (data.status === 'ok') {
             showToast('info', 'Worker removed');
-            pollClusterStatus();
+            void pollClusterStatus();
         }
     } catch (e) {
         showToast('error', 'Failed to remove worker');
@@ -3820,7 +3831,7 @@ function startProcDashHWPolling() {
     console.log('[ProcDash] HW polling STARTED');
 
     // Do one immediate poll
-    _pollHWMetrics();
+    void _pollHWMetrics();
 
     // Then repeat every 2s
     _procDashInterval = setInterval(_pollHWMetrics, 2000);

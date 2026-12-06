@@ -157,7 +157,7 @@
                 <span class="format-badge">OGG</span>
                 <span class="format-badge">M4A</span>
             </div>
-            <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" hidden>
+            <input type="file" id="file-input" aria-label="Audio or video file" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" hidden>
         </div>
 
         <!-- File Info -->
@@ -524,16 +524,16 @@
                         <span class="setting-supporting-text" id="output-profile-description">Choose a repeatable target or keep full manual control.</span>
                     </div>
                     <div class="tts-control-group">
-                        <label>Output Format</label>
-                        <select data-option="output_format" onchange="updateOptions()">
+                        <label for="processing-output-format">Output Format</label>
+                        <select id="processing-output-format" data-option="output_format" onchange="updateOptions()">
                             <option value="wav">WAV (Lossless)</option>
                             <option value="mp3">MP3 (Compressed)</option>
                             <option value="flac">FLAC (Lossless Compressed)</option>
                         </select>
                     </div>
                     <div class="tts-control-group">
-                        <label>Target Sample Rate</label>
-                        <select data-option="target_sample_rate" onchange="updateOptions()">
+                        <label for="processing-target-sample-rate">Target Sample Rate</label>
+                        <select id="processing-target-sample-rate" data-option="target_sample_rate" onchange="updateOptions()">
                             <option value="44100">44.1 kHz (CD Quality)</option>
                             <option value="48000" selected>48 kHz (Professional)</option>
                             <option value="96000">96 kHz (Hi-Res)</option>
@@ -596,11 +596,11 @@
             <div class="card-header">
                 <h2 class="card-title"><span class="icon"><img class="icon-img" src="/static/img/icons/package.svg" alt="" aria-hidden="true"></span> Batch Processing</h2>
             </div>
-            <div class="upload-zone" id="batch-upload-zone" style="padding:30px">
+            <div class="upload-zone" id="batch-upload-zone" role="button" tabindex="0" aria-label="Upload files for batch processing" aria-controls="batch-file-input" style="padding:30px">
                 <div class="upload-zone-icon"><img class="icon-img" src="/static/img/icons/package.svg" alt="" aria-hidden="true"></div>
                 <div class="upload-zone-title">Drop multiple files here</div>
                 <div class="upload-zone-subtitle">All files will be processed with the same settings</div>
-                <input type="file" id="batch-file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a" multiple hidden>
+                <input type="file" id="batch-file-input" aria-label="Audio or video files" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a" multiple hidden>
             </div>
             <div class="batch-file-list mt-16" id="batch-file-list"></div>
             <div class="mt-16">
@@ -621,7 +621,7 @@
             <p class="text-sm text-muted mb-16" id="transcription-engine-description">Transcribe locally with the bundled Faster-Whisper Medium model. Supports automatic language detection.</p>
             <div class="tts-controls mb-16">
                 <div class="tts-control-group">
-                    <label>Language</label>
+                    <label for="stt-language">Language</label>
                     <select id="stt-language">
                         <option value="">Auto-detect</option>
                         <option value="en">English</option>
@@ -635,7 +635,7 @@
                     </select>
                 </div>
                 <div class="tts-control-group">
-                    <label>Export Format</label>
+                    <label for="stt-format">Export Format</label>
                     <select id="stt-format">
                         <option value="txt">Plain Text</option>
                         <option value="srt">SRT Subtitles</option>
@@ -645,7 +645,7 @@
                 </div>
             </div>
             <div class="tts-control-group" style="margin-bottom: 12px;">
-                <label>Output Filename</label>
+                <label for="stt-filename">Output Filename</label>
                 <input type="text" id="stt-filename" class="setting-input" placeholder="transcript" style="width:100%; min-width:0;">
             </div>
             <button class="btn btn-primary w-full mb-16" id="btn-transcribe" onclick="startTranscription()" disabled>
@@ -847,7 +847,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 <h2 class="card-title"><span class="icon"><img class="icon-img" src="/static/img/icons/tts.svg" alt="" aria-hidden="true"></span> Text to Speech</h2>
             </div>
             <p class="text-sm text-muted mb-16" id="tts-engine-description">Generate natural speech with the voices available in this distribution.</p>
-            <textarea id="tts-text" rows="5" placeholder="Enter text to be spoken..."></textarea>
+            <textarea id="tts-text" aria-label="Text to speak" rows="5" placeholder="Enter text to be spoken..."></textarea>
 
             <!-- Expressive Mode Toggle -->
             <div class="mt-12 expressive-mode-control">
@@ -871,7 +871,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 
             <div class="tts-controls mt-16">
                 <div class="tts-control-group">
-                    <label>Voice</label>
+                    <label for="tts-voice">Voice</label>
                     <select id="tts-voice" onchange="handleTTSVoiceChange()">
                         <optgroup id="tts-personal-voices" label="My Voices (MakeMyVoice)">
                             <option value="" disabled>Loading personal voices...</option>
@@ -903,7 +903,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                     </select>
                 </div>
                 <div class="tts-control-group">
-                    <label>Style</label>
+                    <label for="tts-style">Style</label>
                     <select id="tts-style">
                         <option value="neutral">Neutral</option>
                         <option value="expressive">Expressive</option>
@@ -912,13 +912,13 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                     </select>
                 </div>
                 <div class="tts-control-group" id="voice-clone-control">
-                    <label>Personal Voice Studio</label>
+                    <label for="clone-profile-name">Personal Voice Studio</label>
                     <input type="text" id="clone-profile-name" maxlength="80" placeholder="Voice name (for example: FabFab)">
                     <button class="btn btn-sm btn-secondary w-full" onclick="document.getElementById('clone-file-input').click()">
                         <img class="icon-img btn-icon-svg" src="/static/img/icons/studio-mic.svg" alt="" aria-hidden="true">Create / Improve from Sample
                     </button>
-                    <input type="file" id="clone-file-input" accept=".mp3,.wav,.m4a" hidden onchange="handleCloneUpload(event)">
-                    <textarea id="clone-transcript" rows="2" placeholder="Exact sample transcript (optional; generated locally when omitted)"></textarea>
+                    <input type="file" id="clone-file-input" aria-label="Voice sample audio" accept=".mp3,.wav,.m4a" hidden onchange="handleCloneUpload(event)">
+                    <textarea id="clone-transcript" aria-label="Voice sample transcript" rows="2" placeholder="Exact sample transcript (optional; generated locally when omitted)"></textarea>
                     <label class="voice-consent"><input type="checkbox" id="clone-consent"> I confirm I own or have permission to clone this voice</label>
                     <button class="btn btn-sm btn-secondary w-full" id="btn-save-voice-settings" style="display:none" onclick="saveVoiceProfileSettings()">Save settings for this voice</button>
                     <span class="text-xs text-muted" id="clone-status">Create a named reusable voice, or select one above to improve it.</span>
@@ -962,7 +962,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <p class="text-sm text-muted mb-16">Identify who speaks when. Optimized for Apple M3 MAX via MPS.</p>
             <div class="tts-controls mb-16">
                 <div class="tts-control-group">
-                    <label>Expected speakers</label>
+                    <label for="diarize-speakers">Expected speakers</label>
                     <select id="diarize-speakers">
                         <option value="0">Auto-detect</option>
                         <option value="2">2 speakers</option>
@@ -1022,7 +1022,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <p class="text-sm text-muted mb-16">Embed an invisible watermark or detect existing watermarks.</p>
             <div class="tts-controls mb-16">
                 <div class="tts-control-group">
-                    <label>Identifier (optional)</label>
+                    <label for="watermark-id">Identifier (optional)</label>
                     <input type="text" class="text-input" id="watermark-id" placeholder="e.g. episode-42, my-podcast">
                 </div>
             </div>
@@ -1077,8 +1077,8 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <div class="cluster-add-worker mt-16">
                 <div class="sidebar-section-title">ADD WORKER MANUALLY</div>
                 <div class="flex gap-8 mt-8">
-                    <input type="text" class="text-input" id="add-worker-ip" placeholder="IP Address (e.g. 192.168.1.100)" style="flex:1">
-                    <input type="number" class="text-input" id="add-worker-port" placeholder="Port" value="8877" style="width:80px">
+                    <input type="text" class="text-input" id="add-worker-ip" aria-label="Worker IP address" placeholder="IP Address (e.g. 192.168.1.100)" style="flex:1">
+                    <input type="number" class="text-input" id="add-worker-port" aria-label="Worker port" placeholder="Port" value="8877" style="width:80px">
                     <button class="btn btn-sm btn-primary" onclick="addWorkerManually()">+ Add</button>
                 </div>
             </div>
@@ -1113,7 +1113,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/desktop-node.svg" alt="" aria-hidden="true">Processing</h3>
             <div class="setting-item">
-                <label>Default Output Format</label>
+                <label for="setting-output-format">Default Output Format</label>
                 <select id="setting-output-format" class="setting-select">
                     <option value="wav" selected>WAV (Lossless)</option>
                     <option value="flac">FLAC (Lossless Compressed)</option>
@@ -1121,12 +1121,12 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 </select>
             </div>
             <div class="setting-item">
-                <label>Target Loudness (LUFS)</label>
+                <label for="setting-loudness">Target Loudness (LUFS)</label>
                 <input type="range" id="setting-loudness" aria-label="Target loudness in LUFS" min="-24" max="-10" value="-16" class="setting-range">
                 <span class="setting-range-val" id="setting-loudness-val">-16 LUFS</span>
             </div>
             <div class="setting-item">
-                <label>Processing Priority</label>
+                <label for="setting-priority">Processing Priority</label>
                 <select id="setting-priority" class="setting-select">
                     <option value="quality" selected>Quality First</option>
                     <option value="balanced">Balanced</option>
@@ -1138,18 +1138,18 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/cluster.svg" alt="" aria-hidden="true">Edge Cluster</h3>
             <div class="setting-item">
-                <label>Auto-discover Workers</label>
+                <label for="setting-autodiscover">Auto-discover Workers</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-autodiscover" aria-label="Auto-discover workers" checked>
                     <span class="toggle-slider"></span>
                 </label>
             </div>
             <div class="setting-item">
-                <label>Worker Timeout (seconds)</label>
+                <label for="setting-worker-timeout">Worker Timeout (seconds)</label>
                 <input type="number" id="setting-worker-timeout" value="30" min="5" max="120" class="setting-input">
             </div>
             <div class="setting-item">
-                <label>Offload DSP to Edge</label>
+                <label for="setting-offload-dsp">Offload DSP to Edge</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-offload-dsp" aria-label="Offload DSP to edge" checked>
                     <span class="toggle-slider"></span>
@@ -1160,7 +1160,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/monitor.svg" alt="" aria-hidden="true">Monitoring</h3>
             <div class="setting-item">
-                <label>HW Poll Interval</label>
+                <label for="setting-poll-interval">HW Poll Interval</label>
                 <select id="setting-poll-interval" class="setting-select">
                     <option value="1000">1 second (High)</option>
                     <option value="2000" selected>2 seconds (Default)</option>
@@ -1168,7 +1168,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 </select>
             </div>
             <div class="setting-item">
-                <label>Show Per-core CPU</label>
+                <label for="setting-show-cores">Show Per-core CPU</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-show-cores" aria-label="Show per-core CPU" checked>
                     <span class="toggle-slider"></span>
@@ -1179,13 +1179,13 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/smart-ai.svg" alt="" aria-hidden="true">AI Engine</h3>
             <div class="setting-item">
-                <label>Whisper Model Size</label>
+                <label for="setting-whisper-model">Whisper Model Size</label>
                 <select id="setting-whisper-model" class="setting-select">
                     <option value="medium" selected>Medium (bundled, offline)</option>
                 </select>
             </div>
             <div class="setting-item">
-                <label>Editorial Assistance (Ollama/Gemma)</label>
+                <label for="setting-dynamic-tuning">Editorial Assistance (Ollama/Gemma)</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-dynamic-tuning" aria-label="Editorial assistance with Ollama and Gemma" checked>
                     <span class="toggle-slider"></span>
@@ -1197,7 +1197,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <h3><img class="icon-img heading-icon" src="/static/img/icons/lock.svg" alt="" aria-hidden="true">Privacy &amp; Offline</h3>
             <p class="setting-supporting-text">These boundaries are persisted locally and enforced by the server.</p>
             <div class="setting-item">
-                <div><label>Optional external services</label><span class="setting-supporting-text">Allows Edge Neural TTS. Audio processing remains local unless LAN workers are separately enabled.</span></div>
+                <div><label for="setting-external-services">Optional external services</label><span class="setting-supporting-text">Allows Edge Neural TTS. Audio processing remains local unless LAN workers are separately enabled.</span></div>
                 <label class="setting-toggle"><input type="checkbox" id="setting-external-services" aria-label="Allow optional external services"><span class="toggle-slider"></span></label>
             </div>
             <div class="setting-item">
@@ -1205,7 +1205,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 <label class="setting-toggle"><input type="checkbox" id="setting-ollama-editorial" aria-label="Allow local Ollama editorial assistance" aria-describedby="setting-ollama-description"><span class="toggle-slider"></span></label>
             </div>
             <div class="setting-item">
-                <div><label>Trusted-LAN processing</label><span class="setting-supporting-text">Allows selected DSP chunks to be sent to workers you connect on the local network.</span></div>
+                <div><label for="setting-trusted-lan">Trusted-LAN processing</label><span class="setting-supporting-text">Allows selected DSP chunks to be sent to workers you connect on the local network.</span></div>
                 <label class="setting-toggle"><input type="checkbox" id="setting-trusted-lan" aria-label="Allow trusted LAN processing"><span class="toggle-slider"></span></label>
             </div>
             <button class="btn btn-sm btn-primary" id="btn-save-privacy" type="button" onclick="saveRuntimePrivacySettings()">Save privacy boundaries</button>
@@ -1216,7 +1216,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <h3><img class="icon-img heading-icon" src="/static/img/icons/monitor.svg" alt="" aria-hidden="true">System Readiness</h3>
             <div class="setting-item readiness-setting">
                 <div>
-                    <label>Current status</label>
+                    <span class="readiness-status-label">Current status</span>
                     <span class="setting-supporting-text" id="settings-readiness-status">Checking...</span>
                 </div>
                 <button class="btn btn-sm btn-secondary" type="button" onclick="openSystemReadiness()"><img class="icon-img btn-icon-svg" src="/static/img/icons/search.svg" alt="" aria-hidden="true">Review</button>
@@ -1482,7 +1482,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 </div>
 
 <div class="report-modal" id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title" hidden>
-    <div class="report-modal-backdrop" onclick="closeProcessingReport()"></div>
+    <button class="report-modal-backdrop" type="button" tabindex="-1" aria-label="Close processing report" onclick="closeProcessingReport()"></button>
     <article class="report-sheet">
         <header class="report-sheet-header">
             <div><span class="about-kicker">Local governance evidence</span><h2 id="report-modal-title">Processing Report</h2></div>

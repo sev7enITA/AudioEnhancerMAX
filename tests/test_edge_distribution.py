@@ -1,5 +1,6 @@
 import time
 import unittest
+from ipaddress import IPv4Interface
 
 import numpy as np
 
@@ -12,6 +13,15 @@ class EdgeDistributionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(AVAILABLE_FILTERS), OFFLOADABLE_FILTERS)
         self.assertNotIn("frequency_restoration", AVAILABLE_FILTERS)
         self.assertNotIn("normalize", AVAILABLE_FILTERS)
+
+    def test_worker_endpoints_use_the_connected_subnet_and_a_valid_port(self):
+        interfaces = [IPv4Interface("192.168.10.3/26")]
+        valid = ClusterManager._is_worker_endpoint
+        self.assertTrue(valid("192.168.10.18", 8877, interfaces))
+        self.assertFalse(valid("192.168.10.66", 8877, interfaces))
+        self.assertFalse(valid("192.168.10.63", 8877, interfaces))
+        self.assertFalse(valid("192.168.10.18", 65536, interfaces))
+        self.assertFalse(valid("worker.local", 8877, interfaces))
 
     async def test_all_chunks_are_processed_and_duration_is_preserved(self):
         manager = ClusterManager()
