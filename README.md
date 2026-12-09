@@ -4,6 +4,8 @@
 
 **On the App Store.** [AudioEnhancerMAX for Mac 4.1.18 (build 4.1.22)](https://apps.apple.com/app/audioenhancermax/id6791591803) includes local C2PA verification, Studio and Review Desk. [Companion 1.0 for iPhone and iPad](https://apps.apple.com/app/audioenhancermax-companion/id6839935301) brings on-device editing, verification and review to iOS and iPadOS 17 or later. [Release notes](releases/APP_STORE_2026-12-04.md).
 
+**Now listed in the [CAI Ecosystem Explorer](https://contentauthenticity.org/ecosystem-explorer).** The listing covers local C2PA verification in the Mac app. [Announcement and WAV test files](https://www.fabriziodegni.com/AudioEnhancerMAX/cai-ecosystem.html) · [Watch the demo at 03:12](https://youtu.be/cWV1Nknf_Iw?t=192).
+
 **Direct betas.** Apple Silicon Mac has the signed and notarized [4.1.17 DMG, build 4.1.21](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1). Android has the signed [Companion 4.1.10 APK, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1). Both include Review Desk export checks.
 
 [Project wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki) · [Linux feasibility](https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#linux-desktop)
