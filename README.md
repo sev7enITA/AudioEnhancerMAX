@@ -42,7 +42,7 @@ Linux desktop is in development. The Ubuntu QEMU pilot has run and testing on ph
 
 ## Transparency and AI Governance
 
-Core audio processing runs locally. Optional LAN workers receive audio chunks over certificate-verified HTTPS. Selecting Edge Neural TTS sends the entered text to Microsoft. Local AI runtimes and personal voices have separate setup requirements. [Data flow and AI governance](docs/ai-governance.md)
+Core audio processing runs locally. Optional LAN workers receive audio chunks over certificate-verified HTTPS. When you generate speech with an Edge Neural voice, AudioEnhancerMAX sends the text to be spoken and voice settings to Microsoft's online speech service. The service returns synthesized audio. Local AI runtimes and personal voices have separate setup requirements. [Data flow and AI governance](docs/ai-governance.md)
 
 ## License
 
