@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to AudioEnhancerMAX are documented here.
+All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
 ## Mac App Store 4.1.18 and Companion 1.0 (2026-12-04)
 

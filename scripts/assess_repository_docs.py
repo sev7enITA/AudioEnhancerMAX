@@ -10,7 +10,7 @@ SONAR = "https://sonarcloud.io"
 LINK = re.compile(r"\[[^\]\n]+\]\(([^\s()]+)\)")
 RELEASES = {
     ("Mac", "App Store"): "https://apps.apple.com/app/audioenhancermax/id6791591803",
-    ("Mac", "Direct stable"): f"{GITHUB}/releases/tag/",
+    ("Mac", "Earlier direct stable"): f"{GITHUB}/releases/tag/",
     ("Mac", "Direct beta"): f"{GITHUB}/releases/tag/",
     ("iPhone and iPad", "App Store"): "https://apps.apple.com/app/audioenhancermax-companion/id6839935301",
     ("Android", "Direct beta"): f"{GITHUB}/releases/tag/",
@@ -26,7 +26,7 @@ def main():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     headings = re.findall(r"^## (.+)$", readme, re.MULTILINE)
     problems = []
-    for heading in ("Downloads", "What you can do", "Documentation", "Transparency and AI Governance"):
+    for heading in ("Downloads", "Workflow", "Documentation", "Transparency and AI Governance"):
         if headings.count(heading) != 1:
             problems.append(f"README must contain one '{heading}' section.")
 
@@ -52,6 +52,13 @@ def main():
         badge = f"]({workflow_url}/badge.svg?branch=main&event=push)]({workflow_url}"
         if badge not in readme or not (ROOT / ".github/workflows" / workflow).is_file():
             problems.append(f"README needs the main push badge and workflow link for {workflow}.")
+
+    workflow = readme.partition("\n## Workflow\n")[2].partition("\n## ")[0]
+    if not re.search(r"^`{3}mermaid\n[\s\S]+?^`{3}$", workflow, re.MULTILINE):
+        problems.append("README workflow needs a Mermaid diagram.")
+
+    if f"[Latest release]({GITHUB}/releases/latest)" not in readme:
+        problems.append("README must link to the current GitHub release.")
 
     project = "sev7enITA_AudioEnhancerMAX"
     badge = f"{SONAR}/api/project_badges/measure?project={project}&metric=alert_status"

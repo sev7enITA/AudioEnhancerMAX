@@ -18,9 +18,11 @@ AudioEnhancerMAX is designed as a local-first, AI-assisted audio tool. It is not
 | Faster-Whisper transcription | Local host | None when models are local |
 | Ollama/Gemma Smart Mode | Local host | None when Ollama runs locally |
 | Kokoro TTS | Local host | None when installed locally |
-| Edge Neural TTS | Microsoft Edge TTS service | Text is sent externally when selected |
+| Edge Neural TTS | Microsoft Edge online speech service | Generating speech sends the text to be spoken and the selected voice, rate and pitch |
 | Android edge workers | Trusted LAN devices | Audio chunks are sent to selected worker devices |
 | SourceForge badge | Browser to SourceForge | Browser requests badge metadata/script |
+
+The repository defaults optional external services to off. The Edge speech request takes text and voice settings. Audio imported for editing or transcription stays on its own processing path. Kokoro synthesizes speech locally where the engine and its models are installed.
 
 ## Explainability Boundaries
 
