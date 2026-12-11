@@ -30,7 +30,7 @@ def main():
         if headings.count(heading) != 1:
             problems.append(f"README must contain one '{heading}' section.")
 
-    for filename in ("README.md", "docs/repository-quality.md"):
+    for filename in ("README.md", "docs/capabilities-and-versions.md", "docs/repository-quality.md"):
         path = ROOT / filename
         contents = path.read_text(encoding="utf-8")
         anchors = {
