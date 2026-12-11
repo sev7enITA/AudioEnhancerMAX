@@ -10,7 +10,7 @@ SONAR = "https://sonarcloud.io"
 LINK = re.compile(r"\[[^\]\n]+\]\(([^\s()]+)\)")
 RELEASES = {
     ("Mac", "App Store"): "https://apps.apple.com/app/audioenhancermax/id6791591803",
-    ("Mac", "Direct stable"): f"{GITHUB}/releases/tag/",
+    ("Mac", "Earlier direct stable"): f"{GITHUB}/releases/tag/",
     ("Mac", "Direct beta"): f"{GITHUB}/releases/tag/",
     ("iPhone and iPad", "App Store"): "https://apps.apple.com/app/audioenhancermax-companion/id6839935301",
     ("Android", "Direct beta"): f"{GITHUB}/releases/tag/",
@@ -52,6 +52,9 @@ def main():
         badge = f"]({workflow_url}/badge.svg?branch=main&event=push)]({workflow_url}"
         if badge not in readme or not (ROOT / ".github/workflows" / workflow).is_file():
             problems.append(f"README needs the main push badge and workflow link for {workflow}.")
+
+    if f"[Latest release]({GITHUB}/releases/latest)" not in readme:
+        problems.append("README must link to the current GitHub release.")
 
     project = "sev7enITA_AudioEnhancerMAX"
     badge = f"{SONAR}/api/project_badges/measure?project={project}&metric=alert_status"

@@ -2,7 +2,7 @@
 
 A local-first audio workstation for cleaning up recordings, editing speech, transcribing audio, and reviewing files before publication. The Mac app combines local audio processing with multitrack Studio and Review Desk. Companion brings selected editing, verification, and review tools to mobile.
 
-[Downloads](#downloads) · [Wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki) · [Changelog](CHANGELOG.md) · [Roadmap](https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html) · [Contributing](CONTRIBUTING.md)
+[Latest release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Downloads](#downloads) · [Wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki) · [Changelog](CHANGELOG.md) · [Roadmap](https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html) · [Contributing](CONTRIBUTING.md)
 
 [![CI on main](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/ci.yml?query=branch%3Amain)
 [![Repository assessment on main](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/repository-assessment.yml/badge.svg?branch=main&event=push)](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/repository-assessment.yml?query=branch%3Amain)
@@ -14,12 +14,10 @@ A local-first audio workstation for cleaning up recordings, editing speech, tran
 | Platform | Channel | Version | Requirements |
 | --- | --- | --- | --- |
 | Mac | App Store | [4.1.18, build 4.1.22](https://apps.apple.com/app/audioenhancermax/id6791591803) | Apple Silicon, macOS 13+ |
-| Mac | Direct stable | [3.9.0, build 3.9.2](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0) | Apple Silicon, macOS 13+ |
 | Mac | Direct beta | [4.1.17, build 4.1.21](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1) | Apple Silicon, macOS 13+ |
 | iPhone and iPad | App Store | [Companion 1.0](https://apps.apple.com/app/audioenhancermax-companion/id6839935301) | iOS or iPadOS 17+ |
 | Android | Direct beta | [Companion 4.1.10, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1) | Android 8+ |
-
-The default branch tracks the 3.9.0 source line. The table also includes separately distributed App Store and beta builds. [Source release identity](app/release.py)
+| Mac | Earlier direct stable | [3.9.0, build 3.9.2](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0) | Apple Silicon, macOS 13+ |
 
 Linux desktop is in development. The Ubuntu QEMU pilot has run and testing on physical x86-64 hardware is underway. Public installers are pending. [Linux status](https://www.fabriziodegni.com/AudioEnhancerMAX/linux.html)
 
@@ -37,7 +35,7 @@ Linux desktop is in development. The Ubuntu QEMU pilot has run and testing on ph
 | I want to | Start here |
 | --- | --- |
 | Install or use the apps | [Wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki) · [Mac installation and packaging](docs/macos-app.md) · [Companion guide](https://www.fabriziodegni.com/AudioEnhancerMAX/companion.html) |
-| Run from source or contribute | [Getting started](docs/getting-started.md) · [Developer onboarding](docs/developer-onboarding.md) · [API](docs/api.md) |
+| Run from source or contribute | [Getting started](docs/getting-started.md) · [Source release identity](app/release.py) · [Developer onboarding](docs/developer-onboarding.md) · [API](docs/api.md) |
 | Explore the workflows | [Feature guide](docs/features.md) · [Music brief assistant](docs/music-brief-assistant.md) · [Troubleshooting](docs/faq.md) |
 | Pair an Android compute worker | [Trusted LAN and HTTPS setup](docs/edge-computing.md) |
 | Check project quality | [Tests, static analysis, and triage](docs/repository-quality.md) · [Actions](https://github.com/sev7enITA/AudioEnhancerMAX/actions) |

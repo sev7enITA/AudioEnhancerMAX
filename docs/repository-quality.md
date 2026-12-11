@@ -24,7 +24,7 @@ node --test tests/test_review_state.cjs tests/test_music_assistant_state.cjs
 python scripts/assess_repository_docs.py
 ```
 
-The documentation assessment runs offline. On release updates, separately verify the store versions, GitHub release assets, checksum links and platform availability. Use the README download table as the GitHub reference and keep the Wiki pointed at that table. Update the channel checks when channel names or destination types change.
+The documentation assessment runs offline. On release updates, separately verify the store versions, GitHub release assets, checksum links and platform availability. Open [GitHub Latest](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) and confirm that it points to the current public release. Keep direct beta installers marked as pre-releases. Use the README download table as the GitHub reference and keep the Wiki pointed at that table. Update the channel checks when channel names or destination types change.
 
 ## Issue and pull request labels
 
