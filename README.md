@@ -50,13 +50,13 @@ flowchart LR
 
 | Area | What you can do | Version evidence |
 | --- | --- | --- |
-| **Audio restoration** | Start with a preset for a podcast, interview, voice memo, music or outdoor recording. Reduce noise, wind or reverb, then adjust EQ, loudness and dynamics. | [1.0.0 filter suite](CHANGELOG.md#100---2026-04-06) · [2.0.0 restoration updates](CHANGELOG.md#200---2026-04-17) |
+| **Audio restoration** | Start with a preset for a podcast, interview, voice memo, music or outdoor recording. Reduce noise, wind or reverb, then adjust EQ, loudness and dynamics. | [1.0.0 filter suite](CHANGELOG.md#100-2026-04-06) · [2.0.0 restoration updates](CHANGELOG.md#200-2026-04-17) |
 | **Smart Enhance and speech editing** | Read the measured reasons for the suggested processing profile. Audition and approve transcript-linked cuts or mutes before rendering a new file. | [3.7.0](CHANGELOG.md#370---2026-08-14) |
-| **Transcription and subtitles** | Run Whisper locally, review word timings and export TXT, SRT, WebVTT or JSON. Streaming shows partial results as they arrive. | [1.0.0 transcription](CHANGELOG.md#100---2026-04-06) · [3.1.1 streaming and incremental saves](CHANGELOG.md#311---2026-04-27) |
+| **Transcription and subtitles** | Run Whisper locally, review word timings and export TXT, SRT, WebVTT or JSON. Streaming shows partial results as they arrive. | [1.0.0 transcription](CHANGELOG.md#100-2026-04-06) · [3.1.1 streaming and incremental saves](CHANGELOG.md#311-2026-04-27) |
 | **Narration and Music brief** | Generate speech with an available voice engine, schedule narration by scene, or draft structured music prompts and separate lyrics. | [3.9.0 Music brief](releases/RELEASE_NOTES_v3.9.0.md) · [4.1.17 timed narration](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1) |
 | **Delivery and evidence** | Check loudness, estimated true peak, clipping and format. Keep the report, edits and available review evidence with the exported revision. | [3.7.0 candidate, build 3.7.2](CHANGELOG.md#app-store-candidate-build-372-2026-08-15) · [3.8.0 revision binding](releases/RELEASE_NOTES_v3.8.0.md) |
 | **Content Credentials** | Inspect supported files locally. Read integrity and signer trust separately, and check a known SHA-256 or a linked report where supported. Supported direct Mac releases can sign exports with a configured identity. | [3.9.1 signing beta](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.1) · [4.1.0 verification beta](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.0-beta.1) |
-| **Mobile pairing and compute** | Send selected media from a compatible Companion to a paired Mac. For supported processing jobs, configure trusted Android worker nodes separately. | [2.0.0 edge cluster](CHANGELOG.md#200---2026-04-17) · [4.0 Companion pairing beta](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.0.0-beta.1) |
+| **Mobile pairing and compute** | Send selected media from a compatible Companion to a paired Mac. For supported processing jobs, configure trusted Android worker nodes separately. | [2.0.0 edge cluster](CHANGELOG.md#200-2026-04-17) · [4.0 Companion pairing beta](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.0.0-beta.1) |
 
 [Detailed capability catalog](docs/capabilities-and-versions.md) · [Full changelog](CHANGELOG.md)
 
