@@ -22,6 +22,11 @@ TEMPLATES = {
 }
 
 
+def markdown_anchors(path):
+    headings = re.findall(r"^#{1,6} (.+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
+    return {re.sub(r"[^\w -]", "", heading.strip().lower()).replace(" ", "-") for heading in headings}
+
+
 def main():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     headings = re.findall(r"^## (.+)$", readme, re.MULTILINE)
@@ -30,13 +35,9 @@ def main():
         if headings.count(heading) != 1:
             problems.append(f"README must contain one '{heading}' section.")
 
-    for filename in ("README.md", "docs/repository-quality.md"):
+    for filename in ("README.md", "docs/capabilities-and-versions.md", "docs/repository-quality.md"):
         path = ROOT / filename
         contents = path.read_text(encoding="utf-8")
-        anchors = {
-            re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-")
-            for heading in re.findall(r"^#{1,6} (.+)$", contents, re.MULTILINE)
-        }
         for target in LINK.findall(contents):
             url = urlsplit(target)
             if url.scheme or url.netloc:
@@ -44,8 +45,9 @@ def main():
             destination = path.parent / unquote(url.path) if url.path else path
             if not destination.exists():
                 problems.append(f"{filename} links to missing path {target}.")
-            elif not url.path and unquote(url.fragment) not in anchors:
-                problems.append(f"{filename} links to missing section {target}.")
+            elif url.fragment and destination.suffix == ".md":
+                if unquote(url.fragment) not in markdown_anchors(destination):
+                    problems.append(f"{filename} links to missing section {target}.")
 
     for workflow in ("ci.yml", "repository-assessment.yml"):
         workflow_url = f"{GITHUB}/actions/workflows/{workflow}"
