@@ -26,7 +26,7 @@ def main():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     headings = re.findall(r"^## (.+)$", readme, re.MULTILINE)
     problems = []
-    for heading in ("Downloads", "What you can do", "Documentation", "Transparency and AI Governance"):
+    for heading in ("Downloads", "Workflow", "Documentation", "Transparency and AI Governance"):
         if headings.count(heading) != 1:
             problems.append(f"README must contain one '{heading}' section.")
 
@@ -52,6 +52,10 @@ def main():
         badge = f"]({workflow_url}/badge.svg?branch=main&event=push)]({workflow_url}"
         if badge not in readme or not (ROOT / ".github/workflows" / workflow).is_file():
             problems.append(f"README needs the main push badge and workflow link for {workflow}.")
+
+    workflow = readme.partition("\n## Workflow\n")[2].partition("\n## ")[0]
+    if not re.search(r"^`{3}mermaid\n[\s\S]+?^`{3}$", workflow, re.MULTILINE):
+        problems.append("README workflow needs a Mermaid diagram.")
 
     if f"[Latest release]({GITHUB}/releases/latest)" not in readme:
         problems.append("README must link to the current GitHub release.")
