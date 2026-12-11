@@ -91,7 +91,7 @@ def main():
         seen_destinations.add(destination)
         rows.add(channel)
 
-    for channel in RELEASES.keys() - rows.keys():
+    for channel in RELEASES.keys() - rows:
         problems.append(f"Missing release row for {channel}.")
     for template, label in TEMPLATES.items():
         text = (ROOT / ".github/ISSUE_TEMPLATE" / template).read_text(encoding="utf-8")
