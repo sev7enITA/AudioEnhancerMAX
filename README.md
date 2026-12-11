@@ -19,6 +19,8 @@ A local-first audio workstation for cleaning up recordings, editing speech, tran
 | iPhone and iPad | App Store | [Companion 1.0](https://apps.apple.com/app/audioenhancermax-companion/id6839935301) | iOS or iPadOS 17+ |
 | Android | Direct beta | [Companion 4.1.10, build 24](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1) | Android 8+ |
 
+The default branch tracks the 3.9.0 source line. The table also includes separately distributed App Store and beta builds. [Source release identity](app/release.py)
+
 Linux desktop is in development. The Ubuntu QEMU pilot has run and testing on physical x86-64 hardware is underway. Public installers are pending. [Linux status](https://www.fabriziodegni.com/AudioEnhancerMAX/linux.html)
 
 [Downloads and SHA-256 checksums](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html) · [App Store release notes](releases/APP_STORE_2026-12-04.md) · [GitHub release archive](https://github.com/sev7enITA/AudioEnhancerMAX/releases) · [SourceForge mirror](https://sourceforge.net/projects/audioenhancermax/files/)

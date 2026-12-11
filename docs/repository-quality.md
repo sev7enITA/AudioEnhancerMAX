@@ -1,6 +1,6 @@
 # Repository quality
 
-The README badges point to evidence for the public source repository. Store builds and device qualification have their own release evidence.
+The README badges point to evidence for the public source repository. The CI and assessment badges show the latest push run on `main`. CI runs the core and frontend regressions on Ubuntu. Store builds, direct betas and device qualification have their own release evidence.
 
 | Signal | Evidence | Scope |
 | --- | --- | --- |
