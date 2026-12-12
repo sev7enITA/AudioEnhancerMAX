@@ -19,6 +19,7 @@ TEMPLATES = {
     "bug_report.md": "bug",
     "documentation.md": "documentation",
     "feature_request.md": "enhancement",
+    "research_feedback.md": "feedback",
 }
 
 

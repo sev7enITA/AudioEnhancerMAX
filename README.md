@@ -4,7 +4,9 @@
 
 AudioEnhancerMAX is a local-first audio workstation for Apple Silicon Mac, with Companion apps for iPhone, iPad and Android. Audition cleanup on the waveform, arrange and mix clips in Studio, transcribe speech and review cuts, then check captions, compare takes blind or inspect Content Credentials before sharing.
 
-[**Download the app**](#downloads) · [Player and listening](#player-and-listening) · [Capabilities and versions](#capabilities-and-versions) · [Audio and evidence map](#audio-and-evidence-map) · [Latest release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki)
+[**Download the app**](#downloads) · [Player and listening](#player-and-listening) · [Capabilities and versions](#capabilities-and-versions) · [Remote jobs and updates](#remote-mac-jobs-and-updates) · [Audio and evidence map](#audio-and-evidence-map) · [Latest release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki)
+
+**Experimental research project.** The software is provided as is under the [MIT License](LICENSE), without warranty. Community assistance is voluntary. Response times, fixes, maintenance and future updates are not guaranteed. [Share test feedback](https://github.com/sev7enITA/AudioEnhancerMAX/issues/new?template=research_feedback.md)
 
 [![CI on main](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/ci.yml?query=branch%3Amain)
 [![Repository assessment on main](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/repository-assessment.yml/badge.svg?branch=main&event=push)](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/repository-assessment.yml?query=branch%3Amain)
@@ -83,6 +85,13 @@ flowchart LR
 
 The project map relates AudioEnhancerMAX to local and human control through reversible editing, and to MakeMyVoice through human review of audio changes. [Open the interactive graph](https://www.fabriziodegni.com/connections/?project=audioenhancermax)
 
+## Remote Mac jobs and updates
+
+- **Run a job on a paired Mac.** With a compatible direct Mac beta on the same trusted Wi-Fi, Companion can send selected audio, start a processing job, follow its status and retrieve the result and its matching report. For local editing on the phone, use Companion Studio.
+- **Update by channel.** Apple editions use the App Store. Direct Mac builds use the release DMG. Android Companion beta introduced signed in-app update checks and user-confirmed APK installation. For **4.1.10 beta build 24**, download the signed APK from the release page because the published build is missing the verification key for its in-app updater.
+
+[Pairing, remote jobs and update instructions](docs/companion-remote-and-updates.md) · [Companion guide](https://www.fabriziodegni.com/AudioEnhancerMAX/companion.html)
+
 ## Downloads
 
 | Platform | Channel | Version | Requirements |
@@ -126,5 +135,11 @@ Dotted paths mark optional connections. [API reference](docs/api.md) · [Data fl
 ## Transparency and AI Governance
 
 Core audio processing runs locally. Optional LAN workers receive audio chunks over certificate-verified HTTPS. When you generate speech with an Edge Neural voice, AudioEnhancerMAX sends the text to be spoken and voice settings to Microsoft's online speech service. The service returns synthesized audio. Local AI runtimes and personal voices have separate setup requirements. [Data flow and AI governance](docs/ai-governance.md)
+
+## Community feedback
+
+Feedback is optional. Opening a form takes you to GitHub so you can review your text before submitting it. Include what you tried, your version and build, and where you got stuck. GitHub issues are public. Use a synthetic or redacted example and keep private recordings and pairing details out of attachments.
+
+[Share test feedback](https://github.com/sev7enITA/AudioEnhancerMAX/issues/new?template=research_feedback.md) · [Report a reproducible bug](https://github.com/sev7enITA/AudioEnhancerMAX/issues/new?template=bug_report.md) · [Browse existing issues](https://github.com/sev7enITA/AudioEnhancerMAX/issues) · [Contributing](CONTRIBUTING.md)
 
 [Changelog](CHANGELOG.md) · [Roadmap](https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html) · [MIT License](LICENSE)
