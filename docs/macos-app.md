@@ -1,6 +1,8 @@
 # AudioEnhancerMAX for macOS
 
-The current stable direct-download release is **3.9.0, build 3.9.2**, for Apple Silicon and macOS 13 or later. [Release notes](../releases/RELEASE_NOTES_v3.9.0.md) · [Package verification](../releases/DIRECT_BUILD_3.9.2.md).
+Install the current Mac edition from the [Mac App Store](https://apps.apple.com/app/audioenhancermax/id6791591803) or choose a [direct channel](../README.md#downloads).
+
+The instructions below cover the earlier **3.9.0 direct DMG, build 3.9.2**, for Apple Silicon and macOS 13 or later. [Release notes](../releases/RELEASE_NOTES_v3.9.0.md) · [Package verification](../releases/DIRECT_BUILD_3.9.2.md).
 
 ## Install and upgrade
 
@@ -31,7 +33,7 @@ Transcription models are downloaded on first use unless already cached; subseque
 
 Kokoro, Demucs, DeepFilterNet and MakeMyVoice have separate runtime/model requirements. Their source integrations do not mean those engines are bundled in this DMG. Edge Neural TTS sends entered text to Microsoft when that service is selected. Trusted LAN processing is optional. See [privacy guidance](../web/privacy.html).
 
-This release is direct distribution. A separate App Store workflow exists; this package and its checks do not establish Store approval.
+For the separate App Store edition, see the [store release notes](../releases/APP_STORE_2026-12-04.md).
 
 ## Reproduce the direct build
 

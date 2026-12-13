@@ -346,5 +346,14 @@ function initMusicAssistant() {
     musicElement('retry').addEventListener('click', musicLoadPresets);
     musicElement('settings').addEventListener('click', musicOpenSettings);
     refreshMusicAssistantPrivacy();
-    musicLoadPresets();
+    void musicLoadPresets();
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        musicAssistantState, musicReadBrief, musicApplyPreset, musicRevise,
+        musicBuild, musicOpenSettings, musicExportData, musicRefine,
+        musicPreviewPreset, musicAppendSuggestions, musicCopy, musicLoadPresets,
+        refreshMusicAssistantPrivacy,
+    };
 }

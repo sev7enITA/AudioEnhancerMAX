@@ -706,16 +706,16 @@
                         <span class="setting-supporting-text" id="output-profile-description">Choose a repeatable target or keep full manual control.</span>
                     </div>
                     <div class="tts-control-group">
-                        <label>Output Format</label>
-                        <select data-option="output_format" onchange="updateOptions()">
+                        <label for="processing-output-format">Output Format</label>
+                        <select id="processing-output-format" data-option="output_format" onchange="updateOptions()">
                             <option value="wav">WAV (Lossless)</option>
                             <option value="mp3">MP3 (Compressed)</option>
                             <option value="flac">FLAC (Lossless Compressed)</option>
                         </select>
                     </div>
                     <div class="tts-control-group">
-                        <label>Target Sample Rate</label>
-                        <select data-option="target_sample_rate" onchange="updateOptions()">
+                        <label for="processing-target-sample-rate">Target Sample Rate</label>
+                        <select id="processing-target-sample-rate" data-option="target_sample_rate" onchange="updateOptions()">
                             <option value="44100">44.1 kHz (CD Quality)</option>
                             <option value="48000" selected>48 kHz (Professional)</option>
                             <option value="96000">96 kHz (Hi-Res)</option>
@@ -1767,7 +1767,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/desktop-node.svg" alt="" aria-hidden="true">Processing</h3>
             <div class="setting-item">
-                <label>Default Output Format</label>
+                <label for="setting-output-format">Default Output Format</label>
                 <select id="setting-output-format" class="setting-select">
                     <option value="wav" selected>WAV (Lossless)</option>
                     <option value="flac">FLAC (Lossless Compressed)</option>
@@ -1775,12 +1775,12 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 </select>
             </div>
             <div class="setting-item">
-                <label>Target Loudness (LUFS)</label>
+                <label for="setting-loudness">Target Loudness (LUFS)</label>
                 <input type="range" id="setting-loudness" aria-label="Target loudness in LUFS" min="-24" max="-10" value="-16" class="setting-range">
                 <span class="setting-range-val" id="setting-loudness-val">-16 LUFS</span>
             </div>
             <div class="setting-item">
-                <label>Processing Priority</label>
+                <label for="setting-priority">Processing Priority</label>
                 <select id="setting-priority" class="setting-select">
                     <option value="quality" selected>Quality First</option>
                     <option value="balanced">Balanced</option>
@@ -1792,18 +1792,18 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/cluster.svg" alt="" aria-hidden="true">Edge Cluster</h3>
             <div class="setting-item">
-                <label>Auto-discover Workers</label>
+                <label for="setting-autodiscover">Auto-discover Workers</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-autodiscover" aria-label="Auto-discover workers" checked>
                     <span class="toggle-slider"></span>
                 </label>
             </div>
             <div class="setting-item">
-                <label>Worker Timeout (seconds)</label>
+                <label for="setting-worker-timeout">Worker Timeout (seconds)</label>
                 <input type="number" id="setting-worker-timeout" value="30" min="5" max="120" class="setting-input">
             </div>
             <div class="setting-item">
-                <label>Offload DSP to Edge</label>
+                <label for="setting-offload-dsp">Offload DSP to Edge</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-offload-dsp" aria-label="Offload DSP to edge" checked>
                     <span class="toggle-slider"></span>
@@ -1814,7 +1814,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/monitor.svg" alt="" aria-hidden="true">Monitoring</h3>
             <div class="setting-item">
-                <label>HW Poll Interval</label>
+                <label for="setting-poll-interval">HW Poll Interval</label>
                 <select id="setting-poll-interval" class="setting-select">
                     <option value="1000">1 second (High)</option>
                     <option value="2000" selected>2 seconds (Default)</option>
@@ -1822,7 +1822,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 </select>
             </div>
             <div class="setting-item">
-                <label>Show Per-core CPU</label>
+                <label for="setting-show-cores">Show Per-core CPU</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-show-cores" aria-label="Show per-core CPU" checked>
                     <span class="toggle-slider"></span>
@@ -1842,13 +1842,13 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 <button class="btn btn-secondary" type="button" id="local-model-refresh">Check again</button>
             </div>
             <div class="setting-item">
-                <label>Whisper Model Size</label>
+                <label for="setting-whisper-model">Whisper Model Size</label>
                 <select id="setting-whisper-model" class="setting-select">
                     <option value="medium" selected>Medium (bundled, offline)</option>
                 </select>
             </div>
             <div class="setting-item">
-                <label>Editorial Assistance (Ollama/Gemma)</label>
+                <label for="setting-dynamic-tuning">Editorial Assistance (Ollama/Gemma)</label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="setting-dynamic-tuning" aria-label="Editorial assistance with Ollama and Gemma" checked>
                     <span class="toggle-slider"></span>
@@ -1868,7 +1868,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                 <label class="setting-toggle"><input type="checkbox" id="setting-ollama-editorial" aria-label="Allow local Ollama editorial assistance" aria-describedby="setting-ollama-description"><span class="toggle-slider"></span></label>
             </div>
             <div class="setting-item">
-                <div><label>Trusted-LAN processing</label><span class="setting-supporting-text">Allows selected DSP chunks to be sent to workers you connect on the local network.</span></div>
+                <div><label for="setting-trusted-lan">Trusted-LAN processing</label><span class="setting-supporting-text">Allows selected DSP chunks to be sent to workers you connect on the local network.</span></div>
                 <label class="setting-toggle"><input type="checkbox" id="setting-trusted-lan" aria-label="Allow trusted LAN processing"><span class="toggle-slider"></span></label>
             </div>
             <button class="btn btn-sm btn-primary" id="btn-save-privacy" type="button" onclick="saveRuntimePrivacySettings()">Save privacy boundaries</button>
@@ -1879,7 +1879,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <h3><img class="icon-img heading-icon" src="/static/img/icons/monitor.svg" alt="" aria-hidden="true">System Readiness</h3>
             <div class="setting-item readiness-setting">
                 <div>
-                    <label>Current status</label>
+                    <span class="readiness-status-label">Current status</span>
                     <span class="setting-supporting-text" id="settings-readiness-status">Checking...</span>
                 </div>
                 <button class="btn btn-sm btn-secondary" type="button" onclick="openSystemReadiness()"><img class="icon-img btn-icon-svg" src="/static/img/icons/search.svg" alt="" aria-hidden="true">Review</button>
@@ -2176,7 +2176,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 </div>
 
 <div class="report-modal" id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title" hidden>
-    <div class="report-modal-backdrop" onclick="closeProcessingReport()"></div>
+    <button class="report-modal-backdrop" type="button" tabindex="-1" aria-label="Close processing report" onclick="closeProcessingReport()"></button>
     <article class="report-sheet">
         <header class="report-sheet-header">
             <div><span class="about-kicker">Local governance evidence</span><h2 id="report-modal-title">Processing Report</h2></div>

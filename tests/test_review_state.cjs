@@ -140,3 +140,26 @@ test('unreadable privacy preferences disable controls and explain how to recover
   assert.equal(c.stateRef.runtimePrivacy.external_services_allowed,false);
   assert.match(c.document.getElementById('privacy-settings-status').textContent,/Saved locally/);
 });
+
+test('processing selects preserve format strings and parse numeric sample rates', () => {
+  const c = harness();
+  c.document.querySelectorAll = () => [
+    { dataset: { option: 'output_format' }, value: 'wav' },
+    { dataset: { option: 'target_sample_rate' }, value: '48000' },
+  ];
+  c.updateOptions();
+  assert.equal(c.optionsRef.output_format, 'wav');
+  assert.equal(c.optionsRef.target_sample_rate, 48000);
+});
+
+test('clipboard feedback reflects whether the transcript was actually copied', async () => {
+  const c = harness();
+  const levels = [];
+  c.showToast = level => levels.push(level);
+  c.document.getElementById('transcript-output').textContent = 'Spoken text';
+  c.navigator = { clipboard: { writeText: async text => assert.equal(text, 'Spoken text') } };
+  await c.copyTranscript();
+  c.navigator.clipboard.writeText = async () => { throw Error('Denied'); };
+  await c.copyTranscript();
+  assert.deepEqual(levels, ['info', 'error']);
+});

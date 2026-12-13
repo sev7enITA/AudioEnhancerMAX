@@ -3,6 +3,7 @@ package com.audioenhancermax.worker
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,15 +30,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
+    private var certificateFile by mutableStateOf<Uri?>(null)
+    private var tlsReady by mutableStateOf(false)
+    private var importingIdentity by mutableStateOf(false)
+    private var importMessage by mutableStateOf<String?>(null)
+    private val chooseCertificate =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            certificateFile = uri
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,11 +65,64 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            tlsReady = withContext(Dispatchers.IO) { runCatching(WorkerTls::hasIdentity).getOrDefault(false) }
+        }
         setContent {
             AudioEnhancerWorkerApp(
                 onStartWorker = { startWorkerService() },
-                onStopWorker = { stopWorkerService() }
+                onStopWorker = { stopWorkerService() },
+                tlsReady = tlsReady,
+                importingIdentity = importingIdentity,
+                importMessage = importMessage,
+                onChooseIdentity = { chooseCertificate.launch(arrayOf("*/*")) }
             )
+            certificateFile?.let { uri ->
+                var password by remember(uri) { mutableStateOf("") }
+                AlertDialog(
+                    onDismissRequest = { certificateFile = null },
+                    title = { Text("Import HTTPS identity") },
+                    text = {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            singleLine = true,
+                            label = { Text("PKCS#12 password") },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            importIdentity(uri, password.toCharArray())
+                            certificateFile = null
+                        }) { Text("Import") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { certificateFile = null }) { Text("Cancel") }
+                    }
+                )
+            }
+        }
+    }
+
+    private fun importIdentity(uri: Uri, password: CharArray) {
+        importingIdentity = true
+        importMessage = null
+        lifecycleScope.launch {
+            val imported = withContext(Dispatchers.IO) {
+                try {
+                    val stream = contentResolver.openInputStream(uri) ?: error("Cannot open certificate file")
+                    stream.use { WorkerTls.importIdentity(it, password) }
+                    true
+                } catch (_: Exception) {
+                    false
+                } finally {
+                    password.fill('\u0000')
+                }
+            }
+            if (imported) tlsReady = true
+            importingIdentity = false
+            importMessage = if (imported) "HTTPS identity imported." else "Import failed. Check the PKCS#12 file and password."
         }
     }
 
@@ -93,14 +161,20 @@ private val RedOffline = Color(0xFFEF4444)
 @Composable
 fun AudioEnhancerWorkerApp(
     onStartWorker: () -> Unit,
-    onStopWorker: () -> Unit
+    onStopWorker: () -> Unit,
+    tlsReady: Boolean,
+    importingIdentity: Boolean,
+    importMessage: String?,
+    onChooseIdentity: () -> Unit
 ) {
     var isRunning by remember { mutableStateOf(WorkerService.isRunning) }
+    var startError by remember { mutableStateOf(WorkerService.startError) }
     val scrollState = rememberScrollState()
 
     LaunchedEffect(Unit) {
         while (true) {
             isRunning = WorkerService.isRunning
+            startError = WorkerService.startError
             delay(1000)
         }
     }
@@ -136,6 +210,7 @@ fun AudioEnhancerWorkerApp(
                 // Power Button
                 Button(
                     onClick = { if (isRunning) onStopWorker() else onStartWorker() },
+                    enabled = isRunning || (tlsReady && !importingIdentity),
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -155,34 +230,26 @@ fun AudioEnhancerWorkerApp(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Connection
-                if (isRunning) {
-                    var serverStatus by remember { mutableStateOf("Searching...") }
-                    var serverAddr by remember { mutableStateOf("—") }
-
+                if (!isRunning) {
+                    TextButton(onClick = onChooseIdentity, enabled = !importingIdentity) {
+                        Text(if (tlsReady) "Replace TLS certificate" else "Import TLS certificate")
+                    }
+                    val status = if (importingIdentity) "Importing HTTPS identity..." else
+                        startError ?: importMessage ?: if (!tlsReady) "Choose a worker PKCS#12 certificate to start." else null
+                    status?.let { Text(it, color = TextSecondary) }
+                } else {
+                    var serverAddr by remember { mutableStateOf<String?>(null) }
                     LaunchedEffect(Unit) {
                         while (true) {
-                            val listener = WorkerService.serverDiscoveryListener
-                            if (listener != null && listener.isRegistered) {
-                                serverAddr = listener.serverIp ?: "—"
-                                serverStatus = "✅ Registered"
-                            } else if (listener?.serverIp != null) {
-                                serverAddr = listener.serverIp ?: "—"
-                                serverStatus = "⏳ Connecting..."
-                            } else {
-                                serverAddr = "Scanning..."
-                                serverStatus = "🔍 Searching..."
-                            }
+                            serverAddr = WorkerService.serverDiscoveryListener?.serverIp
                             delay(1000)
                         }
                     }
-
                     InfoCard("Connection", Icons.Filled.Wifi, listOf(
                         "Worker IP" to WorkerService.localIp,
-                        "Worker Port" to "${WorkerService.DEFAULT_PORT}",
-                        "Server" to serverAddr,
-                        "Registration" to serverStatus,
-                        "Status" to if (WorkerService.httpServer?.isProcessing == true) "⚡ Processing..." else "✅ Online"
+                        "HTTPS port" to "${WorkerService.DEFAULT_PORT}",
+                        "Desktop announcement" to (serverAddr ?: "Searching..."),
+                        "Status" to if (WorkerService.httpServer?.isProcessing == true) "Processing" else "Online"
                     ))
                     Spacer(modifier = Modifier.height(10.dp))
                 }

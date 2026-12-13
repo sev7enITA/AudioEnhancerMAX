@@ -1,5 +1,7 @@
 # Feature Guide
 
+See the [capability catalog](capabilities-and-versions.md) for player controls, platform availability and version evidence.
+
 ## Audio Cleanup
 
 - AI noise removal through DeepFilterNet when available, with noisereduce fallback.
@@ -24,9 +26,9 @@
 
 ## AI Workflow
 
-- Smart Mode classifies the content type and suggests processing options.
-- Dynamic parameter tuning adjusts filter strength based on the input signal.
-- Editing suggestions combine transcript context and audio analysis when Ollama/Gemma is available.
+- Smart Enhance derives its processing profile from local signal measurements and explains the observed issues.
+- Precision Speech Editor uses transcript timing and acoustic evidence to propose reviewable edits.
+- Ollama/Gemma is available for supported editorial assistance workflows when enabled.
 
 ## Transcription
 

@@ -112,7 +112,7 @@ PY
         "${ROOT}/packaging/macos/AudioEnhancerMAX.spec"
 fi
 
-SIGNING_ROOT="$(mktemp -d /tmp/audioenhancermax-sign.XXXXXX)"
+SIGNING_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/audioenhancermax-sign.XXXXXX")"
 trap 'rm -rf "${SIGNING_ROOT}"' EXIT
 SIGNED_APP="${SIGNING_ROOT}/${APP_NAME}.app"
 DMG_ROOT="${SIGNING_ROOT}/dmg"

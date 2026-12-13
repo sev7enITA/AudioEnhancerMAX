@@ -45,6 +45,7 @@ class DiscoveryBroadcaster(
 
                 val payload = gson.toJson(mapOf(
                     "port" to port,
+                    "transport" to "https",
                     "name" to deviceInfo.name,
                     "device_model" to deviceInfo.deviceModel,
                     "cpu_cores" to deviceInfo.cpuCores,

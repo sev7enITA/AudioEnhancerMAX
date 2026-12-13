@@ -1,14 +1,37 @@
 # Changelog
 
-All notable changes to AudioEnhancerMAX are documented here.
+All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
-## 4.2.7 development preview (2026-12-13)
+## 4.2.6 development preview (2026-12-13)
+
+Development source preview for macOS. The QA artifact used version and build 4.2.6. Public stable distribution remains on hold. [Workflow and evidence](docs/studio-4-2-development.md).
+
+- **4.2.0** introduced local word-timed subtitles in the Studio timeline, Italian and English transcription QA, editable cue text and timing, source-linked timing after cut and move, SRT and WebVTT import and export, review status and revision-bound JSON evidence.
+- **4.2.1** added an advisory preflight for overlap, reading speed, media bounds, millisecond rounding, WebVTT word-timing loss and cues awaiting review. Findings link back to the timeline and are recorded in the export report.
+- **4.2.2** added persistent Undo and Redo and a SHA-256-linked File Identity ZIP containing the source and activity register. Studio merges shared activity and displays the media's C2PA status when available.
+- **4.2.3** added Ed25519 signatures for the register and activity, offline reimport verification and optional expected-key matching.
+- **4.2.4** added a local trusted-signer roster with confirmation, replacement and removal of keys, and an import block for a key different from the selected signer.
+- **4.2.5** added signed approvals of exact media, subtitle exports and reports, parent links, concurrent branches, previous revision linkage across media changes and browser-side verification of packages.
+- **4.2.6** adds an optional pod pilot with mutual TLS 1.3, a work-scoped certificate allowlist, active relay-key verification, permitted approval authors and signed incremental batches. The local two-process test resumed after interruption and converged at 151 approvals after rotating a relay key. Portable ZIPs retain the 128-approval cap. Deployment across separate hosts remains to be qualified.
+
+Development QA recorded 258 passing automated tests. The examples demonstrate workflow behavior. Representative speech accuracy and remote-host performance remain open.
+
+
+## Mac App Store 4.1.18 and Companion 1.0 (2026-12-04)
+
+- Mac 4.1.18 (build 4.1.22) adds local C2PA file verification, multitrack Studio, and Review Desk for captions, chapters, clips and A/B listening. It also brings timed narration, short-clip peak normalization, and the Music brief builder to the Mac App Store.
+- Companion 1.0 is the first App Store release for iPhone and iPad. It includes local selection editing, C2PA and SHA-256 verification, and caption, chapter and clip review with JSON handoff.
+- The [App Store release notes](releases/APP_STORE_2026-12-04.md) link to both Apple listings and the separate Mac and Android direct packages.
+
+## 4.2.7 stable / build 4.2.8 (2026-12-13)
+
+Stable macOS distribution of the 4.2.7 Project Studio workflow. The new build number distinguishes the stable package from the 4.2.7 preview already uploaded to Apple.
 
 - Review and edit subtitle cues and word timings alongside the Project Studio timeline.
 - Keep previous preflight findings visible after edits, with their revision and format. Rerun preflight before downloading subtitles from a changed revision. Export reports record the outcome.
 - Export audio, subtitles, reports and portable projects from one panel. Open clip and cue actions with a secondary click or from the keyboard, and control contextual tips in the Panels menu.
 - The direct macOS build adds Finder actions to inspect local audio or calculate its SHA-256 without opening the main app. Both actions read the selected file without modifying it.
-- Show **Development preview** as the release badge. Offline QA used Italian and English speech and verified timing after a cut and the checksums of the WAV, SRT and WebVTT exports.
+- Identify the stable channel in the app. Offline QA used Italian and English speech and verified timing after a cut and the checksums of the WAV, SRT and WebVTT exports.
 
 ## 4.2.6 development preview (2026-12-13)
 

@@ -43,7 +43,7 @@ fi
 echo ""
 echo "🐍 Setting up Python virtual environment..."
 
-if [ ! -d "venv" ]; then
+if [[ ! -d "venv" ]]; then
     python3 -m venv venv
     echo "  ✓ Virtual environment created"
 else
@@ -55,8 +55,8 @@ source venv/bin/activate
 # ── Install PyTorch with MPS (Apple Silicon) ──
 echo ""
 echo "🍎 Installing PyTorch for Apple Silicon (MPS)..."
-pip install --quiet --upgrade pip
-pip install --quiet torch torchvision torchaudio
+python -m pip install --only-binary=:all: --quiet --upgrade pip
+python -m pip install --only-binary=:all: --quiet torch torchvision torchaudio
 
 # Verify MPS
 python3 -c "
@@ -70,10 +70,11 @@ else:
 # ── Install core dependencies ──
 echo ""
 echo "📦 Installing core dependencies..."
-pip install --quiet \
-    fastapi==0.115.6 \
+python -m pip install --only-binary=:all: --quiet \
+    fastapi==0.143.2 \
+    starlette==1.8.0 \
     "uvicorn[standard]==0.34.0" \
-    python-multipart==0.0.20 \
+    python-multipart==0.0.32 \
     websockets==14.2 \
     aiofiles==24.1.0 \
     pydantic==2.10.4
@@ -83,7 +84,7 @@ echo "  ✓ Web framework installed"
 # ── Audio processing libraries ──
 echo ""
 echo "🎵 Installing audio processing libraries..."
-pip install --quiet \
+python -m pip install --only-binary=:all: --quiet \
     pydub==0.25.1 \
     soundfile==0.13.1 \
     librosa==0.10.2.post1 \
@@ -98,40 +99,42 @@ echo "  ✓ Audio libraries installed"
 # ── Spotify Pedalboard ──
 echo ""
 echo "🎚️ Installing Pedalboard (Spotify)..."
-pip install --quiet pedalboard==0.9.16
+python -m pip install --only-binary=:all: --quiet pedalboard==0.9.16
 echo "  ✓ Pedalboard installed"
 
+# ── Optional model engines use wheels when published for this platform. ──
+# A source build can be installed separately in this virtual environment.
 # ── DeepFilterNet ──
 echo ""
 echo "🧠 Installing DeepFilterNet..."
-pip install --quiet deepfilternet || {
+python -m pip install --only-binary=:all: --quiet deepfilternet || {
     echo "  ⚠ DeepFilterNet install failed. Will use noisereduce fallback."
 }
 
 # ── faster-whisper (STT) ──
 echo ""
 echo "📝 Installing faster-whisper (Speech-to-Text)..."
-pip install --quiet faster-whisper==1.1.0
+python -m pip install --only-binary=:all: --quiet faster-whisper==1.1.0
 echo "  ✓ faster-whisper installed"
 
 # ── Text-to-Speech engines ──
 echo ""
 echo "🗣️ Installing Text-to-Speech engines..."
-pip install --quiet edge-tts kokoro TTS==0.22.0 || {
-    echo "  ⚠ TTS install had issues. Edge/Kokoro/Coqui features may be limited."
+python -m pip install --only-binary=:all: --quiet edge-tts kokoro || {
+    echo "  ⚠ TTS install had issues. Edge/Kokoro features may be limited."
 }
 
 # ── Demucs (Meta source separation) ──
 echo ""
 echo "🎶 Installing Demucs (Meta)..."
-pip install --quiet demucs==4.0.1 || {
-    echo "  ⚠ Demucs install had issues. 'Keep Music' feature may be limited."
+python -m pip install --only-binary=:all: --quiet demucs==4.0.1 || {
+    echo "  ⚠ No compatible Demucs wheels. Install Demucs separately to use 'Keep Music'."
 }
 
 # ── pyannote.audio (Speaker Diarization) ──
 echo ""
 echo "👥 Installing pyannote.audio (Speaker Diarization)..."
-pip install --quiet pyannote.audio || {
+python -m pip install --only-binary=:all: --quiet pyannote.audio || {
     echo "  ⚠ pyannote install failed. Will use energy-based fallback."
 }
 
@@ -142,7 +145,7 @@ mkdir -p app/uploads app/outputs presets
 echo "  ✓ Directories ready"
 
 # ── Pull Gemma 4 model via Ollama ──
-if [ "$OLLAMA_OK" = true ]; then
+if [[ "$OLLAMA_OK" == true ]]; then
     echo ""
     echo "🧠 Pulling Gemma 4 E2B model via Ollama..."
     echo "   (This may take a few minutes for first download)"

@@ -57,7 +57,7 @@ def save_preset(
     with open(preset_path, "w") as f:
         json.dump(preset_data, f, indent=2, default=str)
 
-    logger.info(f"Preset saved: {name} -> {preset_path}")
+    logger.info("Preset saved: %s", preset_id)
     return preset_data
 
 

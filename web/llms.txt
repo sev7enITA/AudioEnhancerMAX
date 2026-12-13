@@ -4,7 +4,7 @@
 
 ## Product facts
 
-Reviewed 2026-10-27. Direct release 3.9.0, build 3.9.2, targets Apple Silicon (arm64) and macOS 13 or later. Free download; MIT license. The direct DMG is Developer ID signed, Apple notarized and stapled. This does not establish Mac App Store approval.
+Mac App Store 4.1.18 (build 4.1.22) and Companion 1.0 for iPhone and iPad are the current App Store releases. The earlier direct release 3.9.0, build 3.9.2, targets Apple Silicon (arm64) and macOS 13 or later. Free download; MIT license. The direct DMG is Developer ID signed, Apple notarized and stapled. This does not establish Mac App Store approval.
 
 Core DSP and local Whisper transcription run on the Mac. Models may download on first use. Optional Microsoft Edge Neural TTS sends submitted text to Microsoft; Ollama assistance is a separate local helper; Android workers are an optional experimental trusted-LAN boundary. Engine availability varies by installation. Personal Voice Studio is development work, not a promised feature of the stable DMG.
 
@@ -15,7 +15,7 @@ Music brief in stable 3.9.0 prepares editable structured text prompts from six p
 ## Official pages
 
 - [AudioEnhancerMAX | Free Local Audio Editor for Mac](https://www.fabriziodegni.com/AudioEnhancerMAX/): Free, open-source audio editor for Apple Silicon Mac. Clean speech, review transcript edits and export audio with local processing and clear privacy controls.
-- [Download AudioEnhancerMAX for Mac | Requirements & FAQ](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html): Download AudioEnhancerMAX 3.9.0 for Apple Silicon and macOS 13+. Check the free MIT license, model setup, privacy boundaries and direct-release evidence.
+- [Download AudioEnhancerMAX for Mac | Requirements & FAQ](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html): Compare the Mac App Store edition, direct installers, requirements and release evidence.
 - [Clean Up Podcast Audio on Mac | AudioEnhancerMAX Guide](https://www.fabriziodegni.com/AudioEnhancerMAX/podcast-cleanup-mac.html): Clean spoken audio locally on Mac: review noise reduction, transcript edits, loudness checks and export evidence with this practical AudioEnhancerMAX guide.
 - [Pulire audio e podcast su Mac | Guida AudioEnhancerMAX](https://www.fabriziodegni.com/AudioEnhancerMAX/pulire-audio-podcast-mac.html): Una guida per pulire il parlato su Mac: riduzione del rumore, tagli dalla trascrizione, controlli del volume ed esportazione con AudioEnhancerMAX.
 - [AudioEnhancerMAX Release Status & Verification Evidence](https://www.fabriziodegni.com/AudioEnhancerMAX/status.html): Review AudioEnhancerMAX release evidence, packaged-app checks, runtime dependencies and known limits. Separate shipped features from development work.
@@ -32,7 +32,8 @@ Music brief in stable 3.9.0 prepares editable structured text prompts from six p
 
 ## Release and source evidence
 
-- [Current direct release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0): version, channels, changes and verification limits.
+- [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest): App Store versions and links.
+- [Earlier direct release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v3.9.0): Mac 3.9.0 DMG and verification evidence.
 - [Exact packaged-build evidence](https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v3.9.0/DIRECT_BUILD_3.9.2.md): checks for build 3.9.2.
 - [Source code](https://github.com/sev7enITA/AudioEnhancerMAX): MIT-licensed project.
 - [SourceForge mirror](https://sourceforge.net/projects/audioenhancermax/): alternative download channel.

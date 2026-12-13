@@ -8,7 +8,7 @@ Questa app trasforma il tuo smartphone Android in un **nodo di calcolo** per la 
 
 - 🎵 **12 filtri DSP**: Noise reduction, studio sound, EQ, compressor, normalizer, e altro
 - 🌐 **Auto-discovery**: Il Mac master trova automaticamente il telefono sulla rete LAN
-- 📡 **HTTP Server integrato**: API REST compatibile al 100% con il cluster manager
+- 📡 **Server HTTPS integrato**: API REST compatibile al 100% con il cluster manager
 - 🔋 **Foreground Service**: Continua a funzionare in background con notifica persistente
 - 🎨 **Material 3 Dark UI**: Interfaccia moderna con status in tempo reale
 
@@ -39,11 +39,9 @@ L'APK si troverà in `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## 🚀 Utilizzo
 
-1. **Avvia l'app** sul tuo smartphone Android
-2. **Premi START WORKER**: il server HTTP si avvia sulla porta 8877
-3. **Connetti alla stessa rete Wi-Fi** del Mac con AudioEnhancerMAX
-4. Il worker verrà **scoperto automaticamente** tramite UDP broadcast
-5. Oppure aggiungilo manualmente dalla dashboard inserendo l'IP del telefono
+1. Importa una credenziale PKCS#12 del worker con **Import TLS certificate**. Segui la [configurazione TLS](../docs/edge-computing.md) per preparare il certificato e la CA del desktop.
+2. Connetti il telefono alla stessa rete Wi-Fi del Mac e premi **START WORKER**. Il server HTTPS si avvia sulla porta 8877.
+3. Sul Mac abilita l'elaborazione LAN e il rilevamento, oppure aggiungi manualmente l'IP del telefono.
 
 ## 🏗️ Architettura
 
@@ -52,7 +50,7 @@ L'APK si troverà in `app/build/outputs/apk/debug/app-debug.apk`.
 │     Android Edge Worker APK     │
 ├─────────────────────────────────┤
 │  UI: Jetpack Compose Material 3 │
-│  HTTP: NanoHTTPD (porta 8877)   │
+│  HTTPS: NanoHTTPD (porta 8877)   │
 │  DSP: Kotlin puro (FFT, IIR)   │
 │  Discovery: UDP broadcast:9999  │
 │  Service: Foreground + WakeLock │
