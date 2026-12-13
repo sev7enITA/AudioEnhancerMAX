@@ -17,7 +17,14 @@ AudioEnhancerMAX is a local-first audio workstation for Apple Silicon Mac, with 
 
 *Studio during playback in Mac beta 4.1.5, build 4.1.9.*
 
-**Project Studio 4.2.7 for Mac.** Review word-timed subtitles alongside the timeline, rerun checks after edits and export audio, captions and reports from one panel. The remote pod workflow remains a pilot. [Stable Mac download](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.2.7) · [Studio workflow and diagrams](docs/studio-4-2-development.md).
+## What's new in Mac 4.2.7 Stable
+
+- **Review in the timeline.** Edit cues and word timings alongside the tracks. Source-linked timings follow clip cuts. Persistent undo and redo let you revisit changes after reopening a project.
+- **Export with evidence.** Previous preflight findings remain visible with their revision and format. Rerun the check after edits, then export audio, subtitles and reports from one panel. The subtitle report links its results to the exported bytes by SHA-256.
+- **Share a verifiable history.** A signed activity register and revision approvals travel with the file identity. Verify signatures and inspect signer trust offline. Authenticated pod synchronization remains a pilot.
+- **Work faster on Mac.** Use clip and cue context menus or turn contextual tips off. The direct Mac build adds read-only Finder Quick Actions for audio inspection and SHA-256.
+
+[Stable Mac download and checksum](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.2.7) · [Official site overview](https://www.fabriziodegni.com/AudioEnhancerMAX/#whats-new-427) · [Studio workflow and governance evidence](https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2.7)
 
 ## Player and listening
 
