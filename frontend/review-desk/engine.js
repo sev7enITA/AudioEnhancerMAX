@@ -125,7 +125,7 @@ function clipWave(bytes, start, end) {
     if (!data || !format || format.codec !== 1 || ![1, 2].includes(format.channels)
         || ![8, 16, 24, 32].includes(format.bits) || format.rate < 8000 || format.rate > 192000
         || format.block !== format.channels * format.bits / 8 || data.size % format.block) {
-        throw new Error("Use a mono or stereo PCM WAV with 8–192 kHz sample rate.");
+        throw new Error("Use a mono or stereo PCM WAV with 8 to 192 kHz sample rate.");
     }
     const first = Math.round(start * format.rate / 1000) * format.block;
     const last = Math.round(end * format.rate / 1000) * format.block;

@@ -924,7 +924,7 @@ def isolate_voice(project_id: str, asset_id: str, progress) -> dict:
         sf.write(stream, vocal, model.samplerate, format="WAV", subtype="PCM_24")
         stream.seek(0)
         base = Path(item["name"]).stem[:140]
-        return import_asset(project_id, f"{base} – voice.wav", stream)
+        return import_asset(project_id, f"{base} - voice.wav", stream)
 
 
 def studio_subtitles(project: dict, asset_id: str, progress) -> dict:

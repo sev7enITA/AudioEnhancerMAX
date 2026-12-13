@@ -84,7 +84,7 @@ def wav_shape(data):
         or channels not in (1, 2)
         or not 8000 <= rate <= 96000
     ):
-        raise APIError(422, "Use PCM16/24/32 or float32 WAV, mono/stereo, 8–96 kHz")
+        raise APIError(422, "Use PCM16/24/32 or float32 WAV, mono/stereo, 8 to 96 kHz")
     if (
         align != channels * bits // 8
         or byte_rate != rate * align

@@ -29,7 +29,7 @@ def embed_revision_watermark(audio: np.ndarray, identifier: str) -> np.ndarray:
     """Embed a marker in 24-bit PCM without changing duration or sample rate."""
     key = identifier.encode("ascii")
     if not REVISION_MARK_ID.fullmatch(key):
-        raise ValueError("Enter 1–32 letters, digits, hyphens or underscores for the watermark.")
+        raise ValueError("Enter 1 to 32 letters, digits, hyphens or underscores for the watermark.")
     bits = np.unpackbits(np.frombuffer(_revision_mark_payload(key), dtype=np.uint8))
     if len(audio) < len(bits):
         raise ValueError("The edited audio is too short to embed this watermark.")

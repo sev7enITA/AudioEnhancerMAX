@@ -10,7 +10,7 @@ from app.release import BUNDLE_IDENTIFIER
 
 def keychain_tag(label: str) -> bytes:
     if not isinstance(label, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", label):
-        raise ValueError("Use 1–64 letters, digits, hyphens or underscores for the Keychain tag.")
+        raise ValueError("Use 1 to 64 letters, digits, hyphens or underscores for the Keychain tag.")
     return f"{BUNDLE_IDENTIFIER}.c2pa.{label}".encode("ascii")
 
 

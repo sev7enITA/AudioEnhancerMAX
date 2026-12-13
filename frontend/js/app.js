@@ -1482,7 +1482,7 @@ async function startProcessing() {
     if (!hasProcessingChoices(selected)) return;
     const watermarkIdentifier = selected.watermark_identifier;
     if (watermarkIdentifier && !/^[A-Za-z0-9_-]{1,32}$/.test(watermarkIdentifier)) {
-        showToast('error', 'Use 1–32 letters, digits, hyphens or underscores for the watermark.');
+        showToast('error', 'Use 1 to 32 letters, digits, hyphens or underscores for the watermark.');
         return;
     }
     const recipe = workspaceSelectedRecipe(selected);
@@ -4260,7 +4260,7 @@ async function _pollHWMetrics() {
                 const label = document.getElementById(`proc-master-${meter}-val`);
                 if (fill) fill.style.width = measured ? `${Math.min(100, Math.max(0, reading))}%` : '0%';
                 if (label) {
-                    label.textContent = measured ? `${Math.round(reading)}%` : '—';
+                    label.textContent = measured ? `${Math.round(reading)}%` : 'N/A';
                     label.title = measured ? '' : `System ${meter.toUpperCase()} reading unavailable`;
                     label.setAttribute('aria-label', measured ? label.textContent : label.title);
                 }

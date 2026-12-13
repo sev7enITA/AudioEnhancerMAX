@@ -72,7 +72,7 @@
         <button class="dock-button sidebar-nav-item" type="button" data-panel="workspaces-panel" data-tip="Activate or edit a workspace to keep its tools in view." onclick="switchPanel('workspaces-panel', this)">
             <span class="dock-icon"><img src="/static/img/icons/workspace-capsule.svg" alt=""></span><span>Workspaces</span>
         </button>
-        <button class="dock-button" id="dock-tools" type="button" aria-expanded="false" aria-controls="desktop-tool-tray" data-tip="Browse all tools. Press Command–K or Ctrl–K to search.">
+        <button class="dock-button" id="dock-tools" type="button" aria-expanded="false" aria-controls="desktop-tool-tray" data-tip="Browse all tools. Press Command+K or Ctrl+K to search.">
             <span class="dock-icon"><img src="/static/img/icons/advanced.svg" alt=""></span><span>Tools</span>
         </button>
     </div>
@@ -952,7 +952,7 @@
                                 <button type="button" class="studio-button" id="studio-open-captions" aria-controls="studio-caption-panel" data-tip="Open subtitles beside the timeline. Right-click a subtitle for actions on that cue.">Subtitles</button>
                             </div>
                             <div class="studio-inline studio-timeline-options">
-                                <label class="studio-inline">BPM <input id="studio-bpm" type="number" min="30" max="300" step="1" placeholder="—"></label>
+                                <label class="studio-inline">BPM <input id="studio-bpm" type="number" min="30" max="300" step="1" placeholder=""></label>
                                 <label class="studio-inline"><input id="studio-snap" type="checkbox" checked> Snap</label>
                                 <label class="studio-inline">Zoom <input id="studio-zoom" type="range" min="0.25" max="4" step="0.05" value="1"></label>
                             </div>
@@ -2154,7 +2154,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                     <div class="proc-meter">
                         <span class="proc-meter-label">System GPU</span>
                         <div class="proc-meter-bar"><div class="proc-meter-fill gpu" id="proc-master-gpu" style="width:0%"></div></div>
-                        <span class="proc-meter-val" id="proc-master-gpu-val" title="Awaiting a GPU sensor reading">—</span>
+                        <span class="proc-meter-val" id="proc-master-gpu-val" title="Awaiting a GPU sensor reading">N/A</span>
                     </div>
                     <div class="proc-meter">
                         <span class="proc-meter-label">System RAM</span>

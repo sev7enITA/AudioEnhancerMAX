@@ -237,7 +237,7 @@
             button.style.width = px(Math.max(6, (cue.end - cue.start) * pixelsPerSecond));
             button.style.top = px(4 + row * 26);
             button.classList.toggle('is-reviewed', cue.reviewed);
-            button.title = `${timeLabel(cue.start, true)}–${timeLabel(cue.end, true)} · ${cue.reviewed ? 'Reviewed' : 'Needs review'} · ${cue.text}`;
+            button.title = `${timeLabel(cue.start, true)} to ${timeLabel(cue.end, true)} · ${cue.reviewed ? 'Reviewed' : 'Needs review'} · ${cue.text}`;
             button.dataset.cueKey = `${cue.id}:${cue.clip_id || ''}`;
             button.setAttribute('aria-haspopup', 'menu');
             button.addEventListener('click', () => emit('caption', {key:button.dataset.cueKey}));
