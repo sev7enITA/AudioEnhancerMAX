@@ -106,6 +106,8 @@ Linux desktop is in development. The Ubuntu QEMU pilot has run and testing on ph
 
 [Downloads and SHA-256 checksums](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html) · [App Store release notes](releases/APP_STORE_2026-12-04.md) · [GitHub release archive](https://github.com/sev7enITA/AudioEnhancerMAX/releases) · [SourceForge mirror](https://sourceforge.net/projects/audioenhancermax/files/)
 
+[Open Source Alternative directory](https://opensourcealternative.dev/) (listing verification).
+
 ## Documentation
 
 | I want to | Start here |
