@@ -73,7 +73,7 @@
             action('#studio-add-track', 'Add track', 'workspace-capsule'),
             action('#studio-split', 'Split clip', 'workspace-cut', {when: () => !studioClip.hidden}),
             action('#studio-undo', 'Undo', 'repeat'),
-            phase('export', 'Export mix', 'workspace-export'),
+            phase('export', 'Export', 'workspace-export'),
         ],
         mix: [
             action('#studio-clip-gain', 'Clip gain', 'volume', {

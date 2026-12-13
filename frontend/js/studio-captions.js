@@ -5,6 +5,7 @@
         const select = byId('select');
         const form = byId('form');
         const preview = byId('preview');
+        let returnToFinding;
         let selectedKey;
         let editorSignature;
         let previewSignature;
@@ -80,6 +81,9 @@
                 return row;
             });
             byId('words').replaceChildren(...words);
+            byId('word-heading').hidden = !words.length;
+            byId('discard').hidden = true;
+            byId('remove').disabled = false;
         }
 
         function refresh() {
@@ -131,12 +135,22 @@
             }));
         }
 
-        function choose(value, movePlayhead = true) {
+        function choose(value, {edit = false, finding} = {}) {
+            if (dirty && value !== selectedKey) {
+                select.value = selectedKey || '';
+                throw new Error('Save or discard this subtitle draft before opening another.');
+            }
             selectedKey = value;
-            panel.open = true;
+            window.aemStudioLayout.openPanel('captions');
             refresh();
             const cue = selected();
-            if (cue && movePlayhead) seek(cue.start);
+            if (!cue) return;
+            seek(cue.start);
+            if (edit) {
+                returnToFinding = finding;
+                const textField = byId('words').querySelector('input') || byId('text');
+                textField.focus();
+            }
         }
 
         async function append(cues, label, replacing = false) {
@@ -159,7 +173,7 @@
             try {
                 const result = await runJob('captions', clip.asset_id);
                 const current = read().project;
-                if (!result || current.id !== project.id) return;
+                if (!result || current?.id !== project.id) return;
                 if (current.captions.some(cue => cue.asset_id === clip.asset_id && cue.origin === 'whisper')) return;
                 await append(result.captions, 'Generated local subtitles');
             } finally {
@@ -195,6 +209,8 @@
                 original.words.map(({text, start, end}) => ({text, start, end}))])) {
                 byId('review').disabled = byId('split').disabled = byId('merge').disabled = false;
                 dirty = false;
+                byId('discard').hidden = true;
+                byId('remove').disabled = false;
                 refreshPreflight();
                 return;
             }
@@ -259,25 +275,49 @@
         }
 
         function matchesCheck(result) {
-            const {project} = read();
-            return result && project && !project.caption_sync_pending && result.project_id === project.id &&
-                result.project_revision === project.revision && result.format === byId('format').value;
+            const {project, conflict} = read();
+            return Boolean(result && project && !conflict && !project.caption_sync_pending &&
+                result.project_id === project.id && result.project_revision === project.revision &&
+                result.format === byId('format').value);
         }
 
-        function refreshPreflight() {
-            const {project} = read();
-            const current = matchesCheck(checked) && !dirty;
-            byId('check').disabled = !project || checking || dirty;
-            byId('export').disabled = byId('report').disabled = !current || !checked.cue_count;
-            if (checked && !current) {
-                checked = undefined;
-                byId('findings').replaceChildren();
-                byId('next-findings').hidden = true;
-                byId('check-summary').textContent = 'Changes since the last check. Run the check again before exporting.';
+        function statusText(message) {
+            for (const id of ['check-summary', 'export-status']) {
+                const status = byId(id);
+                if (status.textContent !== message) status.textContent = message;
             }
         }
 
+        function refreshPreflight() {
+            const {project, conflict} = read();
+            const current = matchesCheck(checked) && !dirty;
+            byId('check').disabled = !project || checking || dirty || conflict;
+            byId('export').disabled = byId('report').disabled = !current || !checked.cue_count;
+            byId('show-findings').hidden = !checked;
+            const stale = Boolean(checked && !current);
+            byId('preflight').dataset.stale = String(stale);
+            byId('previous-results').hidden = !stale;
+            byId('format-help').textContent = byId('format').value === 'srt' ?
+                'SRT exports start and end times for each subtitle.' :
+                'WebVTT keeps word timing when it can be represented. The report lists any downgrade.';
+            if (!checked) {
+                statusText(dirty ? 'Save or discard the draft before checking.' : 'Run the offline check before downloading subtitles.');
+                return;
+            }
+            if (!current) {
+                const message = dirty ? 'Save or discard the draft, then check again.' : 'Run the check again before exporting.';
+                statusText(`Previous results · revision ${checked.project_revision} · ${checked.format.toUpperCase()}. ${message}`);
+                return;
+            }
+            const anomalies = checked.findings.filter(finding => finding.codes.some(code => code !== 'needs_review')).length;
+            const summary = checked.cue_count ?
+                `${checked.cue_count} subtitles · ${anomalies} with anomalies · ${checked.counts.needs_review} to review` :
+                'No visible subtitles to export';
+            statusText(`Revision ${checked.project_revision} · ${checked.format.toUpperCase()} · ${summary}`);
+        }
+
         function appendFindings() {
+            if (!checked) return;
             const findings = checked.findings.slice(shownFindings, shownFindings + 50);
             for (const finding of findings) {
                 const row = document.createElement('li');
@@ -286,9 +326,11 @@
                 button.className = 'studio-button';
                 button.textContent = `${formatTime(finding.start_ms / 1000)} s · ${finding.text.slice(0, 100)}`;
                 button.onclick = () => perform(() => {
-                    if (dirty) throw new Error('Save the current subtitle before opening another.');
-                    choose(key({id:finding.cue_id, clip_id:finding.clip_id}));
-                    select.focus();
+                    const value = key({id:finding.cue_id, clip_id:finding.clip_id});
+                    if (!snapshot().some(cue => key(cue) === value)) {
+                        throw new Error('This subtitle is no longer visible at that placement. Check the current revision.');
+                    }
+                    choose(value, {edit:true, finding:button});
                 });
                 const labels = finding.codes.map(code => code === 'fast_reading' ?
                     `${findingLabels[code]} (${finding.characters_per_second} chars/s)` : findingLabels[code]);
@@ -312,11 +354,7 @@
                 shownFindings = 0;
                 byId('preflight').hidden = false;
                 byId('findings').replaceChildren();
-                const {cue_count, counts, findings} = result;
-                const anomalies = findings.filter(finding => finding.codes.some(code => code !== 'needs_review')).length;
-                byId('check-summary').textContent = `Revision ${result.project_revision} · ${fmt.toUpperCase()} · ` +
-                    (cue_count ? `${cue_count} subtitles · ${anomalies} with anomalies · ${counts.needs_review} to review` :
-                        'No visible subtitles to export');
+                returnToFinding = undefined;
                 appendFindings();
             } finally {
                 checking = false;
@@ -329,11 +367,13 @@
             await flush();
             const {project} = read();
             if (!matchesCheck(checked) || dirty) throw new Error('Run the export check for this revision and format.');
+            const result = checked;
             const fmt = byId('format').value;
             const url = `${location()}/captions/${fmt}?revision=${project.revision}`;
             const response = await fetch(report ? `${url}&report=true` : url, {cache:'no-store'});
             if (!response.ok) throw new Error((await response.json()).detail || 'Could not export subtitles.');
             const blob = report ? new Blob([JSON.stringify(await response.json(), null, 2)], {type:'application/json'}) : await response.blob();
+            if (checked !== result || !matchesCheck(result) || dirty) throw new Error('The subtitle check changed. Check the current revision before downloading.');
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
             link.download = `AudioEnhancerMAX-r${project.revision}.${fmt}${report ? '.report.json' : ''}`;
@@ -346,6 +386,21 @@
         byId('generate').onclick = () => perform(generate);
         byId('check').onclick = () => perform(runPreflight);
         byId('format').onchange = refreshPreflight;
+        byId('open-export').onclick = () => window.aemStudioLayout.openPanel('export', true);
+        byId('show-findings').onclick = () => {
+            window.aemStudioLayout.openPanel('captions', true);
+            byId('findings').querySelector('button')?.focus();
+        };
+        byId('discard').onclick = () => {
+            editorSignature = undefined;
+            refresh();
+            (byId('words').querySelector('input') || byId('text')).focus();
+        };
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !form.contains(event.target) || !returnToFinding?.isConnected) return;
+            event.preventDefault();
+            returnToFinding.focus();
+        });
         byId('next-findings').onclick = appendFindings;
         byId('export').onclick = () => perform(() => download(false));
         byId('report').onclick = () => perform(() => download(true));
@@ -361,16 +416,18 @@
             const data = new FormData();
             data.set('file', file);
             const result = await request(`${location()}/captions/import${attached ? `?asset_id=${clip.asset_id}` : ''}`, data);
-            if (read().project.id === project.id) await append(result.captions,
+            if (read().project?.id === project.id) await append(result.captions,
                 replacing ? 'Replaced imported subtitles' : `Imported ${file.name.toLowerCase().endsWith('.vtt') ? 'WebVTT' : 'SRT'} subtitles`, replacing);
         });
-        select.onchange = () => choose(select.value);
+        select.onchange = () => perform(() => choose(select.value));
         form.onsubmit = event => {
             event.preventDefault();
             perform(() => commit(event));
         };
         form.oninput = () => {
             dirty = true;
+            byId('discard').hidden = false;
+            byId('remove').disabled = true;
             refreshPreflight();
             byId('review').disabled = byId('split').disabled = byId('merge').disabled = true;
         };
@@ -384,13 +441,16 @@
             const original = source(selected());
             if (original) return replace(original, [], 'Deleted subtitle');
         });
-        document.addEventListener('aem-studio-caption', event => choose(event.detail.key));
+        document.addEventListener('aem-studio-caption', event => perform(() => choose(event.detail.key, {edit:event.detail.edit})));
         return {refresh, drawPreview, hasDraft: () => dirty, reset: () => {
             selectedKey = undefined;
+            returnToFinding = undefined;
             editorSignature = undefined;
             dirty = false;
             checked = undefined;
+            shownFindings = 0;
             byId('preflight').hidden = true;
+            byId('previous-results').hidden = true;
             byId('findings').replaceChildren();
             byId('next-findings').hidden = true;
         }};

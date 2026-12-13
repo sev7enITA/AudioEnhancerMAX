@@ -309,3 +309,38 @@
 #studio-caption-preview > div { width: fit-content; max-width: 100%; margin: .15em auto; padding: .15em .4em; border-radius: .2em; background: #141622ed; }
 #studio-caption-preview .is-spoken { color: #ffe69b; text-decoration: underline; }
 #studio-caption-audio-preview #studio-caption-preview { position: static; padding: .3rem .6rem; font-size: 1rem; }
+
+.studio-caption-panel .studio-caption-toolbar { align-items: start; gap: .35rem; }
+.studio-caption-panel .studio-caption-toolbar input[type="number"] { width: 6rem; }
+.studio-caption-panel #studio-caption-word-heading { margin-block: .4rem .2rem; font-size: .75rem; }
+.studio-caption-import-options label { display: grid; gap: .2rem; margin-block: .55rem; }
+.studio-caption-import-options select { min-width: 0; width: 100%; }
+#studio-caption-preflight[data-stale="true"] { border-color: #e4ba78; }
+#studio-caption-preflight[data-stale="true"] #studio-caption-check-summary { color: #ffe2ae; }
+.studio-delivery > section + section { border-top: 1px solid var(--studio-line); margin-top: .9rem; padding-top: .85rem; }
+.studio-delivery h3 { margin: 0 0 .45rem; font-size: .93rem; }
+.studio-delivery .studio-panel-description { margin: .4rem 0; }
+.studio-timeline-menu {
+    position: fixed;
+    z-index: 980;
+    min-width: 11rem;
+    max-width: calc(100vw - 16px);
+    padding: .3rem;
+    border: 1px solid #477082;
+    border-radius: .65rem;
+    background: #102532;
+    box-shadow: 0 .45rem 1.4rem #0008;
+}
+.studio-timeline-menu:not([hidden]) { display: grid; gap: .15rem; }
+.studio-timeline-menu .studio-button { text-align: start; color: #eef9ff; background: transparent; border-color: transparent; }
+.studio-timeline-menu .studio-button:is(:focus-visible, :hover) { background: #245064; outline: 1px solid #9de3ff; }
+
+
+.studio-dock #studio-caption-panel:not(.is-floating) > .studio-surface-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #193644;
+}
+.studio-caption-previous { margin-inline-start: auto; font-size: .73rem; color: #ffe2ae; }
+.studio-caption-panel .studio-caption-word { grid-template-columns: minmax(0, 1fr) repeat(2, 4.25rem); }

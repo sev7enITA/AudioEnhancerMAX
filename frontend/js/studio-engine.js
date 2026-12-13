@@ -49,7 +49,7 @@
     const assetFor = clip => project?.assets.find(asset => asset.id === clip?.asset_id);
     const location = () => `${path}/${project.id}`;
     const captions = window.aemStudioCaptions({
-        read: () => ({project, clip:selectedClip(), playhead}),
+        read: () => ({project, clip:selectedClip(), playhead, conflict}),
         apply: (captions, label) => {
             change({...project, captions}, label, false);
             return flush();
@@ -139,7 +139,10 @@
             } catch (error) {
                 pending.unshift(submitted);
                 conflict = error.status === 409;
-                if (conflict) tellsConflict();
+                if (conflict) {
+                    tellsConflict();
+                    captions.refresh();
+                }
                 throw error;
             }
         }

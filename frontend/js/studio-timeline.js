@@ -196,6 +196,7 @@
             const button = make('button', 'studio-clip');
             button.type = 'button';
             button.dataset.clipId = clip.id;
+            button.setAttribute('aria-haspopup', 'menu');
             button.setAttribute('aria-pressed', String(clip.id === selectedId));
             const label = asset?.name || 'Audio clip';
             const availability = asset?.available === false ? ', offline' : '';
@@ -237,7 +238,9 @@
             button.style.top = px(4 + row * 26);
             button.classList.toggle('is-reviewed', cue.reviewed);
             button.title = `${timeLabel(cue.start, true)}–${timeLabel(cue.end, true)} · ${cue.reviewed ? 'Reviewed' : 'Needs review'} · ${cue.text}`;
-            button.addEventListener('click', () => emit('caption', {key:`${cue.id}:${cue.clip_id || ''}`}));
+            button.dataset.cueKey = `${cue.id}:${cue.clip_id || ''}`;
+            button.setAttribute('aria-haspopup', 'menu');
+            button.addEventListener('click', () => emit('caption', {key:button.dataset.cueKey}));
             lane.append(button);
         }
         lane.style.height = px(8 + ends.length * 26);
@@ -491,6 +494,86 @@
         guide.hidden = true;
         viewport.classList.remove('is-editing');
     }
+
+    const contextMenu = make('div', 'studio-timeline-menu');
+    contextMenu.setAttribute('role', 'menu');
+    contextMenu.hidden = true;
+    document.body.append(contextMenu);
+    let menuAnchor;
+
+    function dismissContextMenu(restoreFocus = false) {
+        if (contextMenu.hidden) return;
+        contextMenu.hidden = true;
+        if (restoreFocus) (menuAnchor?.isConnected ? menuAnchor : viewport).focus({preventScroll:true});
+        menuAnchor = null;
+    }
+
+    function openContextMenu(event, anchor, keyboard = false) {
+        if (!project || drag || !anchor) return;
+        const cueKey = anchor.dataset.cueKey;
+        const clip = project.clips.find(item => item.id === anchor.dataset.clipId);
+        if (!cueKey && !clip) return;
+        event.preventDefault();
+        event.stopPropagation();
+        menuAnchor = anchor;
+        const actions = cueKey ? [
+            ['Go to subtitle', () => emit('caption', {key:cueKey})],
+            ['Edit subtitle', () => emit('caption', {key:cueKey, edit:true}), true],
+            ['Open export', () => window.aemStudioLayout.openPanel('export', true), true],
+        ] : [
+            ['Go to clip start', () => { select(clip.id); seek(clip.start); }],
+            ['Split at playhead', () => { select(clip.id); split(); }],
+            ['Open clip inspector', () => { select(clip.id); window.aemStudioLayout.openPanel('inspector', true); }, true],
+        ];
+        contextMenu.setAttribute('aria-label', cueKey ? 'Subtitle actions' : 'Clip actions');
+        contextMenu.replaceChildren(...actions.map(([label, run, focusMoves]) => {
+            const item = make('button', 'studio-button', label);
+            item.type = 'button';
+            item.setAttribute('role', 'menuitem');
+            item.tabIndex = -1;
+            item.addEventListener('click', () => { dismissContextMenu(!focusMoves); run(); });
+            return item;
+        }));
+        contextMenu.hidden = false;
+        const rect = anchor.getBoundingClientRect();
+        const x = keyboard ? rect.left : event.clientX;
+        const y = keyboard ? rect.bottom : event.clientY;
+        contextMenu.style.left = `${Math.max(8, Math.min(x, innerWidth - contextMenu.offsetWidth - 8))}px`;
+        contextMenu.style.top = `${Math.max(8, Math.min(y, innerHeight - contextMenu.offsetHeight - 8))}px`;
+        contextMenu.firstElementChild.focus({preventScroll:true});
+    }
+
+    const contextTarget = target => target.closest('.studio-clip, .studio-caption-block');
+    viewport.addEventListener('contextmenu', event => openContextMenu(event, contextTarget(event.target)));
+    viewport.addEventListener('keydown', event => {
+        if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+            openContextMenu(event, contextTarget(event.target), true);
+        }
+    });
+    contextMenu.addEventListener('keydown', event => {
+        const {key} = event;
+        if (key === 'Escape' || key === 'Tab') {
+            if (key === 'Escape') event.preventDefault();
+            event.stopPropagation();
+            dismissContextMenu(true);
+        } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            const items = [...contextMenu.children];
+            const index = items.indexOf(document.activeElement);
+            const next = key === 'Home' ? 0 : key === 'End' ? items.length - 1 :
+                (index + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+            items[next].focus({preventScroll:true});
+        } else if (key === ' ') {
+            event.stopPropagation();
+        }
+    });
+    document.addEventListener('pointerdown', event => {
+        if (!contextMenu.contains(event.target)) dismissContextMenu();
+    }, true);
+    document.addEventListener('aem:panel', () => dismissContextMenu());
+    window.addEventListener('resize', () => dismissContextMenu(true));
+    viewport.addEventListener('scroll', () => dismissContextMenu(true), {passive:true});
 
     viewport.addEventListener('pointerdown', event => {
         const button = event.target.closest('.studio-clip');

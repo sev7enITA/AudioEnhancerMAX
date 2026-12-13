@@ -147,6 +147,7 @@ PY
 ditto --norsrc --noqtn "${APP_PATH}" "${SIGNED_APP}"
 xattr -cr "${SIGNED_APP}"
 sign_nested_code "${SIGNED_APP}"
+"${PYTHON}" "${ROOT}/packaging/macos/finder-actions/build.py" "${SIGNED_APP}" --identity "${APP_IDENTITY}"
 codesign --force --sign "${APP_IDENTITY}" --timestamp --options runtime "${SIGNED_APP}"
 codesign --verify --deep --strict --verbose=2 "${SIGNED_APP}"
 

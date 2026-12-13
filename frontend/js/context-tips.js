@@ -4,6 +4,15 @@
     let active;
     let openTimer;
     let closeTimer;
+    const studioTips = document.getElementById('studio-context-tips');
+    const preferenceKey = 'aemStudio.contextTips';
+    const isStudioTip = entry => Boolean(entry.trigger.closest('#project-studio'));
+    const entries = [];
+    try {
+        studioTips.checked = localStorage.getItem(preferenceKey) !== 'false';
+    } catch {
+        // The setting can still be changed for the current session.
+    }
 
     function dismiss() {
         clearTimeout(openTimer);
@@ -35,6 +44,7 @@
     }
 
     function show(entry) {
+        if (isStudioTip(entry) && !studioTips.checked) return;
         dismiss();
         active = entry;
         entry.tip.style.visibility = 'hidden';
@@ -63,9 +73,10 @@
         tip.textContent = trigger.dataset.tip;
         tip.hidden = true;
         const description = trigger.getAttribute('aria-describedby');
-        trigger.setAttribute('aria-describedby', [description, tip.id].filter(Boolean).join(' '));
+
         tips.append(tip);
-        const entry = {trigger, tip, hovered: false, overTip: false};
+        const entry = {trigger, tip, description, hovered: false, overTip: false};
+        entries.push(entry);
 
         trigger.addEventListener('pointerenter', event => {
             if (event.pointerType !== 'mouse') return;
@@ -94,6 +105,26 @@
         trigger.addEventListener('click', dismiss);
     });
     document.body.append(tips);
+
+    function describeTriggers() {
+        for (const entry of entries) {
+            const {trigger, tip, description} = entry;
+            const connected = [description, !isStudioTip(entry) || studioTips.checked ? tip.id : ''].filter(Boolean).join(' ');
+            if (connected) trigger.setAttribute('aria-describedby', connected);
+            else trigger.removeAttribute('aria-describedby');
+        }
+    }
+
+    studioTips.addEventListener('change', () => {
+        dismiss();
+        describeTriggers();
+        try {
+            localStorage.setItem(preferenceKey, String(studioTips.checked));
+        } catch {
+            // The current selection is already applied.
+        }
+    });
+    describeTriggers();
 
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;

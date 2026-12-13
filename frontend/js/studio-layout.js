@@ -26,6 +26,7 @@
     const layoutNote = document.getElementById('studio-layout-note');
     const mixControls = document.getElementById('studio-mix-controls');
     const view = document.getElementById('studio-view-menu');
+    const openCaptions = document.getElementById('studio-open-captions');
     let visible = new Set(phases.edit);
     let floatingCount = 0;
     let frontPanel = null;
@@ -58,6 +59,7 @@
             if (!data.panel.hidden && !data.floating) docked = true;
         }
         studio.dataset.noDock = String(!docked);
+        openCaptions.setAttribute('aria-expanded', String(visible.has('captions') && studio.dataset.calm !== 'true'));
     }
 
     function setPhase(phase, announce = true) {
@@ -85,6 +87,7 @@
         studio.dataset.calm = String(active);
         calm.setAttribute('aria-pressed', String(active));
         if (active) view.open = false;
+        refreshPanels();
         savePreference('calm', String(active));
         if (announce) say(active ? 'Calm mode. Extra panels hidden.' : 'Extra panels restored.');
     }
@@ -232,6 +235,21 @@
         });
     }
 
+    function openPanel(name, focus = false) {
+        const data = panels.get(name);
+        if (!data) return;
+        if (studio.dataset.calm === 'true') setCalm(false, false);
+        if (!data.floating) visible = new Set([...visible].filter(key => panels.get(key).floating));
+        visible.add(name);
+        refreshPanels();
+        if (focus) {
+            const heading = data.panel.querySelector('h2');
+            heading.tabIndex = -1;
+            heading.focus();
+        }
+    }
+
+    openCaptions.addEventListener('click', () => openPanel('captions', true));
     phaseButtons.forEach(button => button.addEventListener('click', () => setPhase(button.dataset.studioPhase)));
     aspectButtons.forEach(button => button.addEventListener('click', () => {
         const aspect = button.dataset.studioAspect;
@@ -301,5 +319,5 @@
     setDockWidth(preference('dockWidth'));
     setPhase(preference('phase') || 'edit', false);
     setCalm(preference('calm') === 'true', false);
-    window.aemStudioLayout = {setAspect, setPhase};
+    window.aemStudioLayout = {setAspect, setPhase, openPanel};
 })();

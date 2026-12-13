@@ -2,6 +2,14 @@
 
 All notable changes to AudioEnhancerMAX are documented here.
 
+## 4.2.7 development preview (2026-12-13)
+
+- Review and edit subtitle cues and word timings alongside the Project Studio timeline.
+- Keep previous preflight findings visible after edits, with their revision and format. Rerun preflight before downloading subtitles from a changed revision. Export reports record the outcome.
+- Export audio, subtitles, reports and portable projects from one panel. Open clip and cue actions with a secondary click or from the keyboard, and control contextual tips in the Panels menu.
+- The direct macOS build adds Finder actions to inspect local audio or calculate its SHA-256 without opening the main app. Both actions read the selected file without modifying it.
+- Show **Development preview** as the release badge. Offline QA used Italian and English speech and verified timing after a cut and the checksums of the WAV, SRT and WebVTT exports.
+
 ## 4.2.6 development preview (2026-12-13)
 
 Development source preview for macOS. The QA artifact used version and build 4.2.6. Public stable distribution remains on hold. [Workflow and evidence](docs/studio-4-2-development.md).

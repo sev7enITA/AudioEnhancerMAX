@@ -836,7 +836,7 @@
                         <button type="button" class="studio-button" data-studio-phase="record" aria-pressed="false" data-tip="Record from your microphone and manage project media."><img src="/static/img/icons/workspace-import.svg" alt="">Record</button>
                         <button type="button" class="studio-button" data-studio-phase="edit" aria-pressed="true" data-tip="Arrange, trim, split, and fade clips on the timeline."><img src="/static/img/icons/workspace-cut.svg" alt="">Edit</button>
                         <button type="button" class="studio-button" data-studio-phase="mix" aria-pressed="false" data-tip="Adjust the selected clip’s sound, gain, and automation."><img src="/static/img/icons/workspace-clean.svg" alt="">Mix</button>
-                        <button type="button" class="studio-button" data-studio-phase="export" aria-pressed="false" data-tip="Render the mix or gather the original media into a portable project."><img src="/static/img/icons/workspace-export.svg" alt="">Export</button>
+                        <button type="button" class="studio-button" data-studio-phase="export" aria-pressed="false" data-tip="Export audio, subtitles and reports from one panel."><img src="/static/img/icons/workspace-export.svg" alt="">Export</button>
                     </div>
                     <div class="studio-view-tools">
                         <button type="button" class="studio-button" id="studio-calm" aria-pressed="false">Calm</button>
@@ -847,10 +847,12 @@
                                     <legend>Visible panels</legend>
                                     <label><input type="checkbox" data-studio-panel-toggle="assets"> Assets</label>
                                     <label><input type="checkbox" data-studio-panel-toggle="inspector" checked> Inspector</label>
+                                    <label><input type="checkbox" data-studio-panel-toggle="captions"> Subtitles</label>
                                     <label><input type="checkbox" data-studio-panel-toggle="history"> History</label>
                                     <label><input type="checkbox" data-studio-panel-toggle="export"> Export</label>
                                 </fieldset>
                                 <label class="studio-range">Dock width <input type="range" id="studio-dock-width" min="260" max="480" step="10" value="310"></label>
+                                <label class="studio-inline"><input type="checkbox" id="studio-context-tips" checked> Contextual tips</label>
                                 <button type="button" class="studio-button" id="studio-restore-layout">Restore preset</button>
                                 <button type="button" class="studio-button" id="studio-shortcuts-action">Keyboard shortcuts</button>
                             </div>
@@ -947,6 +949,7 @@
                                 <button type="button" class="studio-button" id="studio-add-track">Add track</button>
                                 <button type="button" class="studio-button" id="studio-add-marker">Marker</button>
                                 <button type="button" class="studio-button" id="studio-split" aria-keyshortcuts="S B">Split</button>
+                                <button type="button" class="studio-button" id="studio-open-captions" aria-controls="studio-caption-panel" data-tip="Open subtitles beside the timeline. Right-click a subtitle for actions on that cue.">Subtitles</button>
                             </div>
                             <div class="studio-inline studio-timeline-options">
                                 <label class="studio-inline">BPM <input id="studio-bpm" type="number" min="30" max="300" step="1" placeholder="—"></label>
@@ -956,12 +959,27 @@
                         </header>
                         <div id="studio-timeline" aria-label="Project timeline" tabindex="0"></div>
                         <div id="studio-caption-audio-preview"></div>
-                        <details id="studio-caption-panel" class="studio-caption-panel">
-                            <summary>Subtitles <span id="studio-caption-count"></span></summary>
+                    </section>
+
+                    <div class="studio-dock" id="studio-panel-dock">
+                        <section id="studio-caption-panel" class="studio-surface studio-tool-panel" data-studio-panel="captions" aria-labelledby="studio-caption-title" hidden>
+                            <header class="studio-surface-head">
+                                <h2 id="studio-caption-title">Subtitles</h2>
+                                <span class="studio-caption-previous" id="studio-caption-previous-results" hidden>Previous results</span>
+                                <button type="button" class="studio-button studio-dock-action" data-studio-detach="captions" aria-label="Detach Subtitles">Detach</button>
+                            </header>
+                            <div class="studio-panel-body studio-caption-panel">
+                                <p id="studio-caption-count" class="studio-panel-description"></p>
+                                <button type="button" class="studio-button" id="studio-caption-open-export">Export subtitles…</button>
                             <div class="studio-caption-toolbar">
                                 <button type="button" class="studio-button" id="studio-caption-undo" disabled>Undo</button>
                                 <button type="button" class="studio-button" id="studio-caption-redo" disabled>Redo</button>
-                                <button type="button" class="studio-button" id="studio-caption-generate">Generate for selected audio</button>
+                                <button type="button" class="studio-button" id="studio-caption-generate" data-tip="Select an audio clip. Transcription runs on this Mac with the available local model.">Generate for selected audio</button>
+                                <button type="button" class="studio-button" id="studio-caption-import" data-tip="Import SRT or WebVTT. Choose source timing in Import settings to follow edits to the selected audio.">Import SRT or VTT</button>
+                                <input type="file" id="studio-caption-file" accept=".srt,.vtt" hidden>
+                            </div>
+                            <details class="studio-inspector-details studio-caption-import-options">
+                                <summary>Import settings</summary>
                                 <label>Import timing <select id="studio-caption-anchor">
                                     <option value="timeline">Project timeline</option>
                                     <option value="source">Selected audio source</option>
@@ -970,16 +988,10 @@
                                     <option value="append">Add subtitles</option>
                                     <option value="replace">Replace earlier imports at these times</option>
                                 </select></label>
-                                <button type="button" class="studio-button" id="studio-caption-import">Import SRT or VTT</button>
-                                <input type="file" id="studio-caption-file" accept=".srt,.vtt" hidden>
-                                <label>Export format <select id="studio-caption-format"><option value="srt">SRT</option><option value="vtt">VTT</option></select></label>
-                                <button type="button" class="studio-button" id="studio-caption-check" aria-controls="studio-caption-preflight">Check before export</button>
-                                <button type="button" class="studio-button" id="studio-caption-export" disabled>Download subtitles</button>
-                                <button type="button" class="studio-button" id="studio-caption-report" disabled>Download revision report</button>
-                            </div>
+                            </details>
                             <section id="studio-caption-preflight" aria-label="Subtitle export check" hidden>
                                 <p id="studio-caption-check-summary" role="status"></p>
-                                <ol id="studio-caption-findings"></ol>
+                                <ol id="studio-caption-findings" aria-label="Findings from the last subtitle check"></ol>
                                 <button type="button" class="studio-button" id="studio-caption-next-findings" hidden>Show more findings</button>
                             </section>
                             <div id="studio-caption-editor" hidden>
@@ -991,9 +1003,11 @@
                                         <label>End (s) <input id="studio-caption-end" type="number" step="any" min="0" max="7200" required></label>
                                     </div>
                                     <label class="studio-caption-select" id="studio-caption-text-label">Text <textarea id="studio-caption-text" rows="2" maxlength="2000"></textarea></label>
+                                    <div id="studio-caption-word-heading" class="studio-caption-word" aria-hidden="true" hidden><span>Word</span><span>Start (s)</span><span>End (s)</span></div>
                                     <div id="studio-caption-words"></div>
                                     <div class="studio-caption-toolbar">
-                                        <button type="submit" class="studio-button">Save subtitle</button>
+                                        <button type="submit" class="studio-button studio-primary">Save subtitle</button>
+                                        <button type="button" class="studio-button" id="studio-caption-discard" hidden>Discard draft</button>
                                         <button type="button" class="studio-button" id="studio-caption-review">Mark reviewed</button>
                                         <button type="button" class="studio-button" id="studio-caption-split">Split at playhead</button>
                                         <button type="button" class="studio-button" id="studio-caption-merge">Merge with next</button>
@@ -1001,10 +1015,9 @@
                                     </div>
                                 </form>
                             </div>
-                        </details>
-                    </section>
+                            </div>
+                        </section>
 
-                    <div class="studio-dock" id="studio-panel-dock">
                         <section class="studio-surface studio-tool-panel" data-studio-panel="assets" aria-labelledby="studio-assets-title" hidden>
                             <header class="studio-surface-head">
                                 <h2 id="studio-assets-title">Assets</h2>
@@ -1098,20 +1111,41 @@
                                 <h2 id="studio-export-title">Export</h2>
                                 <button type="button" class="studio-button studio-dock-action" data-studio-detach="export" aria-label="Detach Export">Detach</button>
                             </header>
-                            <div class="studio-panel-body">
-                                <label class="studio-range">Audio format
-                                    <select id="studio-format">
-                                        <option value="wav">WAV</option>
-                                        <option value="flac">FLAC</option>
-                                    </select>
-                                </label>
-                                <div class="studio-action-list">
-                                    <button type="button" class="studio-button studio-primary" id="studio-export">Render audio</button>
-                                    <a id="studio-render-download" class="studio-button" download hidden>Download audio</a>
-                                    <a id="studio-render-report" class="studio-button" download hidden>Download processing report</a>
-                                    <button type="button" class="studio-button" id="studio-consolidate">Consolidate project</button>
-                                    <a id="studio-consolidation-download" class="studio-button" download hidden>Download consolidated project</a>
-                                </div>
+                            <div class="studio-panel-body studio-delivery">
+                                <section aria-labelledby="studio-export-audio">
+                                    <h3 id="studio-export-audio">Audio</h3>
+                                    <label class="studio-range">Audio format
+                                        <select id="studio-format" aria-describedby="studio-export-audio">
+                                            <option value="wav">WAV</option><option value="flac">FLAC</option>
+                                        </select>
+                                    </label>
+                                    <div class="studio-action-list">
+                                        <button type="button" class="studio-button studio-primary" id="studio-export">Render audio</button>
+                                        <a id="studio-render-download" class="studio-button" download hidden>Download audio</a>
+                                        <a id="studio-render-report" class="studio-button" download hidden>Audio processing report</a>
+                                    </div>
+                                </section>
+                                <section aria-labelledby="studio-export-subtitles">
+                                    <h3 id="studio-export-subtitles">Subtitles</h3>
+                                    <label class="studio-caption-select">Subtitle format
+                                        <select id="studio-caption-format" aria-describedby="studio-caption-format-help"><option value="srt">SRT</option><option value="vtt">WebVTT</option></select>
+                                    </label>
+                                    <p class="studio-panel-description" id="studio-caption-format-help"></p>
+                                    <p class="studio-panel-description" id="studio-caption-export-status" role="status"></p>
+                                    <div class="studio-action-list">
+                                        <button type="button" class="studio-button" id="studio-caption-check" aria-controls="studio-caption-preflight" data-tip="The offline check applies to the saved revision and selected format. Technical findings and human review are separate.">Check subtitles</button>
+                                        <button type="button" class="studio-button" id="studio-caption-show-findings" hidden>Open findings</button>
+                                        <button type="button" class="studio-button" id="studio-caption-export" disabled>Download subtitles</button>
+                                        <button type="button" class="studio-button" id="studio-caption-report" disabled>Subtitle revision report</button>
+                                    </div>
+                                </section>
+                                <section aria-labelledby="studio-export-project">
+                                    <h3 id="studio-export-project">Project package</h3>
+                                    <div class="studio-action-list">
+                                        <button type="button" class="studio-button" id="studio-consolidate">Consolidate project</button>
+                                        <a id="studio-consolidation-download" class="studio-button" download hidden>Download consolidated project</a>
+                                    </div>
+                                </section>
                             </div>
                         </section>
                     </div>
