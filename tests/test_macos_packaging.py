@@ -69,9 +69,10 @@ class MacOSPackagingTests(unittest.TestCase):
         self.assertNotIn("allow-unsigned-executable-memory", entitlements)
         self.assertNotIn("allow-jit", entitlements)
 
-    def test_next_app_store_build_number_is_unique(self):
+    def test_app_store_build_uses_current_release_identity(self):
         script = (ROOT / "scripts/build_macos_app_store.sh").read_text()
-        self.assertIn('AEMAX_BUILD_NUMBER:-3.8.4', script)
+        self.assertIn('release["APP_VERSION"], release["APP_BUILD"]', script)
+        self.assertIn('AEMAX_BUILD_NUMBER:-${RELEASE_BUILD}', script)
 
     def test_app_store_build_requires_distribution_profile(self):
         script = (ROOT / "scripts/build_macos_app_store.sh").read_text()

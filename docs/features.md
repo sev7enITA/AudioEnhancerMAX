@@ -35,6 +35,32 @@
 - Export formats: TXT, SRT, VTT, and JSON.
 - Partial transcripts are saved incrementally for crash resilience.
 
+### Project Studio subtitles
+
+Select an audio clip and open **Subtitles** to generate editable, timed captions with the bundled macOS Whisper model. Studio detects the language for each speech region and retains the original recording times. Click a subtitle in the timeline to review its text, adjust its timing and mark the cue reviewed. Source-linked subtitles follow clip edits. Imports can use project time or the selected audio source's time.
+
+Studio reads and writes SRT and WebVTT. SRT carries cue-level intervals. WebVTT can also carry inline timing markers. Studio shows cue-only imports as such.
+
+Choose the export format and run **Check before export**. The local check lists cue overlaps, cues past the end of audible media, reading speeds above 20 non-whitespace characters per second, timings that require a minimum duration of one millisecond, WebVTT word-timing loss and cues awaiting review. Open a finding to jump to its cue. Findings are advisory and the check runs again on demand after edits, review decisions or format changes. The revision report records the check, source references, word times, review state and SHA-256 of the subtitle file.
+
+Use **Undo** and **Redo** in Subtitles or History to restore saved editing states, including after reopening the project. Each operation creates a revision and preserves the activity log. A new edit clears the redo branch. Navigation follows the retained project revisions.
+
+### Project Studio file identity
+
+Open **File identity** from the Assets panel to check the original's SHA-256, inspect embedded C2PA credentials offline and view actions associated with these exact bytes across Studio projects. The register captures source imports, clip and subtitle edits, review changes, undo/redo and subtitle or audio delivery actions. Older projects can contribute the adjacent revisions that Studio still retains.
+
+**Share file and history** creates a single ZIP with the original media and its register. Studio signs the complete register, including the media SHA-256, with a local Ed25519 key. It also signs local activity entries and retains the original signatures on entries received from other installations. The app seals previously recorded local entries when first shown or shared. Legacy shared entries can appear in the signed register with their original unsigned status.
+
+**Import file identity ZIP** verifies the register signature, individual signatures and media SHA-256 offline before merging. An expected signing-key fingerprint can be supplied from a separate channel to confirm the sender’s key. The signature proves integrity under a key. The app shows the fingerprint so recipients can compare it against the one they expect. Older unsigned ZIPs can be re-exported as signed packages from the installation that holds their register. C2PA verification still applies independently to the original media. Colleagues exchange updated packages to share later changes.
+
+Use **Assets → Trusted signers** to confirm a name and key fingerprint after checking it with the signer. The local list applies across projects and stays on this installation. When you select an expected signer, Studio stops the import if the verified ZIP uses a different key. With **Any signer**, a cryptographically valid ZIP can still be imported. Studio flags an unknown key, signals when the same file previously arrived from a trusted signer, and identifies retired keys after a confirmed replacement. Use **Replace key** to confirm a rotation and **Remove trust** to remove a signer from this installation.
+
+### Approved Studio revisions
+
+Open **File identity → Approved revisions** for the single audible source of a timeline. Review all visible subtitle cues, choose SRT or WebVTT and sign the saved Studio revision. The approval includes the exact subtitle export and report, their SHA-256 fingerprints, the source fingerprint and the IDs of the selected parent approvals. To continue a work after replacing the source file, enter its previous approval ID explicitly. The work ID stays stable and the new revision carries the new media fingerprint.
+
+An exchanged File Identity ZIP carries the approvals and their evidence. Reimport preserves concurrent branches. The original approving key can designate a revision official by including every current branch head of the same work. This policy applies to the branches available locally and uses installation keys. Verify identity and authority with the parties before sharing in a governance workflow. **Verify a package** checks the ZIP and approvals entirely in the browser. The browser verifies the enclosed media against the register. Earlier media referenced by the history retain distinct fingerprints and can be verified against their own packages.
+
 ## Text-to-Speech
 
 - Kokoro local voices for expressive English narration when installed locally.

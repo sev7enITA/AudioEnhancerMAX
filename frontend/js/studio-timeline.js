@@ -136,9 +136,13 @@
         const assets = project?.assets || [];
         if (!changedProject && renderedView && renderedView.clips === project?.clips && renderedView.tracks === project?.tracks
                 && renderedView.markers === project?.markers && renderedView.bpm === project?.bpm
+                && renderedView.captions === project?.caption_timeline
+                && renderedView.captionSyncPending === project?.caption_sync_pending
                 && renderedView.assets.length === assets.length && renderedView.assets.every((asset, index) => asset === assets[index])) return;
-        renderedView = {clips: project?.clips, tracks: project?.tracks, markers: project?.markers, bpm: project?.bpm, assets: [...assets]};
-        duration = Math.max(0, ...(project?.clips || []).map(clipEnd));
+        renderedView = {clips: project?.clips, tracks: project?.tracks, markers: project?.markers,
+            bpm: project?.bpm, captions: project?.caption_timeline, captionSyncPending: project?.caption_sync_pending, assets: [...assets]};
+        duration = Math.max(0, ...(project?.clips || []).map(clipEnd),
+            ...(project?.caption_sync_pending ? [] : project?.caption_timeline || []).map(cue => cue.end));
         assetById = new Map(assets.map(asset => [asset.id, asset]));
         if (changedProject || (wasEmpty && duration)) updateScale();
         drawLayout();
@@ -204,6 +208,7 @@
             clipNodes.set(clip.id, button);
             positionClip(button, clip);
         }
+        drawCaptionLane();
         drawCrossfades();
         setSelection(selectedId);
         setPlayhead(playheadTime);
@@ -212,6 +217,31 @@
         requestWaves();
         if (focusId) clipNodes.get(focusId)?.focus({preventScroll: true});
         if (focusedTrack) rowById.get(focusedTrack)?.querySelector('.studio-track-mute')?.focus({preventScroll: true});
+    }
+
+    function drawCaptionLane() {
+        const cues = project?.caption_sync_pending ? [] : project?.caption_timeline || [];
+        if (!cues.length) return;
+        const lane = make('div', 'studio-track-lane studio-caption-lane');
+        lane.setAttribute('aria-label', 'Subtitle track');
+        lane.append(make('div', 'studio-track-label', 'Subtitles'));
+        const ends = [];
+        for (const cue of cues) {
+            let row = ends.findIndex(end => end <= cue.start);
+            if (row === -1) row = ends.length;
+            ends[row] = cue.end;
+            const button = make('button', 'studio-caption-block', cue.text);
+            button.type = 'button';
+            button.style.left = px(LABEL_WIDTH + cue.start * pixelsPerSecond);
+            button.style.width = px(Math.max(6, (cue.end - cue.start) * pixelsPerSecond));
+            button.style.top = px(4 + row * 26);
+            button.classList.toggle('is-reviewed', cue.reviewed);
+            button.title = `${timeLabel(cue.start, true)}–${timeLabel(cue.end, true)} · ${cue.reviewed ? 'Reviewed' : 'Needs review'} · ${cue.text}`;
+            button.addEventListener('click', () => emit('caption', {key:`${cue.id}:${cue.clip_id || ''}`}));
+            lane.append(button);
+        }
+        lane.style.height = px(8 + ends.length * 26);
+        tracks.append(lane);
     }
 
     function positionClip(node, clip) {
@@ -518,7 +548,7 @@
     viewport.addEventListener('click', event => {
         const clip = event.target.closest('.studio-clip');
         if (clip) select(clip.dataset.clipId);
-        else if (event.target.closest('.studio-ruler, .studio-track-lane') && !event.target.closest('.studio-track-label')) seek(viewTime(event.clientX));
+        else if (event.target.closest('.studio-ruler, .studio-track-lane') && !event.target.closest('.studio-track-label, .studio-caption-block')) seek(viewTime(event.clientX));
     });
 
     viewport.addEventListener('scroll', () => {

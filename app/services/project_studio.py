@@ -22,6 +22,8 @@ from scipy.signal import butter, lfilter, sosfilt
 
 from app.config import DATA_DIR, MAX_FILE_SIZE_MB, STUDIO_MEDIA_EXTENSIONS
 from app.services.artifact_store import atomic_json, sha256_file
+from app.services import studio_approvals, studio_captions, studio_file_identity, studio_signer_trust
+from app.release import APP_BUILD, APP_VERSION
 
 
 RATE = 48000
@@ -82,6 +84,7 @@ class StudioDocument(StudioModel):
     markers: list[StudioMarker] = Field(default_factory=list, max_length=128)
     bpm: float | None = Field(default=None, ge=30, le=300)
     aspect: Literal["wide", "tall"] = "wide"
+    captions: list[studio_captions.CaptionCue] = Field(default_factory=list, max_length=studio_captions.MAX_CAPTIONS)
 
 
 class StaleStudioProject(ValueError):
@@ -123,6 +126,41 @@ def connect() -> sqlite3.Connection:
                 project TEXT REFERENCES projects(id), id TEXT, document TEXT NOT NULL,
                 PRIMARY KEY(project, id)
             );
+            CREATE TABLE IF NOT EXISTS navigation (
+                project TEXT PRIMARY KEY REFERENCES projects(id), document TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS file_events (
+                digest TEXT NOT NULL, id TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY(digest, id)
+            );
+            CREATE TABLE IF NOT EXISTS local_file_events (
+                digest TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(digest, id),
+                FOREIGN KEY(digest, id) REFERENCES file_events(digest, id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS file_event_signatures (
+                digest TEXT NOT NULL, id TEXT NOT NULL, fingerprint TEXT NOT NULL, document TEXT NOT NULL,
+                PRIMARY KEY(digest, id, fingerprint),
+                FOREIGN KEY(digest, id) REFERENCES file_events(digest, id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS identity_migrations (
+                project TEXT PRIMARY KEY REFERENCES projects(id)
+            );
+            CREATE TABLE IF NOT EXISTS trusted_studio_signers (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE
+            );
+            CREATE TABLE IF NOT EXISTS studio_signer_keys (
+                fingerprint TEXT PRIMARY KEY, signer_id TEXT NOT NULL REFERENCES trusted_studio_signers(id) ON DELETE CASCADE,
+                confirmed_at TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0, 1))
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS studio_active_signer_key ON studio_signer_keys(signer_id) WHERE active=1;
+            CREATE TABLE IF NOT EXISTS studio_approvals (
+                digest TEXT NOT NULL, id TEXT PRIMARY KEY, work TEXT NOT NULL, document TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS studio_approval_media ON studio_approvals(digest);
+            CREATE INDEX IF NOT EXISTS studio_approval_work ON studio_approvals(work);
+            CREATE TABLE IF NOT EXISTS studio_sync_cursors (
+                signer_id TEXT NOT NULL, work TEXT NOT NULL, approval_id TEXT NOT NULL,
+                PRIMARY KEY(signer_id, work)
+            );
         """)
     except Exception:
         connection.close()
@@ -143,6 +181,7 @@ def create_project(name: str) -> dict:
     stamp = now()
     with DB_LOCK, closing(connect()) as database, database:
         database.execute("INSERT INTO projects VALUES (?, ?, 1, ?)", (project_id, document.name, stamp))
+        database.execute("INSERT INTO identity_migrations VALUES (?)", (project_id,))
         database.execute("INSERT INTO revisions VALUES (?, 1, ?, ?, ?)",
                          (project_id, document.model_dump_json(), "Created project", stamp))
     return get_project(project_id)
@@ -174,22 +213,48 @@ def get_project(project_id: str, revision: int | None = None) -> dict:
         history = [dict(item) for item in database.execute(
             "SELECT revision,label,time FROM revisions WHERE project=? ORDER BY revision DESC", (project_id,)
         )]
+        steps = navigation_steps(database, project_id)
     for item in assets:
         original, pcm = media_paths(project_id, item)
         item["available"] = original.is_file() and pcm.is_file()
         item["has_transcript"] = transcript_path(project_id, item["id"]).is_file()
-    return {"id": project_id, "revision": selected, **StudioDocument.model_validate_json(row["document"]).model_dump(),
-            "assets": assets, "history": history}
+    document = StudioDocument.model_validate_json(row["document"]).model_dump()
+    return {"id": project_id, "revision": selected, **document, "caption_timeline": studio_captions.project_captions(document),
+            "assets": assets, "history": history, "can_undo": bool(steps["undo"]), "can_redo": bool(steps["redo"])}
 
 
-def save_project(project_id: str, base_revision: int, document: StudioDocument, label: str) -> dict:
+def navigation_steps(database, project_id):
+    row = database.execute("SELECT document FROM navigation WHERE project=?", (project_id,)).fetchone()
+    if row:
+        return json.loads(row["document"])
+    revisions = database.execute("SELECT revision FROM revisions WHERE project=? ORDER BY revision", (project_id,))
+    return {"undo": [row["revision"] for row in revisions][:-1], "redo": []}
+
+
+def save_project(project_id: str, base_revision: int, document: StudioDocument | None, label: str,
+                 *, preserve_review_history: bool = False, navigate: Literal["undo", "redo"] | None = None) -> dict:
     with DB_LOCK, closing(connect()) as database, database:
         row = database.execute("SELECT revision FROM projects WHERE id=?", (project_id,)).fetchone()
         if row is None:
             raise FileNotFoundError("Project not found.")
         if row["revision"] != base_revision:
             raise StaleStudioProject("The project changed in another window. Reload the latest version.")
-        durations = {item["id"]: item["duration"] for item in read_assets(database, project_id)}
+        steps = navigation_steps(database, project_id)
+        preceding = database.execute("SELECT document FROM revisions WHERE project=? AND revision=?",
+                                     (project_id, base_revision)).fetchone()
+        previous_document = StudioDocument.model_validate_json(preceding["document"])
+        if navigate:
+            if not steps[navigate]:
+                raise ValueError(f"No Studio edit is available to {navigate}.")
+            target = steps[navigate].pop()
+            steps["redo" if navigate == "undo" else "undo"].append(base_revision)
+            snapshot = database.execute("SELECT document FROM revisions WHERE project=? AND revision=?",
+                                        (project_id, target)).fetchone()
+            document = StudioDocument.model_validate_json(snapshot["document"])
+            label = f"{'Undo' if navigate == 'undo' else 'Redo'} · restored state from r{target}"
+            preserve_review_history = True
+        assets = read_assets(database, project_id)
+        durations = {item["id"]: item["duration"] for item in assets}
         tracks = {track.id for track in document.tracks}
         if len(tracks) != len(document.tracks) or len({clip.id for clip in document.clips}) != len(document.clips):
             raise ValueError("Track and clip identifiers must be unique.")
@@ -201,21 +266,80 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument, 
                     or max(clip.fade_in, clip.fade_out) > length + 1 / RATE
                     or any(point.time > length + 1 / RATE for point in clip.automation)):
                 raise ValueError("A clip goes outside its media, track or project limits.")
+        if len({cue.id for cue in document.captions}) != len(document.captions):
+            raise ValueError("Subtitle identifiers must be unique.")
+        if any(cue.asset_id is not None and
+               (cue.asset_id not in durations or cue.end > durations[cue.asset_id] + 1 / RATE)
+               for cue in document.captions):
+            raise ValueError("A subtitle goes outside its source media.")
         stamp = now()
+        if not preserve_review_history:
+            previous_cues = {item.id: item for item in previous_document.captions}
+            local_fields = {"reviewed", "reviewed_at", "edited"}
+            for cue in document.captions:
+                previous = previous_cues.get(cue.id)
+                if previous and previous.reviewed and cue.reviewed:
+                    same = cue.model_dump(exclude=local_fields) == previous.model_dump(exclude=local_fields)
+                    cue.reviewed = same
+                    cue.reviewed_at = previous.reviewed_at if same else None
+                else:
+                    cue.reviewed_at = stamp if cue.reviewed else None
+        serialized = document.model_dump_json()
+        if len(serialized.encode("utf-8")) > studio_captions.MAX_CAPTION_BYTES:
+            raise ValueError("The Studio project document exceeds 4 MB.")
+        studio_captions.project_captions(document.model_dump())
         next_revision = base_revision + 1
+        if not navigate:
+            steps["undo"].append(base_revision)
+            steps["redo"].clear()
+        floor = next_revision - MAX_HISTORY
+        steps = {key: [revision for revision in value if revision > floor] for key, value in steps.items()}
+        database.execute("INSERT OR REPLACE INTO navigation VALUES (?, ?)", (project_id, json.dumps(steps)))
         database.execute("INSERT INTO revisions VALUES (?, ?, ?, ?, ?)",
-                         (project_id, next_revision, document.model_dump_json(), label, stamp))
+                         (project_id, next_revision, serialized, label, stamp))
         database.execute("UPDATE projects SET name=?, revision=?, updated=? WHERE id=?",
                          (document.name, next_revision, stamp, project_id))
         database.execute("DELETE FROM revisions WHERE project=? AND revision<=?",
-                         (project_id, next_revision - MAX_HISTORY))
+                         (project_id, floor))
+        record_revision_activity(database, assets, previous_document, document, project_id, next_revision, label, stamp)
     return get_project(project_id)
 
 
 def restore_project(project_id: str, base_revision: int, revision: int) -> dict:
     restored = get_project(project_id, revision)
     payload = {field: restored[field] for field in StudioDocument.model_fields}
-    return save_project(project_id, base_revision, StudioDocument.model_validate(payload), f"Restored revision {revision}")
+    return save_project(project_id, base_revision, StudioDocument.model_validate(payload),
+                        f"Restored revision {revision}", preserve_review_history=True)
+
+
+def navigate_project(project_id: str, revision: int, direction: Literal["undo", "redo"]) -> dict:
+    return save_project(project_id, revision, None, "", navigate=direction)
+
+
+def record_revision_activity(db, assets, before, after, project_id, revision, label, stamp):
+    def changes(previous, current):
+        old = {item.id: item for item in previous}
+        new = {item.id: item for item in current}
+        return [item for key in old.keys() | new.keys() if old.get(key) != new.get(key)
+                for item in (old.get(key), new.get(key)) if item is not None]
+
+    digest_by_asset = {item["id"]: item["sha256"] for item in assets}
+    clips = before.clips + after.clips
+    track_changes = {track.id for track in changes(before.tracks, after.tracks)}
+    cue_changes = changes(before.captions, after.captions)
+    affected = {clip.asset_id for clip in changes(before.clips, after.clips)}
+    affected.update(cue.asset_id for cue in cue_changes if cue.asset_id)
+    timeline_cues = [cue for cue in cue_changes if not cue.asset_id]
+    for clip in clips:
+        if clip.track_id in track_changes or any(
+            cue.start < clip.start + clip.out_point - clip.in_point and clip.start < cue.end
+            for cue in timeline_cues
+        ):
+            affected.add(clip.asset_id)
+    for digest in {digest_by_asset[asset] for asset in affected}:
+        studio_file_identity.append(db, digest, {
+            "project_id": project_id, "revision": revision, "action": label, "time": stamp, "target": "edit",
+        })
 
 
 def read_asset(project_id: str, asset_id: str) -> dict:
@@ -287,10 +411,11 @@ def append_pcm(frames, output, count, pending, peaks):
     return count, pending
 
 
-def import_asset(project_id: str, filename: str, source, relink_id: str | None = None) -> dict:
+def import_asset(project_id: str, filename: str, source, relink_id: str | None = None, *,
+                 shared=None, expected_signer: str | None = None) -> dict:
     state = get_project(project_id)
     old = read_asset(project_id, relink_id) if relink_id else None
-    if old is None and len(state["assets"]) >= 256:
+    if not old and not shared and len(state["assets"]) >= 256:
         raise ValueError("A Studio project can contain up to 256 media sources.")
     display = Path(filename or "audio").name[:160]
     suffix = old["suffix"] if old else Path(display).suffix.lower()
@@ -305,28 +430,237 @@ def import_asset(project_id: str, filename: str, source, relink_id: str | None =
     staged_pcm = pcm.with_name(f".{nonce}-pcm.wav")
     try:
         digest = copy_recording(source, staged_original)
+        if shared and digest != shared[0]:
+            raise ValueError("The package media does not match the SHA-256 in its file identity.")
         if old and digest != old["sha256"]:
             raise ValueError("This file differs from the original. Choose the exact missing source.")
         metadata = prepare_audio(staged_original, staged_pcm)
-        item.update(metadata, sha256=digest, pcm_sha256=sha256_file(staged_pcm))
+        pcm_digest = sha256_file(staged_pcm)
+        item.update(metadata, sha256=digest, pcm_sha256=pcm_digest)
         if old:
             item = {**old, "pcm_sha256": item["pcm_sha256"]}
-        serialized = json.dumps(item, ensure_ascii=False)
+        reused = False
+        trust = None
         try:
             with DB_LOCK, closing(connect()) as database, database:
-                staged_original.replace(original)
-                staged_pcm.replace(pcm)
-                database.execute("INSERT OR REPLACE INTO assets VALUES (?, ?, ?)",
-                                 (project_id, identity, serialized))
+                if shared:
+                    trust = studio_signer_trust.assess_import(database, digest, shared[2], expected_signer)
+                    studio_approvals.merge(database, digest, shared[3])
+                assets = read_assets(database, project_id)
+                existing = next((asset for asset in assets if asset["sha256"] == digest), None) if shared else None
+                if existing:
+                    reused = True
+                    item = existing
+                    identity = existing["id"]
+                    original, pcm = media_paths(project_id, item)
+                elif not old and len(assets) >= 256:
+                    raise ValueError("A Studio project can contain up to 256 media sources.")
+                repaired = not reused or not original.is_file() or sha256_file(original) != digest or not pcm.is_file()
+                if repaired:
+                    staged_original.replace(original)
+                    staged_pcm.replace(pcm)
+                    item["pcm_sha256"] = pcm_digest
+                    database.execute("INSERT OR REPLACE INTO assets VALUES (?, ?, ?)",
+                                     (project_id, identity, json.dumps(item, ensure_ascii=False)))
+                changed = False
+                if shared:
+                    changed = not studio_signer_trust.has_receipt(database, digest, shared[2])
+                    for event, proofs in shared[1]:
+                        changed |= studio_file_identity.append(database, digest, event, local=False)
+                        event_id = studio_file_identity.event_id(digest, event)
+                        for proof in proofs:
+                            changed |= studio_file_identity.save_event_signature(database, digest, event_id, proof)
+                if repaired or changed:
+                    revision = database.execute("SELECT revision FROM projects WHERE id=?", (project_id,)).fetchone()["revision"]
+                    label = ("Merged shared file history" if reused else "Imported file identity" if shared
+                             else "Relinked source" if old else "Imported source")
+                    studio_file_identity.append(database, digest, {
+                        "project_id": project_id, "revision": revision, "time": now(), "action": label,
+                        "target": f"key:{shared[2]}" if shared else identity,
+                    })
         except Exception:
-            if not old:
+            if not old and not reused:
                 original.unlink(missing_ok=True)
                 pcm.unlink(missing_ok=True)
             raise
     finally:
         staged_original.unlink(missing_ok=True)
         staged_pcm.unlink(missing_ok=True)
-    return {**item, "available": True}
+    return {**item, "available": True, **({"reused": reused, "signer_trust": trust} if shared else {})}
+
+
+def reopen_file_identity(project_id: str, upload, expected_fingerprint: str = "", expected_signer: str | None = None) -> dict:
+    try:
+        with zipfile.ZipFile(upload) as archive:
+            digest, name, member, ledger, signer, approvals = studio_file_identity.read_package(
+                archive, MEDIA_EXTENSIONS, MAX_FILE_SIZE_MB * 1024 * 1024, expected_fingerprint)
+            with archive.open(member) as stream:
+                item = import_asset(project_id, name, stream, shared=(digest, ledger, signer, approvals),
+                                    expected_signer=expected_signer)
+            return {**item, "signature": {"status": "verified", "fingerprint": signer,
+                                         "expected_key_matched": bool(expected_fingerprint.strip())}}
+    except (zipfile.BadZipFile, KeyError, RuntimeError) as exc:
+        raise ValueError("The file is not a readable Studio file identity package.") from exc
+
+
+def trusted_signers() -> list:
+    with DB_LOCK, closing(connect()) as db:
+        return studio_signer_trust.roster(db)
+
+
+def update_trusted_signers(action, *args) -> list:
+    with DB_LOCK, closing(connect()) as db, db:
+        action(db, *args)
+        return studio_signer_trust.roster(db)
+
+
+def file_identity(project_id: str, asset_id: str) -> dict:
+    key = studio_file_identity.signing_key(studio_root() / "identity-signing")
+    identity = file_identity_snapshot(project_id, asset_id, key)
+    fingerprints = {proof["fingerprint"] for event in identity["events"] for proof in event["signatures"]}
+    with DB_LOCK, closing(connect()) as db:
+        identity["event_signer_trust"] = studio_signer_trust.lookup(db, fingerprints)
+    identity["approvals"] = studio_approvals.overview(identity["approvals"])
+    return identity
+
+
+def file_identity_snapshot(project_id: str, asset_id: str, key) -> dict:
+    item = read_asset(project_id, asset_id)
+    original = media_paths(project_id, item)[0]
+    digest = item["sha256"]
+    if not original.is_file() or sha256_file(original) != digest:
+        raise MissingStudioMedia("Relink the exact original file before verifying its identity.")
+    with DB_LOCK, closing(connect()) as db, db:
+        # Older projects can contribute the adjacent revisions still retained by Studio.
+        if not db.execute("SELECT 1 FROM identity_migrations WHERE project=?", (project_id,)).fetchone():
+            assets = read_assets(db, project_id)
+            previous = None
+            for row in db.execute("SELECT * FROM revisions WHERE project=? ORDER BY revision", (project_id,)):
+                current = StudioDocument.model_validate_json(row["document"])
+                if previous is not None:
+                    record_revision_activity(db, assets, previous, current, project_id,
+                                             row["revision"], row["label"], row["time"])
+                previous = current
+            db.execute("INSERT INTO identity_migrations VALUES (?)", (project_id,))
+        local_event_ids = {row["id"] for row in db.execute("SELECT id FROM local_file_events WHERE digest=?", (digest,))}
+        history = studio_file_identity.signed_events(db, digest, key, local_event_ids)
+        approvals = studio_approvals.read(db, digest)
+    return {
+        "schema": studio_file_identity.SCHEMA, "identity": f"sha256:{digest}", "sha256": digest,
+        "filename": "".join("_" if char in "/\\\r\n\x00" else char for char in item["name"]),
+        "c2pa": studio_file_identity.inspect(original, item["suffix"]),
+        "events": history, "approvals": approvals, "local_event_ids": sorted(local_event_ids),
+        "local_signer_fingerprint": studio_file_identity.key_fingerprint(key),
+    }
+
+
+def export_file_identity(project_id: str, asset_id: str, destination: Path):
+    key = studio_file_identity.signing_key(studio_root() / "identity-signing")
+    identity = file_identity_snapshot(project_id, asset_id, key)
+    identity.pop("local_event_ids")
+    identity.pop("local_signer_fingerprint")
+    studio_approvals.size_limit(identity["approvals"])
+    identity["register_signature"] = studio_file_identity.sign(key, [studio_file_identity.REGISTER_DOMAIN, identity])
+    payload = studio_file_identity.canonical(identity)
+    if len(payload) > studio_file_identity.LIMIT:
+        raise ValueError("The file activity register exceeds 16 MB.")
+    original = media_paths(project_id, read_asset(project_id, asset_id))[0]
+    checksum = hashlib.sha256()
+    with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr(studio_file_identity.INDEX, payload)
+        with original.open("rb") as source, archive.open("Media/" + identity["filename"], "w", force_zip64=True) as target:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                checksum.update(chunk)
+                target.write(chunk)
+    if checksum.hexdigest() != identity["sha256"]:
+        raise MissingStudioMedia("The original changed while exporting its identity. Relink it and try again.")
+
+
+def record_delivery(project: dict, label: str, target: str, asset_ids: set):
+    digests = {item["sha256"] for item in project["assets"] if item["id"] in asset_ids}
+    activity = {"project_id": project["id"], "revision": project["revision"], "action": label,
+                "time": now(), "target": target}
+    with DB_LOCK, closing(connect()) as db, db:
+        for digest in digests:
+            studio_file_identity.append(db, digest, activity)
+
+
+def caption_export(project: dict, fmt: studio_captions.SubtitleFormat):
+    cues = project["caption_timeline"]
+    modes = [studio_captions.vtt_word_timing(cue) if fmt == "vtt" else "cue_only" for cue in cues]
+    audible = {track["id"] for track in project["tracks"] if not track["muted"]}
+    media_end = max((clip_end(clip) for clip in project["clips"] if clip["track_id"] in audible), default=None)
+    assessment = studio_captions.export_preflight(project, fmt, modes, media_end)
+    return cues, modes, assessment
+
+
+def caption_report(project, fmt, payload, modes, assessment):
+    assets = {asset["id"]: asset["sha256"] for asset in project["assets"]}
+    originals = {cue["id"]: cue for cue in project["captions"]}
+    cues = project["caption_timeline"]
+    return {
+        "schema_version": 3, "project_id": project["id"], "project_revision": project["revision"],
+        "app_version": APP_VERSION, "app_build": APP_BUILD, "review_scope": "source_cue",
+        "report_generated_at": now(), "review_identity_attested": False,
+        "format": fmt, "export_sha256": studio_approvals.digest(payload),
+        "cue_count": len(cues), "unreviewed_count": sum(not cue["reviewed"] for cue in cues),
+        "without_timed_words_count": sum(not cue["words"] for cue in cues),
+        "word_timing_downgraded_count": modes.count("cue_only_unrepresentable_words"),
+        "preflight": assessment,
+        "cues": [
+            {**cue, "media_sha256": assets.get(cue["asset_id"]), "export_word_timing": mode,
+             "file_identity": f"sha256:{assets[cue['asset_id']]}" if cue["asset_id"] in assets else None,
+             "original_cue": originals[cue["id"]]}
+            for cue, mode in zip(cues, modes)
+        ],
+    }
+
+
+def approve_revision(project_id, asset_id, revision, fmt, parents, official):
+    asset = read_asset(project_id, asset_id)
+    digest = asset["sha256"]
+    original = media_paths(project_id, asset)[0]
+    if not original.is_file() or sha256_file(original) != digest:
+        raise MissingStudioMedia("Relink the exact media before approving its revision.")
+    with DB_LOCK:
+        project = get_project(project_id)
+        if project["revision"] != revision:
+            raise StaleStudioProject("Studio changed since you opened the approval. Reload the current revision.")
+        audible = {track["id"] for track in project["tracks"] if not track["muted"]}
+        sources = {clip["asset_id"] for clip in project["clips"] if clip["track_id"] in audible}
+        if sources != {asset_id}:
+            raise ValueError("Approval requires the selected asset to be the only audible source in the timeline.")
+        cues, modes, assessment = caption_export(project, fmt)
+        if not cues or any(not cue["reviewed"] for cue in cues):
+            raise ValueError("Review all visible subtitle cues before approving the export.")
+        payload = studio_captions.format_subtitles(cues, fmt)
+        report = caption_report(project, fmt, payload, modes, assessment)
+        report["approval_media_sha256"] = digest
+        key = studio_file_identity.signing_key(studio_root() / "identity-signing")
+        with closing(connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            nodes = studio_approvals.read(db, digest, parents)
+            by_id = {node["id"]: node for node in nodes}
+            parents = sorted(set(parents))
+            if any(parent not in by_id for parent in parents):
+                raise StaleStudioProject("An approval parent is missing. Refresh the file identity.")
+            if not parents and nodes:
+                raise StaleStudioProject("Select a parent revision from the existing approval history.")
+            work = by_id[parents[0]]["body"]["work_id"] if parents else uuid4().hex
+            if official:
+                heads, roots = studio_approvals.graph(nodes)
+                active = sorted(node["id"] for node in heads if node["body"]["work_id"] == work)
+                if roots.get(work) != studio_file_identity.key_fingerprint(key) or parents != active:
+                    raise ValueError("The original approving key must include every current branch to designate an official revision.")
+            node = studio_approvals.make(key, {
+                "work_id": work, "parents": parents, "media_sha256": digest, "project_id": project_id,
+                "revision": revision, "format": fmt, "action": "official" if official else "approved",
+                "time": report["report_generated_at"],
+            }, payload, studio_file_identity.canonical(report).decode("utf-8"))
+            if node["id"] not in by_id:
+                studio_approvals.graph([*nodes, node])
+                studio_approvals.store(db, [node])
+    return file_identity(project_id, asset_id)
 
 
 def available_paths(project_id: str, item: dict) -> tuple[Path, Path]:
@@ -484,7 +818,7 @@ def consolidate(project: dict, destination: Path, progress) -> dict:
     temporary = destination.with_name(f".{uuid4().hex}.zip")
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_STORED) as archive:
-            archive.writestr("AudioEnhancerMAX Project/Project.json", json.dumps(portable, indent=2, ensure_ascii=False))
+            archive.writestr("AudioEnhancerMAX Project/Project.json", json.dumps(portable, separators=(",", ":"), ensure_ascii=False))
             for index, (identity, path) in enumerate(files):
                 if sha256_file(path) != media[identity]["sha256"]:
                     raise MissingStudioMedia(f"Relink the changed source: {media[identity]['name']}")
@@ -519,20 +853,33 @@ def detect_silences(project_id: str, asset_id: str, progress) -> dict:
     return {"asset_id": asset_id, "regions": regions[:2000]}
 
 
-def studio_transcript(project_id: str, asset_id: str, progress) -> dict:
+def studio_transcript(project_id: str, asset_id: str, progress, *, require_words: bool = False) -> dict:
     from app.services import transcription
 
-    _, pcm = available_paths(project_id, read_asset(project_id, asset_id))
+    asset = read_asset(project_id, asset_id)
+    pcm = checked_pcm(project_id, asset)
     cached = transcript_path(project_id, asset_id)
     if cached.is_file():
-        return json.loads(cached.read_text(encoding="utf-8"))
-    transcription._init_model()
-    if transcription._model is None:
-        raise ValueError("Install the local Whisper model in Settings before transcribing.")
+        try:
+            data = json.loads(cached.read_text(encoding="utf-8"))
+        except (UnicodeError, json.JSONDecodeError):
+            data = {}
+        if isinstance(data, dict) and isinstance(data.get("segments"), list) and (not require_words or (
+            data.get("schema_version") == 4 and data.get("source_sha256") == asset["sha256"]
+            and data.get("pcm_sha256") == asset.get("pcm_sha256") and data.get("engine")
+        )):
+            return data
+    transcription._init_model(local_only=require_words)
+    if not callable(getattr(transcription._model, "transcribe", None)):
+        raise ValueError("The local Whisper model could not be loaded.")
     progress(0.15)
-    result = transcription._transcribe_faster_whisper(pcm)
-    segments = [{"start": part["start"], "end": part["end"], "text": part["text"]} for part in result["segments"]]
-    data = {"asset_id": asset_id, "segments": segments, "language": result.get("language")}
+    result = (transcription.transcribe_caption_audio(pcm, progress) if require_words
+              else transcription._transcribe_faster_whisper(pcm))
+    segments = [{key: part[key] for key in ("start", "end", "text", "words", "language") if key in part}
+                for part in result["segments"]]
+    data = {"schema_version": 4 if require_words else 2, "asset_id": asset_id,
+            "segments": segments, "language": result.get("language"), "engine": transcription._model_label,
+            "source_sha256": asset["sha256"], "pcm_sha256": asset.get("pcm_sha256")}
     atomic_json(cached, data)
     return data
 
@@ -581,22 +928,16 @@ def isolate_voice(project_id: str, asset_id: str, progress) -> dict:
 
 
 def studio_subtitles(project: dict, asset_id: str, progress) -> dict:
-    from app.services.transcription import format_as_srt
+    transcript = studio_transcript(project["id"], asset_id, progress, require_words=True)
+    asset = read_asset(project["id"], asset_id)
+    cues = studio_captions.project_captions({**project, "captions": studio_captions.from_transcript(asset, transcript)})
+    return {"srt": studio_captions.format_subtitles(cues, "srt"), "segments": transcript["segments"], "asset_id": asset_id}
 
-    words = studio_transcript(project["id"], asset_id, progress)
-    parts = []
-    muted = {track["id"] for track in project["tracks"] if track["muted"]}
-    for clip in project["clips"]:
-        if clip["asset_id"] != asset_id or clip["track_id"] in muted:
-            continue
-        for part in words["segments"]:
-            first = max(clip["in_point"], part["start"])
-            last = min(clip["out_point"], part["end"])
-            if last > first:
-                parts.append({"start": clip["start"] + first - clip["in_point"],
-                              "end": clip["start"] + last - clip["in_point"], "text": part["text"]})
-    parts.sort(key=lambda part: part["start"])
-    return {"srt": format_as_srt(parts), "segments": words["segments"], "asset_id": asset_id}
+
+def generate_captions(project_id: str, asset_id: str, progress) -> dict:
+    asset = read_asset(project_id, asset_id)
+    transcript = studio_transcript(project_id, asset_id, progress, require_words=True)
+    return {"captions": studio_captions.from_transcript(asset, transcript)}
 
 
 def transcript_path(project_id: str, asset_id: str) -> Path:
@@ -616,14 +957,15 @@ def reopen_portable(upload) -> dict:
     try:
         with zipfile.ZipFile(upload) as archive:
             index = archive.getinfo(root + "Project.json")
-            if index.file_size > 1024 * 1024:
-                raise ValueError("The project manifest exceeds 1 MB.")
+            manifest_limit = studio_captions.MAX_CAPTION_BYTES + 1024 * 1024
+            if index.file_size > manifest_limit:
+                raise ValueError("The project manifest exceeds 5 MB.")
             with archive.open(index) as stream:
-                data = json.loads(stream.read(1024 * 1024 + 1))
+                data = json.loads(stream.read(manifest_limit + 1))
             if not isinstance(data, dict) or data.get("schema_version") != 1:
                 raise ValueError("This archive is not a supported Studio project.")
-            document = StudioDocument.model_validate({key: data[key] for key in StudioDocument.model_fields})
-            active = {clip.asset_id for clip in document.clips}
+            document = StudioDocument.model_validate({key: data[key] for key in StudioDocument.model_fields if key in data})
+            active = {clip.asset_id for clip in document.clips} | {cue.asset_id for cue in document.captions if cue.asset_id}
             sources = {item["id"]: item for item in data["assets"] if isinstance(item, dict)}
             if not active.issubset(sources) or len(sources) > 256:
                 raise ValueError("The package media list differs from the timeline.")
@@ -654,7 +996,11 @@ def reopen_portable(upload) -> dict:
                 imported[identity] = item["id"]
             for clip in document.clips:
                 clip.asset_id = imported[clip.asset_id]
-            restored = save_project(project_id, created["revision"], document, "Opened consolidated project")
+            for cue in document.captions:
+                if cue.asset_id:
+                    cue.asset_id = imported[cue.asset_id]
+            restored = save_project(project_id, created["revision"], document, "Opened consolidated project",
+                                    preserve_review_history=True)
             success = True
             return restored
     except (zipfile.BadZipFile, KeyError, TypeError, AttributeError) as exc:
@@ -664,5 +1010,8 @@ def reopen_portable(upload) -> dict:
             with DB_LOCK, closing(connect()) as database, database:
                 database.execute("DELETE FROM revisions WHERE project=?", (project_id,))
                 database.execute("DELETE FROM assets WHERE project=?", (project_id,))
+                database.execute("DELETE FROM navigation WHERE project=?", (project_id,))
+                database.execute("DELETE FROM identity_migrations WHERE project=?", (project_id,))
+                database.execute("DELETE FROM file_events WHERE json_extract(document, '$.project_id')=?", (project_id,))
                 database.execute("DELETE FROM projects WHERE id=?", (project_id,))
             shutil.rmtree(project_path(project_id), ignore_errors=True)

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import BinaryIO
 from urllib.parse import urlsplit
 
-from app.config import DATA_DIR, RESOURCE_DIR
+from app.config import APP_STORE_MODE, DATA_DIR, RESOURCE_DIR
 from app.services.artifact_store import sha256_file
 
 MEDIA_TYPES = {
@@ -139,6 +139,9 @@ def _keychain_profile(path: Path) -> tuple[str, str, str] | None:
 
 
 def _signer(c2pa):
+    if APP_STORE_MODE:
+        raise CredentialsUnavailable("This edition provides Content Credentials verification.")
+
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -184,6 +187,13 @@ def _signer(c2pa):
 
 
 def capabilities() -> dict:
+    if APP_STORE_MODE:
+        try:
+            _sdk()
+        except CredentialsUnavailable:
+            return {"inspect": False, "sign": False, "signing_supported": False}
+        return {"inspect": True, "sign": False, "signing_supported": False}
+
     try:
         c2pa = _sdk()
     except CredentialsUnavailable:
@@ -236,6 +246,7 @@ def inspect_stream(stream: BinaryIO, suffix: str) -> dict:
                 return {
                     "status": {"Trusted": "trusted", "Valid": "valid"}.get(state, "invalid"),
                     "embedded": reader.is_embedded(),
+                    "manifest_label": manifest.get("label"),
                     "signer": signature.get("issuer"),
                     "actions": actions,
                     "ingredient_count": len(manifest.get("ingredients", [])),

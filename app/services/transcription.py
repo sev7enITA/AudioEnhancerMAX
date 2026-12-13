@@ -9,12 +9,15 @@ import tempfile
 import logging
 import os
 import json
+import threading
 import soundfile as sf
 
 logger = logging.getLogger(__name__)
 
 # Lazy-loaded model
 _model = None
+_model_label = None
+_model_lock = threading.Lock()
 
 
 def _temporary_wav_path() -> Path:
@@ -22,28 +25,39 @@ def _temporary_wav_path() -> Path:
         return Path(tmp.name)
 
 
-def _init_model(model_size: str = "medium"):
+def _init_model(model_size: str = "medium", *, local_only: bool = False):
+    with _model_lock:
+        if _model is None:
+            _load_model(model_size, local_only)
+
+
+def _load_model(model_size: str, local_only: bool):
     """Lazily initialize the Whisper model."""
-    global _model
+    global _model, _model_label
     if _model is None:
         try:
             from faster_whisper import WhisperModel
             from app.config import whisper_model_source
 
-            model_source, local_only = whisper_model_source(model_size)
+            model_source, bundled = whisper_model_source(model_size)
             # The packaged CTranslate2 runtime uses the validated ARM64 CPU path.
             _model = WhisperModel(
                 model_source,
                 device="cpu",
                 compute_type="int8",
                 num_workers=max(1, min(4, (os.cpu_count() or 1) // 4)),
-                local_files_only=local_only,
+                local_files_only=local_only or bundled,
             )
-            logger.info("faster-whisper model '%s' loaded (local_only=%s)", model_source, local_only)
+            _model_label = f"faster-whisper {'medium' if bundled else model_size}"
+            logger.info("faster-whisper model '%s' loaded (local_only=%s)", model_source, local_only or bundled)
         except ImportError:
+            if local_only:
+                logger.error("The local faster-whisper runtime is unavailable.")
+                return
             try:
                 import whisper
                 _model = whisper.load_model(model_size.replace("-v3", "").replace("-v2", ""))
+                _model_label = f"whisper {model_size}"
                 logger.info(f"OpenAI Whisper model loaded (fallback)")
             except ImportError:
                 logger.error("No whisper implementation available! Install: pip install faster-whisper")
@@ -92,16 +106,32 @@ def transcribe(
     return result
 
 
+def _timed_segment(segment, offset: float = 0, limit: float | None = None) -> dict:
+    def time(value):
+        return offset + min(value, limit) if limit is not None else offset + value
+
+    data = {"start": time(segment.start), "end": time(segment.end),
+            "text": segment.text.strip(), "confidence": segment.avg_logprob}
+    if segment.words:
+        data["words"] = [
+            {"word": word.word.strip(), "start": time(word.start), "end": time(word.end),
+             "probability": word.probability} for word in segment.words
+        ]
+    return data
+
+
 def _transcribe_faster_whisper(
-    audio_path: Path,
+    audio_path: Path | np.ndarray,
     language: Optional[str] = None,
+    *,
+    condition_on_previous_text: bool = True,
 ) -> dict:
     """Transcribe using faster-whisper."""
-    from faster_whisper import WhisperModel
+    source = str(audio_path) if isinstance(audio_path, Path) else audio_path
 
     # First attempt: with relaxed VAD filter
     segments_iter, info = _model.transcribe(
-        str(audio_path),
+        source,
         language=language,
         word_timestamps=True,
         vad_filter=True,
@@ -112,64 +142,64 @@ def _transcribe_faster_whisper(
             offset=0.20,
         ),
         beam_size=5,
+        condition_on_previous_text=condition_on_previous_text,
     )
 
     text_parts = []
     segments = []
 
     for segment in segments_iter:
-        text_parts.append(segment.text.strip())
-        seg_data = {
-            "start": segment.start,
-            "end": segment.end,
-            "text": segment.text.strip(),
-            "confidence": segment.avg_logprob,
-        }
-
-        if segment.words:
-            seg_data["words"] = [
-                {
-                    "word": w.word.strip(),
-                    "start": w.start,
-                    "end": w.end,
-                    "probability": w.probability,
-                }
-                for w in segment.words
-            ]
-
-        segments.append(seg_data)
+        data = _timed_segment(segment)
+        text_parts.append(data["text"])
+        segments.append(data)
 
     # If VAD filtered everything out, retry without VAD
     if not text_parts:
         logger.warning("VAD filtered all audio - retrying without VAD filter")
         segments_iter2, info = _model.transcribe(
-            str(audio_path),
+            source,
             language=language,
             word_timestamps=True,
             vad_filter=False,
             beam_size=5,
+            condition_on_previous_text=condition_on_previous_text,
         )
 
         for segment in segments_iter2:
-            text_parts.append(segment.text.strip())
-            seg_data = {
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text.strip(),
-                "confidence": segment.avg_logprob,
-            }
-            if segment.words:
-                seg_data["words"] = [
-                    {"word": w.word.strip(), "start": w.start, "end": w.end, "probability": w.probability}
-                    for w in segment.words
-                ]
-            segments.append(seg_data)
+            data = _timed_segment(segment)
+            text_parts.append(data["text"])
+            segments.append(data)
 
     return {
         "text": " ".join(text_parts),
         "language": info.language,
         "segments": segments,
     }
+
+
+def transcribe_caption_audio(audio_path: Path, progress) -> dict:
+    """Detect language per speech region, keeping times in the original audio."""
+    from faster_whisper.audio import decode_audio
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+    rate = 16000
+    audio = decode_audio(str(audio_path), sampling_rate=rate)
+    regions = get_speech_timestamps(audio, VadOptions(onset=0.35, offset=0.20,
+                                    min_silence_duration_ms=900, speech_pad_ms=250, max_speech_duration_s=28))
+    if not regions:
+        return _transcribe_faster_whisper(audio, condition_on_previous_text=False)
+    segments = []
+    for index, region in enumerate(regions):
+        start, end = region["start"], region["end"]
+        speech, info = _model.transcribe(audio[start:end], word_timestamps=True, beam_size=5,
+                                         condition_on_previous_text=False)
+        for segment in speech:
+            data = _timed_segment(segment, start / rate, (end - start) / rate)
+            segments.append({**data, "language": info.language})
+        progress(0.15 + 0.8 * (index + 1) / len(regions))
+    languages = {segment["language"] for segment in segments}
+    language = "mul" if len(languages) > 1 else next(iter(languages), None)
+    return {"segments": segments, "language": language}
 
 
 def transcribe_streaming(

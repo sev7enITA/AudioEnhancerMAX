@@ -2,19 +2,22 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 import logging
 import mimetypes
 from pathlib import Path
 import threading
 from typing import Literal
 from uuid import uuid4
+from starlette.background import BackgroundTask
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import Field
 
 from app.config import UPLOAD_DIR
 from app.services import project_studio as studio
+from app.services import studio_approvals, studio_captions, studio_signer_trust
 from app.services.artifact_store import atomic_json
 
 LOG = logging.getLogger(__name__)
@@ -32,7 +35,7 @@ def require_local(request: Request):
 def operation(call, *args):
     try:
         return call(*args)
-    except studio.StaleStudioProject as error:
+    except (studio.StaleStudioProject, studio_signer_trust.SignerConflict) as error:
         raise HTTPException(409, str(error)) from error
     except FileNotFoundError as error:
         raise HTTPException(404, str(error)) from error
@@ -58,6 +61,28 @@ class RestoreRequest(studio.StudioModel):
     target: int = Field(ge=1)
 
 
+class NavigateRequest(studio.StudioModel):
+    revision: int = Field(ge=1)
+    direction: Literal["undo", "redo"]
+
+
+class TrustedSignerCreate(studio.StudioModel):
+    name: str = Field(min_length=1, max_length=80)
+    fingerprint: str = Field(min_length=64, max_length=64)
+
+
+class TrustedSignerReplace(studio.StudioModel):
+    previous_fingerprint: str = Field(min_length=64, max_length=64)
+    fingerprint: str = Field(min_length=64, max_length=64)
+
+
+class ApproveRevision(studio.StudioModel):
+    revision: int = Field(ge=1)
+    format: studio_captions.SubtitleFormat
+    parents: list[studio_approvals.Digest] = Field(max_length=studio_approvals.MAX_APPROVALS)
+    official: bool = False
+
+
 class WorkspaceSource(studio.StudioModel):
     file_id: studio.IDENTITY
     name: str = Field(min_length=1, max_length=160)
@@ -65,7 +90,7 @@ class WorkspaceSource(studio.StudioModel):
 
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
-    kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "isolate"]
+    kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
 
@@ -113,10 +138,70 @@ def restore(request: Request, project_id: studio.IDENTITY, body: RestoreRequest)
     return operation(studio.restore_project, project_id, body.revision, body.target)
 
 
+@router.post("/projects/{project_id}/navigate")
+def navigate(request: Request, project_id: studio.IDENTITY, body: NavigateRequest):
+    require_local(request)
+    return operation(studio.navigate_project, project_id, body.revision, body.direction)
+
+
 @router.post("/projects/{project_id}/assets")
 def upload(request: Request, project_id: studio.IDENTITY, file: UploadFile = File(...)):
     require_local(request)
     return operation(studio.import_asset, project_id, file.filename, file.file)
+
+
+@router.post("/projects/{project_id}/file-identities")
+def import_file_identity(request: Request, project_id: studio.IDENTITY, file: UploadFile = File(...),
+                         expected_fingerprint: str = Form("", max_length=80),
+                         expected_signer: studio.IDENTITY | None = Form(None)):
+    require_local(request)
+    return operation(studio.reopen_file_identity, project_id, file.file, expected_fingerprint, expected_signer)
+
+
+@router.get("/trusted-signers")
+def trusted_signers(request: Request):
+    require_local(request)
+    return JSONResponse(operation(studio.trusted_signers), headers={"Cache-Control": "no-store"})
+
+
+@router.post("/trusted-signers")
+def confirm_signer(request: Request, body: TrustedSignerCreate):
+    require_local(request)
+    return operation(studio.update_trusted_signers, studio_signer_trust.confirm, body.name, body.fingerprint, studio.now())
+
+
+@router.put("/trusted-signers/{signer_id}")
+def replace_signer(request: Request, signer_id: studio.IDENTITY, body: TrustedSignerReplace):
+    require_local(request)
+    return operation(studio.update_trusted_signers, studio_signer_trust.replace,
+                     signer_id, body.previous_fingerprint, body.fingerprint, studio.now())
+
+
+@router.delete("/trusted-signers/{signer_id}")
+def remove_signer(request: Request, signer_id: studio.IDENTITY, fingerprint: str):
+    require_local(request)
+    return operation(studio.update_trusted_signers, studio_signer_trust.remove, signer_id, fingerprint)
+
+
+@router.get("/projects/{project_id}/assets/{asset_id}/identity")
+def file_identity(request: Request, project_id: studio.IDENTITY, asset_id: studio.IDENTITY, package: bool = False):
+    require_local(request)
+    if not package:
+        return JSONResponse(operation(studio.file_identity, project_id, asset_id), headers={"Cache-Control": "no-store"})
+    target = studio.project_path(project_id) / f".file-identity-{uuid4().hex}.zip"
+    try:
+        operation(studio.export_file_identity, project_id, asset_id, target)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    return FileResponse(target, filename="AudioEnhancerMAX File Identity.zip", media_type="application/zip",
+                        headers={"Cache-Control": "no-store"}, background=BackgroundTask(target.unlink, missing_ok=True))
+
+
+@router.post("/projects/{project_id}/assets/{asset_id}/approvals")
+def approve_revision(request: Request, project_id: studio.IDENTITY, asset_id: studio.IDENTITY, body: ApproveRevision):
+    require_local(request)
+    return operation(studio.approve_revision, project_id, asset_id, body.revision, body.format, body.parents, body.official)
 
 
 @router.post("/projects/{project_id}/assets/from-workspace")
@@ -146,7 +231,7 @@ def media(request: Request, project_id: studio.IDENTITY, asset_id: studio.IDENTI
     path = first if original else canonical
     mimetype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     if original and not item["video"]:
-        return FileResponse(path, media_type=mimetype, filename=item["name"])
+        return FileResponse(path, media_type=mimetype, filename=item["name"], headers={"X-Content-Type-Options": "nosniff"})
     return FileResponse(path, media_type=mimetype, headers={"X-Content-Type-Options": "nosniff"})
 
 
@@ -154,6 +239,57 @@ def media(request: Request, project_id: studio.IDENTITY, asset_id: studio.IDENTI
 def transcript(request: Request, project_id: studio.IDENTITY, asset_id: studio.IDENTITY):
     require_local(request)
     return operation(studio.read_transcript, project_id, asset_id)
+
+
+@router.post("/projects/{project_id}/captions/import")
+def import_captions(request: Request, project_id: studio.IDENTITY, file: UploadFile = File(...),
+                    asset_id: studio.IDENTITY | None = None):
+    require_local(request)
+    if asset_id:
+        asset = operation(studio.read_asset, project_id, asset_id)
+    else:
+        operation(studio.get_project, project_id)
+        asset = None
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in {".srt", ".vtt"}:
+        raise HTTPException(422, "Choose an SRT or WebVTT subtitle file.")
+    data = file.file.read(studio_captions.MAX_CAPTION_BYTES + 1)
+    if len(data) > studio_captions.MAX_CAPTION_BYTES:
+        raise HTTPException(413, "The subtitle file exceeds 4 MB.")
+    digest = sha256(data).hexdigest()
+    cues = operation(studio_captions.parse_subtitles, data, suffix[1:], digest)
+    if asset:
+        if any(cue["end"] > asset["duration"] + 1 / studio.RATE for cue in cues):
+            raise HTTPException(422, "The subtitle file extends past the selected source. Import it at timeline times instead.")
+        for cue in cues:
+            cue["asset_id"] = asset_id
+    return {"captions": cues}
+
+
+@router.get("/projects/{project_id}/captions/{fmt}")
+def export_captions(request: Request, project_id: studio.IDENTITY, fmt: studio_captions.SubtitleFormat,
+                    revision: int | None = None, report: bool = False, preflight: bool = False):
+    require_local(request)
+    project = operation(studio.get_project, project_id, revision)
+    cues, modes, assessment = studio.caption_export(project, fmt)
+    if preflight:
+        return JSONResponse(assessment, headers={"Cache-Control": "no-store"})
+    if not cues:
+        raise HTTPException(422, "There are no visible subtitles to export.")
+    payload = studio_captions.format_subtitles(cues, fmt)
+    downgraded = modes.count("cue_only_unrepresentable_words")
+    if report:
+        return JSONResponse(studio.caption_report(project, fmt, payload, modes, assessment),
+                            headers={"Cache-Control": "no-store"})
+    attached = {cue["asset_id"] for cue in cues if cue["asset_id"]}
+    if any(cue["asset_id"] is None for cue in cues):
+        audible = {track["id"] for track in project["tracks"] if not track["muted"]}
+        attached.update(clip["asset_id"] for clip in project["clips"] if clip["track_id"] in audible)
+    operation(studio.record_delivery, project, f"Exported {fmt.upper()} subtitles",
+              f"{fmt}:{sha256(payload.encode('utf-8')).hexdigest()}", attached)
+    return Response(payload, media_type="text/vtt" if fmt == "vtt" else "application/x-subrip",
+                    headers={"Content-Disposition": f'attachment; filename="AudioEnhancerMAX-r{project["revision"]}.{fmt}"',
+                             "Cache-Control": "no-store", "X-Subtitle-Timing-Downgraded": str(downgraded)})
 
 
 def job_info(project_id: str, identity: str) -> dict:
@@ -193,12 +329,17 @@ def execute_job(identity: str, project: dict, body: StudioJob):
                                       dict.fromkeys(clip["asset_id"] for clip in project["clips"])},
                 })
                 outcome["report_url"] = f"{url}?report=true"
+                audible = {track["id"] for track in project["tracks"] if not track["muted"]}
+                studio.record_delivery(project, "Rendered audio", f"{extension}:{outcome['sha256']}",
+                                       {clip["asset_id"] for clip in project["clips"] if clip["track_id"] in audible})
         elif body.kind == "silences":
             outcome = studio.detect_silences(project_id, body.asset_id, update)
         elif body.kind == "isolate":
             outcome = studio.isolate_voice(project_id, body.asset_id, update)
         elif body.kind == "subtitles":
             outcome = studio.studio_subtitles(project, body.asset_id, update)
+        elif body.kind == "captions":
+            outcome = studio.generate_captions(project_id, body.asset_id, update)
         else:
             outcome = studio.studio_transcript(project_id, body.asset_id, update)
     except (ValueError, FileNotFoundError) as error:
@@ -217,18 +358,23 @@ def execute_job(identity: str, project: dict, body: StudioJob):
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
     project = operation(studio.get_project, project_id, body.revision)
-    if body.kind in {"transcribe", "silences", "subtitles", "isolate"}:
+    if body.kind in {"transcribe", "silences", "subtitles", "captions", "isolate"}:
         if body.asset_id is None:
             raise HTTPException(422, "Select a clip first.")
         operation(studio.read_asset, project_id, body.asset_id)
     identity = uuid4().hex
     with jobs_lock:
+        if body.kind == "captions" and any(
+            job["project_id"] == project_id and job["kind"] == body.kind and job.get("asset_id") == body.asset_id
+            and job["status"] == "running" for job in jobs.values()
+        ):
+            raise HTTPException(409, "Subtitles are already being generated for this audio source.")
         if sum(job["status"] == "running" for job in jobs.values()) >= 2:
             raise HTTPException(429, "Studio is busy. Try again after a job completes.")
         for stale in list(jobs)[:-64]:
             if jobs[stale]["status"] != "running":
                 del jobs[stale]
-        jobs[identity] = {"id": identity, "project_id": project_id, "kind": body.kind,
+        jobs[identity] = {"id": identity, "project_id": project_id, "kind": body.kind, "asset_id": body.asset_id,
                           "status": "running", "progress": 0, "revision": body.revision}
     executor.submit(execute_job, identity, project, body)
     return job_info(project_id, identity)

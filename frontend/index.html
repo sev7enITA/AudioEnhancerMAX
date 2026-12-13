@@ -935,6 +935,7 @@
                         <div class="studio-preview-content">
                             <div class="studio-preview-frame" id="studio-preview-frame">
                                 <video id="studio-video" playsinline muted preload="metadata" aria-label="Video source preview" hidden></video>
+                                <div id="studio-caption-preview" aria-label="Current captions" hidden></div>
                             </div>
                         </div>
                     </section>
@@ -954,6 +955,53 @@
                             </div>
                         </header>
                         <div id="studio-timeline" aria-label="Project timeline" tabindex="0"></div>
+                        <div id="studio-caption-audio-preview"></div>
+                        <details id="studio-caption-panel" class="studio-caption-panel">
+                            <summary>Subtitles <span id="studio-caption-count"></span></summary>
+                            <div class="studio-caption-toolbar">
+                                <button type="button" class="studio-button" id="studio-caption-undo" disabled>Undo</button>
+                                <button type="button" class="studio-button" id="studio-caption-redo" disabled>Redo</button>
+                                <button type="button" class="studio-button" id="studio-caption-generate">Generate for selected audio</button>
+                                <label>Import timing <select id="studio-caption-anchor">
+                                    <option value="timeline">Project timeline</option>
+                                    <option value="source">Selected audio source</option>
+                                </select></label>
+                                <label>Import mode <select id="studio-caption-import-mode">
+                                    <option value="append">Add subtitles</option>
+                                    <option value="replace">Replace earlier imports at these times</option>
+                                </select></label>
+                                <button type="button" class="studio-button" id="studio-caption-import">Import SRT or VTT</button>
+                                <input type="file" id="studio-caption-file" accept=".srt,.vtt" hidden>
+                                <label>Export format <select id="studio-caption-format"><option value="srt">SRT</option><option value="vtt">VTT</option></select></label>
+                                <button type="button" class="studio-button" id="studio-caption-check" aria-controls="studio-caption-preflight">Check before export</button>
+                                <button type="button" class="studio-button" id="studio-caption-export" disabled>Download subtitles</button>
+                                <button type="button" class="studio-button" id="studio-caption-report" disabled>Download revision report</button>
+                            </div>
+                            <section id="studio-caption-preflight" aria-label="Subtitle export check" hidden>
+                                <p id="studio-caption-check-summary" role="status"></p>
+                                <ol id="studio-caption-findings"></ol>
+                                <button type="button" class="studio-button" id="studio-caption-next-findings" hidden>Show more findings</button>
+                            </section>
+                            <div id="studio-caption-editor" hidden>
+                                <label class="studio-caption-select">Subtitle <select id="studio-caption-select"></select></label>
+                                <p id="studio-caption-provenance"></p>
+                                <form id="studio-caption-form">
+                                    <div class="studio-caption-toolbar">
+                                        <label>Start (s) <input id="studio-caption-start" type="number" step="any" min="0" max="7200" required></label>
+                                        <label>End (s) <input id="studio-caption-end" type="number" step="any" min="0" max="7200" required></label>
+                                    </div>
+                                    <label class="studio-caption-select" id="studio-caption-text-label">Text <textarea id="studio-caption-text" rows="2" maxlength="2000"></textarea></label>
+                                    <div id="studio-caption-words"></div>
+                                    <div class="studio-caption-toolbar">
+                                        <button type="submit" class="studio-button">Save subtitle</button>
+                                        <button type="button" class="studio-button" id="studio-caption-review">Mark reviewed</button>
+                                        <button type="button" class="studio-button" id="studio-caption-split">Split at playhead</button>
+                                        <button type="button" class="studio-button" id="studio-caption-merge">Merge with next</button>
+                                        <button type="button" class="studio-button" id="studio-caption-remove">Delete subtitle</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </details>
                     </section>
 
                     <div class="studio-dock" id="studio-panel-dock">
@@ -964,6 +1012,16 @@
                             </header>
                             <div class="studio-panel-body">
                                 <p class="studio-panel-description">Bring audio or video into this project.</p>
+                                <button type="button" class="studio-button" id="studio-trusted-signers">Trusted signers</button>
+                                <label class="studio-caption-select">Expected signer
+                                    <select id="studio-identity-expected-signer"><option value="">Any signer</option></select>
+                                </label>
+                                <label class="studio-caption-select">Expected signing key fingerprint (optional)
+                                    <input type="text" id="studio-identity-expected-key" maxlength="64" pattern="[0-9A-Fa-f]{64}" autocomplete="off" spellcheck="false">
+                                </label>
+                                <button type="button" class="studio-button" id="studio-identity-import">Import file identity ZIP</button>
+                                <input type="file" id="studio-identity-input" accept=".zip,application/zip" hidden>
+                                <p id="studio-identity-verified" class="studio-identity-hash" role="status" hidden></p>
                                 <ul id="studio-assets" class="studio-asset-list" aria-label="Project assets"></ul>
                             </div>
                         </section>
@@ -1007,10 +1065,8 @@
                                             <button type="button" class="studio-button" data-studio-action="remove-silences">Remove silences</button>
                                             <button type="button" class="studio-button" data-studio-action="align-beat">Align to beat</button>
                                             <button type="button" class="studio-button" data-studio-action="transcribe">Transcribe</button>
-                                            <button type="button" class="studio-button" data-studio-action="subtitles">Generate subtitles</button>
                                             <button type="button" class="studio-button" data-studio-action="remove-clip">Remove clip</button>
                                         </div>
-                                        <a id="studio-subtitles-link" class="studio-button" download hidden>Download subtitles</a>
                                         <ol id="studio-transcript" aria-label="Transcript" class="studio-transcript"></ol>
                                     </details>
                                     <details class="studio-inspector-details">
@@ -1064,6 +1120,57 @@
                 <div class="studio-floating-layer" id="studio-floating-layer"></div>
             </fieldset>
 
+
+            <dialog id="studio-file-identity" class="studio-dialog" aria-labelledby="studio-identity-title">
+                <h2 id="studio-identity-title">File identity</h2>
+                <p id="studio-identity-name"></p>
+                <p class="studio-identity-hash"><code id="studio-identity-sha"></code></p>
+                <p id="studio-identity-c2pa"></p>
+                <p class="studio-identity-hash">This installation’s signing key <code id="studio-identity-key"></code></p>
+                <p id="studio-identity-count"></p>
+                <details open>
+                    <summary>Approved revisions <span id="studio-approval-count"></span></summary>
+                    <p id="studio-approval-status" role="status"></p>
+                    <form id="studio-approval-form">
+                        <fieldset id="studio-approval-parents"><legend>Parent revisions</legend></fieldset>
+                        <label class="studio-caption-select">Parent approval ID from another media file (optional)
+                            <input id="studio-approval-external-parent" pattern="[0-9a-f]{64}" maxlength="64" spellcheck="false">
+                        </label>
+                        <div class="studio-caption-toolbar">
+                            <label>Subtitle export <select id="studio-approval-format"><option value="srt">SRT</option><option value="vtt">WebVTT</option></select></label>
+                            <label><input id="studio-approval-official" type="checkbox"> Designate official revision</label>
+                            <button class="studio-button" type="submit">Sign current revision</button>
+                        </div>
+                    </form>
+                </details>
+                <ol id="studio-identity-events" aria-label="File activity"></ol>
+                <div class="studio-inline">
+                    <button type="button" class="studio-button" id="studio-identity-more" hidden>Show older activity</button>
+                    <a class="studio-button" id="studio-identity-download" download>Share file and history</a>
+                    <a class="studio-button" href="/static/verify-revision.html" target="_blank" rel="noopener">Verify a package</a>
+                    <form method="dialog"><button class="studio-button" type="submit">Close</button></form>
+                </div>
+            </dialog>
+
+            <dialog id="studio-signers-dialog" class="studio-dialog" aria-labelledby="studio-signers-title">
+                <h2 id="studio-signers-title">Trusted signers</h2>
+                <p>Confirm the fingerprint with the signer before adding or replacing a key.</p>
+                <ul id="studio-signers-list" aria-label="Confirmed signing keys"></ul>
+                <form id="studio-signer-form">
+                    <label class="studio-caption-select">Signer name
+                        <input id="studio-signer-name" type="text" required maxlength="80" autocomplete="off">
+                    </label>
+                    <label class="studio-caption-select">Signing key fingerprint
+                        <input id="studio-signer-fingerprint" type="text" required maxlength="64" pattern="[0-9A-Fa-f]{64}" autocomplete="off" spellcheck="false">
+                    </label>
+                    <div class="studio-inline">
+                        <button class="studio-button" id="studio-signer-save" type="submit">Confirm signer</button>
+                        <button class="studio-button" id="studio-signer-cancel" type="button" hidden>Cancel key replacement</button>
+                    </div>
+                </form>
+                <p id="studio-signers-status" role="status"></p>
+                <form method="dialog"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
 
             <dialog id="studio-new-dialog" class="studio-dialog" aria-labelledby="studio-new-title">
                 <form id="studio-project-form">
@@ -1804,7 +1911,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             <div class="about-release-grid">
                 <article class="about-release-item" id="about-content-credentials" hidden>
                     <h4>C2PA Content Credentials</h4>
-                    <p>Inspect embedded credentials locally or export signed WAV, MP3 and FLAC copies with a configured signing identity.</p>
+                    <p>Inspect embedded credentials locally.<span id="about-credentials-signing" hidden> Export signed WAV, MP3 and FLAC copies with a configured signing identity.</span></p>
                 </article>
                 <article class="about-release-item">
                     <h4>Reviewable speech edits</h4>
@@ -2056,6 +2163,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/saved-workspaces.js"></script>
 <script src="/static/js/studio-layout.js"></script>
 <script src="/static/js/studio-timeline.js"></script>
+<script src="/static/js/studio-captions.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/companion.js"></script>

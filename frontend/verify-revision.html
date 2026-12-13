@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Verify a Studio revision</title>
+    <style>
+        :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+        body { margin: 0; }
+        main { max-width: 46rem; margin: 4rem auto; padding: 0 1.25rem; }
+        form { display: grid; gap: .75rem; margin: 2rem 0; }
+        input, button { font: inherit; }
+        button { justify-self: start; padding: .5rem .85rem; }
+        li { margin-block: .6rem; }
+        #status, #revisions { overflow-wrap: anywhere; }
+    </style>
+    <script defer src="js/revision-verifier.js"></script>
+</head>
+<body>
+    <main>
+        <h1>Verify a Studio revision</h1>
+        <p>Check a File Identity ZIP on this device. The package stays in your browser.</p>
+        <form id="check">
+            <label for="package">File Identity ZIP</label>
+            <input id="package" type="file" accept=".zip,application/zip" required>
+            <label for="expected">Expected package-signing fingerprint (optional)</label>
+            <input id="expected" pattern="[0-9A-Fa-f]{64}" maxlength="64" spellcheck="false" autocomplete="off">
+            <button type="submit">Verify package</button>
+        </form>
+        <p id="status" role="status"></p>
+        <ul id="revisions" aria-label="Verified approvals"></ul>
+    </main>
+</body>
+</html>

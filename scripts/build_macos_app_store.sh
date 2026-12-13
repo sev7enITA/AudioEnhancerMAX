@@ -2,14 +2,12 @@
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
-VERSION="${AEMAX_MARKETING_VERSION:-3.8.3}"
-BUILD_NUMBER="${AEMAX_BUILD_NUMBER:-3.8.4}"
+PYTHON="${AEMAX_PYTHON:-${ROOT}/venv/bin/python}"
 BUILD_DIR="${ROOT}/build/macos-app-store"
 DIST_DIR="${ROOT}/dist/macos-app-store"
 ICON_SOURCE="${ROOT}/packaging/macos/AudioEnhancerMAX.svg"
 ICONSET="${BUILD_DIR}/AudioEnhancerMAX.iconset"
 ICON="${ROOT}/packaging/macos/AudioEnhancerMAX.icns"
-PYTHON="${AEMAX_PYTHON:-${ROOT}/venv/bin/python}"
 PYTHON_FRAMEWORK="${AEMAX_PYTHON_FRAMEWORK:-}"
 APP_IDENTITY="${AEMAX_APP_IDENTITY:-3rd Party Mac Developer Application: Fabrizio Degni (BR9VY292BU)}"
 INSTALLER_IDENTITY="${AEMAX_INSTALLER_IDENTITY:-3rd Party Mac Developer Installer: Fabrizio Degni (BR9VY292BU)}"
@@ -22,6 +20,20 @@ PROVISIONING_PROFILE="${AEMAX_PROVISIONING_PROFILE:-${DEFAULT_PROVISIONING_PROFI
 MODEL_CACHE_ROOT="${XDG_CACHE_HOME:-${HOME}/.cache}/huggingface/hub/models--Systran--faster-whisper-medium/snapshots"
 WHISPER_MODEL_DIR="${AEMAX_WHISPER_MODEL_DIR:-}"
 LICENSE_DIR="${BUILD_DIR}/licenses"
+if [[ ! -x "${PYTHON}" ]]; then
+    print -u2 "Python environment not found: ${PYTHON}"
+    exit 1
+fi
+read -r RELEASE_VERSION RELEASE_BUILD < <("${PYTHON}" - "${ROOT}/app/release.py" <<'PY'
+import runpy
+import sys
+
+release = runpy.run_path(sys.argv[1])
+print(release["APP_VERSION"], release["APP_BUILD"])
+PY
+)
+VERSION="${AEMAX_MARKETING_VERSION:-${RELEASE_VERSION}}"
+BUILD_NUMBER="${AEMAX_BUILD_NUMBER:-${RELEASE_BUILD}}"
 PKG_PATH="${DIST_DIR}/AudioEnhancerMAX-v${VERSION}-build-${BUILD_NUMBER}-MacAppStore.pkg"
 REUSABLE_APP="${BUILD_DIR}/dist/AudioEnhancerMAX.app"
 SIGNING_ROOT="$(mktemp -d /tmp/audioenhancermax-mas-sign.XXXXXX)"
@@ -97,11 +109,6 @@ function sign_nested_code() {
 
 if [[ "$(uname -m)" != "arm64" ]]; then
     print -u2 "This App Store release target is Apple Silicon (arm64)."
-    exit 1
-fi
-
-if [[ ! -x "${PYTHON}" ]]; then
-    print -u2 "Python environment not found: ${PYTHON}"
     exit 1
 fi
 
@@ -263,6 +270,15 @@ codesign -d --entitlements :- "${SIGNED_APP}" > "${SIGNED_ENTITLEMENTS}" 2>/dev/
     exit 1
 }
 VAD_ASSET_DIR="${SIGNED_APP}/Contents/Frameworks/faster_whisper/assets"
+for c2pa_asset in \
+    "Frameworks/c2pa/libs/libc2pa_c.dylib" \
+    "Resources/app/resources/c2pa/C2PA-TRUST-LIST.pem" \
+    "Resources/app/resources/c2pa/C2PA-TSA-TRUST-LIST.pem"; do
+    [[ -s "${SIGNED_APP}/Contents/${c2pa_asset}" ]] || {
+        print -u2 "Signed app is missing the C2PA verification asset: ${c2pa_asset}"
+        exit 1
+    }
+done
 if [[ ! -f "${VAD_ASSET_DIR}/silero_vad_v6.onnx" ]] && \
    [[ ! -f "${VAD_ASSET_DIR}/silero_encoder_v5.onnx" || ! -f "${VAD_ASSET_DIR}/silero_decoder_v5.onnx" ]]; then
     print -u2 "Signed app is missing the bundled Whisper VAD assets"

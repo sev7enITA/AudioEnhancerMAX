@@ -5,6 +5,7 @@
 
     const studio = el('project-studio');
     const path = '/api/studio/projects';
+    const signersPath = '/api/studio/trusted-signers';
     const audio = el('studio-audio');
     const video = el('studio-video');
     const select = el('studio-project-select');
@@ -15,18 +16,18 @@
     const copy = value => JSON.parse(JSON.stringify(value));
     const token = () => crypto.randomUUID();
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const asDocument = ({name, tracks, clips, markers, bpm, aspect}) => ({name, tracks, clips, markers, bpm, aspect});
+    const asDocument = ({name, tracks, clips, markers, bpm, aspect, captions}) => ({name, tracks, clips, markers, bpm, aspect, captions});
     const studioTimeline = () => window.aemStudioTimeline;
     const items = new Map();
-    const undo = [];
-    const redo = [];
     let project;
     let selected;
     let playhead = 0;
-    let pending = null;
+    const pending = [];
     let saving = null;
     let saveTimer;
     let conflict = false;
+    let replacingSigner;
+    let navigating = false;
     let previewRevision = 0;
     let activeJob = 0;
     let playToken = 0;
@@ -47,9 +48,17 @@
     const selectedClip = () => project?.clips.find(clip => clip.id === selected);
     const assetFor = clip => project?.assets.find(asset => asset.id === clip?.asset_id);
     const location = () => `${path}/${project.id}`;
+    const captions = window.aemStudioCaptions({
+        read: () => ({project, clip:selectedClip(), playhead}),
+        apply: (captions, label) => {
+            change({...project, captions}, label, false);
+            return flush();
+        },
+        seek, request, runJob, flush, perform, location, token, tell,
+    });
 
-    async function request(url, body, method = 'POST') {
-        const options = body === undefined ? {} : body instanceof FormData
+    async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
+        const options = body === undefined ? {method} : body instanceof FormData
             ? {method, body}
             : {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
         const response = await fetch(url, {...options, cache:'no-store'});
@@ -76,22 +85,18 @@
         Promise.resolve().then(handler).catch(error => tell(error.message));
     }
 
-    function change(document, label, remember = true, affectsAudio = true) {
-        if (!project) return;
+    function change(document, label, affectsAudio = true) {
+        if (!project || navigating) return;
         if (conflict) {
             tellsConflict();
             studioTimeline()?.setProject(project);
             return;
         }
-        if (remember) {
-            undo.push({document: copy(asDocument(project)), label});
-            if (undo.length > 74) undo.shift();
-            redo.length = 0;
-        }
         Object.assign(project, copy(asDocument(document)));
+        project.caption_sync_pending = Boolean(project.captions.length || project.caption_timeline?.length);
         if (!selectedClip()) selected = null;
         if (affectsAudio) clearPreview();
-        pending = {document: copy(asDocument(project)), label};
+        pending.push({document: copy(asDocument(project)), label});
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => perform(flush), 450);
         refresh();
@@ -106,24 +111,33 @@
     function flush() {
         clearTimeout(saveTimer);
         if (conflict) return Promise.reject(new Error('Reload the latest project before saving edits.'));
-        if (!saving && pending) saving = drainSaves().finally(() => { saving = null; });
+        if (!saving && pending.length) saving = drainSaves().finally(() => { saving = null; });
         return saving || Promise.resolve();
     }
 
     async function drainSaves() {
-        while (pending) {
-            const submitted = pending;
-            pending = null;
+        while (pending.length) {
+            const submitted = pending.shift();
             try {
                 const saved = await request(location(), {...submitted, revision: project.revision}, 'PUT');
                 project.revision = saved.revision;
                 project.history = saved.history;
+                project.can_undo = saved.can_undo;
+                project.can_redo = saved.can_redo;
                 const assets = new Map([...project.assets, ...saved.assets].map(asset => [asset.id, asset]));
                 project.assets = [...assets.values()];
                 renderHistory();
-                if (!pending) tell(`Saved · revision ${saved.revision}`);
+                if (!pending.length) {
+                    project.caption_sync_pending = false;
+                    project.captions = saved.captions;
+                    project.caption_timeline = saved.caption_timeline;
+                    studioTimeline()?.setProject(project);
+                    captions.refresh();
+                    refreshNavigation();
+                    tell(`Saved · revision ${saved.revision}`);
+                }
             } catch (error) {
-                pending ||= submitted;
+                pending.unshift(submitted);
                 conflict = error.status === 409;
                 if (conflict) tellsConflict();
                 throw error;
@@ -149,7 +163,11 @@
         const loaded = await request(`${path}/${encodeURIComponent(id)}`);
         if (transition !== projectTransition) return;
         project = loaded;
-        pending = null;
+        captions.reset();
+        el('studio-identity-verified').hidden = true;
+        el('studio-identity-expected-key').value = '';
+        el('studio-identity-expected-signer').value = '';
+        pending.length = 0;
         conflict = false;
         selected = null;
         playhead = 0;
@@ -159,7 +177,6 @@
         video.load();
         audio.load();
         items.clear();
-        undo.length = redo.length = 0;
         const option = [...select.options].find(entry => entry.value === id);
         if (!option) select.add(new Option(project.name, id));
         select.value = id;
@@ -167,6 +184,7 @@
         el('studio-reload').hidden = true;
         clearDownloads();
         refresh();
+        perform(async () => renderTrustedSigners(await request(signersPath)));
         seek(0);
         const missing = project.assets.filter(asset => !asset.available).length;
         tell(missing ? `${missing} source files need to be relinked.` : `Opened · revision ${project.revision}`);
@@ -197,8 +215,7 @@
         studioTimeline()?.setProject(project);
         studioTimeline()?.setSelection(selected);
         studioTimeline()?.setPlayhead(playhead);
-        el('studio-undo').disabled = !undo.length;
-        el('studio-redo').disabled = !redo.length;
+        refreshNavigation();
         const inspector = selectedClip();
         el('studio-inspector-empty').hidden = Boolean(inspector);
         el('studio-clip-fields').hidden = !inspector;
@@ -213,6 +230,7 @@
         renderHistory();
         renderInspector();
         renderVideo();
+        captions.refresh();
         loadTranscript();
     }
 
@@ -228,9 +246,169 @@
                     relinkId = asset.id;
                     el('studio-relink-input').click();
                 }, `Relink ${asset.name}`));
+            if (asset.available) row.append(action('File identity', () => showFileIdentity(asset), `File identity for ${asset.name}`));
             return row;
         });
         el('studio-assets').replaceChildren(...rows);
+    }
+
+    async function showFileIdentity(asset) {
+        const id = project.id;
+        await flush();
+        if (project?.id !== id) return;
+        const url = `${location()}/assets/${asset.id}/identity`;
+        const record = await request(url);
+        if (project?.id !== id) return;
+        const dialog = el('studio-file-identity');
+        const revision = project.revision;
+        el('studio-identity-name').textContent = record.filename;
+        el('studio-identity-sha').textContent = record.identity;
+        el('studio-identity-key').textContent = record.local_signer_fingerprint;
+        const {status, manifest_label: manifest, signer} = record.c2pa;
+        const states = {
+            trusted:'Trusted manifest', valid:'Valid manifest', invalid:'Invalid manifest',
+            missing:'No embedded manifest', remote:'Remote manifest, not fetched',
+            unsupported_format:'Unsupported media format', unavailable:'Local verifier unavailable', unreadable:'Verification failed',
+        };
+        el('studio-identity-c2pa').textContent = ['C2PA', states[status] || status, signer, manifest].filter(Boolean).join(' · ');
+        const signed = record.events.filter(event => event.signatures.length).length;
+        el('studio-identity-count').textContent = `${signed} of ${record.events.length} activities have verified signatures. Sharing signs the entire register.`;
+        const list = el('studio-identity-events');
+        const more = el('studio-identity-more');
+        const events = record.events.slice().reverse();
+        const localEvents = new Set(record.local_event_ids);
+        list.replaceChildren();
+        let shown = 0;
+        more.onclick = () => {
+            for (const event of events.slice(shown, shown + 50)) {
+                const item = document.createElement('li');
+                const source = localEvents.has(event.id) ? 'Local' : 'Shared';
+                const signers = event.signatures.map(signature => signature.fingerprint);
+                const evidence = signers.length ? signers.map(value => {
+                    const trust = record.event_signer_trust[value];
+                    if (trust?.status === 'trusted') return `Trusted key · ${trust.name}`;
+                    if (trust?.status === 'retired') return `Retired key · ${trust.name}`;
+                    if (value === record.local_signer_fingerprint) return 'This installation’s key';
+                    return `Unknown key · ${value.slice(0, 12)}`;
+                }).join(', ') : 'Unsigned legacy activity';
+                item.textContent = `${new Date(event.time).toLocaleString()} · ${source} · Project ${event.project_id.slice(0, 8)} · r${event.revision} · ${event.action} · ${evidence}`;
+                if (signers.length) item.title = signers.join('\n');
+                list.append(item);
+            }
+            shown += 50;
+            more.hidden = shown >= events.length;
+        };
+        more.onclick();
+        el('studio-identity-download').href = `${url}?package=true`;
+        renderApprovals(record, `${location()}/assets/${asset.id}/approvals`, id, revision);
+        if (!dialog.open) dialog.showModal();
+    }
+
+    function renderApprovals(record, url, projectId, revision) {
+        const approvals = record.approvals;
+        const heads = approvals.filter(item => item.head);
+        const parentList = el('studio-approval-parents');
+        const status = el('studio-approval-status');
+        const official = el('studio-approval-official');
+        const externalParent = el('studio-approval-external-parent');
+        const form = el('studio-approval-form');
+        const submit = form.querySelector('button[type="submit"]');
+        const fields = approvals.slice().reverse().map(item => {
+            const label = document.createElement('label');
+            const field = document.createElement('input');
+            field.type = 'checkbox';
+            field.value = item.id;
+            field.checked = heads.length === 1 && item.head;
+            const description = [item.action === 'official' ? 'Official' : 'Approved', item.head ? 'Branch head' : '',
+                `r${item.revision} ${item.format.toUpperCase()}`, item.id.slice(0, 12), `Work ${item.work_id.slice(0, 8)}`];
+            label.append(field, ' ' + description.filter(Boolean).join(' · '));
+            const fullId = document.createElement('small');
+            fullId.textContent = ' · ' + item.id;
+            label.append(fullId);
+            label.title = `${item.id} · ${item.fingerprint} · ${item.time}`;
+            return label;
+        });
+        parentList.replaceChildren(parentList.querySelector('legend'), ...fields);
+        parentList.hidden = !fields.length;
+        el('studio-approval-count').textContent = approvals.length ? `· ${approvals.length} signed · ${heads.length} branch heads` : '';
+        const conflicts = new Set(heads.map(item => item.work_id)).size < heads.length;
+        status.textContent = conflicts ? 'Concurrent branches detected. Select the revisions you reviewed before signing a merge.' :
+            approvals.length ? `Current Studio revision r${revision}. Review the export before signing.` :
+                `Current Studio revision r${revision}. Sign a reviewed export to start its history.`;
+        official.checked = false;
+        externalParent.value = '';
+        official.disabled = !heads.some(item => item.owner_key === record.local_signer_fingerprint);
+        form.onsubmit = event => {
+            event.preventDefault();
+            if (submit.disabled) return;
+            submit.disabled = true;
+            void (async () => {
+                try {
+                    if (captions.hasDraft()) throw new Error('Save the current subtitle before approving.');
+                    await flush();
+                    if (project?.id !== projectId || project.revision !== revision) {
+                        throw new Error('Reopen the file identity for the latest Studio revision.');
+                    }
+                    const parents = [...parentList.querySelectorAll('input:checked')].map(field => field.value);
+                    if (externalParent.value) parents.push(externalParent.value);
+                    const result = await request(url, {
+                        revision, parents, official:official.checked, format:el('studio-approval-format').value,
+                    });
+                    renderApprovals(result, url, projectId, revision);
+                    status.textContent += ' Signed revision saved.';
+                } catch (error) {
+                    status.textContent = error.message;
+                } finally {
+                    submit.disabled = false;
+                }
+            })();
+        };
+    }
+
+    function signerForm(signer) {
+        replacingSigner = signer;
+        const name = el('studio-signer-name');
+        name.value = signer?.name || '';
+        name.readOnly = Boolean(signer);
+        el('studio-signer-fingerprint').value = '';
+        el('studio-signer-save').textContent = signer ? 'Confirm replacement key' : 'Confirm signer';
+        el('studio-signer-cancel').hidden = !signer;
+    }
+
+    function renderTrustedSigners(signers) {
+        const expected = el('studio-identity-expected-signer');
+        const selected = expected.value;
+        expected.replaceChildren(new Option('Any signer', ''), ...signers.map(signer => new Option(signer.name, signer.id)));
+        expected.value = signers.some(signer => signer.id === selected) ? selected : '';
+        const rows = signers.map(signer => {
+            const row = document.createElement('li');
+            const name = document.createElement('strong');
+            name.textContent = signer.name;
+            name.title = `Confirmed ${new Date(signer.confirmed_at).toLocaleString()}`;
+            const key = document.createElement('code');
+            key.textContent = signer.fingerprint;
+            row.append(name, key, action('Replace key', () => {
+                signerForm(signer);
+                el('studio-signer-fingerprint').focus();
+                el('studio-signers-status').textContent = `Confirm a new key for ${signer.name}.`;
+            }, `Replace key for ${signer.name}`), action('Remove trust', () => updateSignerList(
+                () => request(`${signersPath}/${signer.id}?fingerprint=${signer.fingerprint}`, undefined, 'DELETE'),
+                `Removed trust for ${signer.name}.`
+            ), `Remove trust for ${signer.name}`));
+            return row;
+        });
+        el('studio-signers-list').replaceChildren(...rows);
+    }
+
+    async function updateSignerList(change, message) {
+        const status = el('studio-signers-status');
+        try {
+            renderTrustedSigners(await change());
+            signerForm();
+            status.textContent = message;
+        } catch (error) {
+            status.textContent = error.message;
+        }
     }
 
     function renderHistory() {
@@ -240,17 +418,8 @@
             const copy = document.createElement('span');
             copy.textContent = `r${entry.revision} · ${entry.label}`;
             copy.title = new Date(entry.time).toLocaleString();
-            const restore = action('Restore', async () => {
-                await flush();
-                const before = asDocument(project);
-                project = await request(`${location()}/restore`, {revision:project.revision,target:entry.revision});
-                undo.push({document:copy(before),label:'Restore revision'});
-                redo.length = 0;
-                selected = null;
-                clearPreview();
-                refresh();
-                tell(`Restored revision ${entry.revision}`);
-            }, `Restore revision ${entry.revision}: ${entry.label}`);
+            const restore = action('Restore', () => restoreState('restore', {target:entry.revision}),
+                `Restore revision ${entry.revision}: ${entry.label}`);
             restore.disabled = entry.revision === project.revision;
             row.append(copy, restore);
             return row;
@@ -317,6 +486,9 @@
         const asset = assetFor(clip);
         const show = Boolean(asset?.available && asset.video);
         studio.dataset.media = show ? 'video' : clip ? 'audio' : 'empty';
+        const captionPreview = el('studio-caption-preview');
+        const target = el(show ? 'studio-preview-frame' : 'studio-caption-audio-preview');
+        if (captionPreview.parentNode !== target) target.append(captionPreview);
         video.hidden = !show;
         const next = show ? asset.id : null;
         if (next !== lastVideo) {
@@ -419,7 +591,7 @@
         else project.assets[index] = item;
         if (appending) addClip(item, true);
         else refresh();
-        if (!pending) tell(item.name);
+        if (!pending.length) tell(item.name);
     }
 
     async function busy(label, operation) {
@@ -441,7 +613,7 @@
         const revision = project.revision;
         const response = await busy({
             preview:'Preparing mix preview…', render:'Rendering audio…', consolidate:'Collecting original sources…',
-            transcribe:'Transcribing locally…', subtitles:'Preparing subtitles…', silences:'Finding silent gaps…', isolate:'Separating voice…',
+            transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format});
             while (job.status === 'running') {
@@ -468,6 +640,7 @@
     function drawPlayhead() {
         studioTimeline()?.setPlayhead(playhead);
         alignVideo();
+        captions.drawPreview(playhead);
     }
 
     function preparePlaybackMeter() {
@@ -587,7 +760,7 @@
     }
 
     function clearDownloads() {
-        for (const id of ['studio-consolidation-download', 'studio-render-download', 'studio-render-report', 'studio-subtitles-link']) {
+        for (const id of ['studio-consolidation-download', 'studio-render-download', 'studio-render-report']) {
             const link = el(id);
             if (!link) continue;
             if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
@@ -612,13 +785,45 @@
             kind === 'render' ? 'Audio render complete' : 'Portable project folder is ready to download');
     }
 
+    function refreshNavigation() {
+        const noUndo = navigating || conflict || !(project.can_undo || pending.length || saving);
+        const noRedo = navigating || conflict || !project.can_redo || Boolean(pending.length || saving);
+        el('studio-undo').disabled = el('studio-caption-undo').disabled = noUndo;
+        el('studio-redo').disabled = el('studio-caption-redo').disabled = noRedo;
+    }
+
+    async function restoreState(endpoint, parameters) {
+        if (!project || navigating) return;
+        if (captions.hasDraft()) throw new Error('Save the current subtitle before navigating history.');
+        const current = project.id;
+        navigating = true;
+        stage.inert = true;
+        refreshNavigation();
+        try {
+            await flush();
+            if (project.id !== current) return;
+            const restored = await request(`${location()}/${endpoint}`, {revision:project.revision, ...parameters});
+            if (project.id !== current) return;
+            project = restored;
+            if (!selectedClip()) selected = null;
+            clearPreview();
+            refresh();
+            tell(restored.history[0].label);
+        } catch (error) {
+            if (project.id === current && error.status === 409) {
+                conflict = true;
+                tellsConflict();
+            }
+            throw error;
+        } finally {
+            navigating = false;
+            stage.inert = false;
+            refreshNavigation();
+        }
+    }
+
     function undoOrRedo(isUndo) {
-        const from = isUndo ? undo : redo;
-        const to = isUndo ? redo : undo;
-        const step = from.pop();
-        if (!step) return;
-        to.push({document:copy(asDocument(project)),label:step.label});
-        change(step.document, `${isUndo ? 'Undid' : 'Redid'} ${step.label}`.slice(0,100), false);
+        return restoreState('navigate', {direction:isUndo ? 'undo' : 'redo'});
     }
 
     function addTrack() {
@@ -650,7 +855,7 @@
             const beat = 60 / project.bpm;
             updateClip({...clip, start:Math.round(clip.start / beat) * beat}, 'Aligned clip to beat');
         }
-        const jobs = {'remove-silences':'silences','isolate-voice':'isolate',transcribe:'transcribe',subtitles:'subtitles'};
+        const jobs = {'remove-silences':'silences','isolate-voice':'isolate',transcribe:'transcribe'};
         if (!jobs[kind]) return;
         const result = await runJob(jobs[kind], clip.asset_id);
         if (!result) return;
@@ -661,7 +866,7 @@
             return;
         }
         if (kind === 'remove-silences') {
-            if (!current || pending || project.revision !== result.revision) {
+            if (!current || pending.length || project.revision !== result.revision) {
                 tell('The clip changed while it was being analysed. Run the analysis again.');
                 return;
             }
@@ -682,14 +887,7 @@
         }
         items.set(clip.asset_id, result.segments);
         renderInspector();
-        if (kind === 'subtitles') {
-            const link = el('studio-subtitles-link');
-            if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
-            link.href = URL.createObjectURL(new Blob([result.srt], {type:'application/x-subrip'}));
-            link.download = 'AudioEnhancerMAX-subtitles.srt';
-            link.hidden = false;
-        }
-        tell(kind === 'subtitles' ? 'Subtitles ready' : 'Transcript ready');
+        tell('Transcript ready');
     }
 
     async function record() {
@@ -835,6 +1033,68 @@
     on('studio-consolidate', () => exportFile('consolidate'));
     on('studio-undo', () => undoOrRedo(true));
     on('studio-redo', () => undoOrRedo(false));
+    on('studio-caption-undo', () => undoOrRedo(true));
+    on('studio-caption-redo', () => undoOrRedo(false));
+    on('studio-trusted-signers', async () => {
+        renderTrustedSigners(await request(signersPath));
+        signerForm();
+        el('studio-signers-status').textContent = '';
+        el('studio-signers-dialog').showModal();
+    });
+    on('studio-signer-cancel', () => signerForm());
+    el('studio-signer-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const fingerprint = el('studio-signer-fingerprint').value;
+        const name = el('studio-signer-name').value.trim();
+        const signer = replacingSigner;
+        perform(() => updateSignerList(
+            () => signer ? request(`${signersPath}/${signer.id}`, {previous_fingerprint:signer.fingerprint, fingerprint}, 'PUT') :
+                request(signersPath, {name, fingerprint}),
+            signer ? `Confirmed replacement key for ${name}.` : `Confirmed key for ${name}.`
+        ));
+    });
+    on('studio-identity-import', () => {
+        if (el('studio-identity-expected-key').reportValidity()) el('studio-identity-input').click();
+    });
+    el('studio-identity-input').addEventListener('change', event => {
+        const [file] = event.target.files;
+        event.target.value = '';
+        if (!file || !project) return;
+        const expected = el('studio-identity-expected-key').value;
+        const expectedSigner = el('studio-identity-expected-signer').value;
+        const verified = el('studio-identity-verified');
+        verified.hidden = true;
+        perform(async () => {
+            const id = project.id;
+            await flush();
+            if (project.id !== id) return;
+            const body = new FormData();
+            body.set('file', file);
+            if (expected) body.set('expected_fingerprint', expected);
+            if (expectedSigner) body.set('expected_signer', expectedSigner);
+            let item;
+            try {
+                item = await busy('Importing file identity…', () => request(`${location()}/file-identities`, body));
+            } catch (error) {
+                if (project.id === id) {
+                    verified.textContent = error.message;
+                    verified.hidden = false;
+                }
+                throw error;
+            }
+            if (project.id === id) {
+                acceptAsset(item, !item.reused);
+                const result = item.signature.expected_key_matched ? 'Signature verified against the expected key' : 'Signature verified';
+                const trust = item.signer_trust;
+                const prior = trust.previous_trusted_signers?.join(', ');
+                const label = trust.status === 'trusted' ? `Trusted signer · ${trust.name}` :
+                    trust.status === 'retired' ? `Retired key for ${trust.name}` :
+                    prior ? `Unknown key for this file. Previously imported with trusted keys from ${prior}.` : 'Unknown signing key';
+                verified.textContent = `${result} · ${label} · Ed25519 · ${item.signature.fingerprint}`;
+                verified.hidden = false;
+            }
+        });
+    });
     on('studio-record-start', record);
     on('studio-record-stop', () => recorder?.stop());
     el('studio-bpm').addEventListener('change', event => {
@@ -865,7 +1125,7 @@
     video.addEventListener('loadedmetadata', alignVideo);
     video.addEventListener('error', () => tell('This video codec cannot be previewed. Its audio is available.'));
     document.addEventListener('studio:aspect', event => {
-        if (project && project.aspect !== event.detail.aspect) change({...project, aspect:event.detail.aspect}, 'Changed preview aspect', true, false);
+        if (project && project.aspect !== event.detail.aspect) change({...project, aspect:event.detail.aspect}, 'Changed preview aspect', false);
     });
     document.addEventListener('aem-studio-change', event => change(event.detail.project, event.detail.label));
     document.addEventListener('aem-studio-select', event => {
@@ -883,7 +1143,7 @@
         if (handlers[event.detail.action]) perform(handlers[event.detail.action]);
     });
     window.addEventListener('beforeunload', event => {
-        if (pending || saving || recorder || microphonePending) {
+        if (pending.length || saving || recorder || microphonePending) {
             event.preventDefault();
             event.returnValue = '';
         }

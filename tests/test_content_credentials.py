@@ -396,6 +396,18 @@ def test_missing_key_allows_verification_but_refuses_signature(api, tmp_path):
     client, _, _ = api
     (tmp_path / "c2pa" / "signing-key.pem").unlink()
     assert client.get("/api/content-credentials").json() == {"inspect": True, "sign": False}
+
+
+def test_store_edition_cannot_use_an_existing_signing_key(api, monkeypatch):
+    client, _, _ = api
+    monkeypatch.setattr(content_credentials, "APP_STORE_MODE", True)
+    assert client.get("/api/content-credentials").json() == {
+        "inspect": True, "sign": False, "signing_supported": False,
+    }
+    file_id, revision = process(client, wav_bytes(), "store.wav")
+    response = signed_request(client, file_id, revision, "wav")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "This edition provides Content Credentials verification."
     file_id, revision = process(client, wav_bytes(), "source.wav")
     assert signed_request(client, file_id, revision, "wav").status_code == 503
 

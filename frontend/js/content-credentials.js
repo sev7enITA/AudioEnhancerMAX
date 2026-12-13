@@ -7,6 +7,7 @@
     const fileInput = document.getElementById('credentials-file');
     const watermarkShortcut = document.getElementById('watermark-credentials-shortcut');
     const aboutCredentials = document.getElementById('about-content-credentials');
+    const aboutSigning = document.getElementById('about-credentials-signing');
     const trustedTimestamp = 'Trusted RFC 3161 timestamp verified.';
     const evidence = document.getElementById('media-verification-evidence');
     const fingerprint = document.getElementById('media-verification-fingerprint');
@@ -50,9 +51,11 @@
         const wasAvailable = canSign;
         canSign = availability.sign;
         inspector.hidden = false;
-        exportPanel.hidden = !availability.inspect;
+        const signingSupported = availability.signing_supported !== false;
+        exportPanel.hidden = !availability.inspect || !signingSupported;
         watermarkShortcut.hidden = false;
         aboutCredentials.hidden = !availability.inspect;
+        aboutSigning.hidden = !signingSupported;
         if (signing) return;
         exportButton.disabled = !canSign;
         if (!canSign) {

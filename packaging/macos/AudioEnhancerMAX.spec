@@ -13,36 +13,45 @@ VERSION = os.getenv("AEMAX_MARKETING_VERSION", RELEASE["APP_VERSION"])
 BUILD_NUMBER = os.getenv("AEMAX_BUILD_NUMBER", RELEASE["APP_BUILD"])
 APP_NAME = RELEASE["APP_NAME"]
 DISTRIBUTION = os.getenv("AEMAX_DISTRIBUTION", "direct")
-if DISTRIBUTION != "direct":
-    raise SystemExit("This release supports direct distribution only. App Store distribution requires its separately validated packaging workflow.")
+if DISTRIBUTION not in {"direct", "app-store"}:
+    raise SystemExit(f"Unknown distribution channel: {DISTRIBUTION}")
 ICON = ROOT / "packaging" / "macos" / "AudioEnhancerMAX.icns"
-WHISPER_MODEL_DIR = Path(os.getenv("AEMAX_WHISPER_MODEL_DIR", ""))
+WHISPER_MODEL_DIR = os.getenv("AEMAX_WHISPER_MODEL_DIR")
+if WHISPER_MODEL_DIR:
+    WHISPER_MODEL_DIR = Path(WHISPER_MODEL_DIR)
+else:
+    cache = Path(os.getenv("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+    model_cache = cache / "huggingface" / "hub" / "models--Systran--faster-whisper-medium"
+    ref = model_cache / "refs" / "main"
+    WHISPER_MODEL_DIR = model_cache / "snapshots" / ref.read_text().strip() if ref.is_file() else model_cache
 LICENSE_DIR = Path(os.getenv("AEMAX_LICENSE_DIR", ""))
 
 datas = [
     (str(ROOT / "frontend"), "frontend"),
     (str(ROOT / "presets"), "presets"),
     (str(ROOT / "app" / "resources" / "c2pa"), "app/resources/c2pa"),
-    (str(ROOT / "app" / "resources" / "expressive" / "assets.json"), "app/resources/expressive"),
-    (str(ROOT / "app" / "resources" / "expressive" / "worker.py"), "app/resources/expressive"),
-    (str(ROOT / "app" / "resources" / "expressive" / "paola"), "app/resources/expressive/paola"),
     (str(ROOT / "packaging" / "macos" / "PrivacyInfo.xcprivacy"), "."),
     (str(ROOT / "packaging" / "macos" / "THIRD_PARTY_NOTICES.md"), "."),
     (str(ROOT / "packaging" / "macos" / "licenses" / "c2pa"), "licenses/c2pa"),
 ]
 datas.extend(collect_data_files("faster_whisper", includes=["assets/*.onnx"]))
-datas.extend(copy_metadata("asn1crypto"))
-datas.extend(copy_metadata("qrcode"))
+datas.extend(copy_metadata("faster-whisper"))
+required_model_files = {"config.json", "model.bin", "tokenizer.json", "vocabulary.txt"}
+missing_model_files = sorted(name for name in required_model_files if not (WHISPER_MODEL_DIR / name).is_file())
+if missing_model_files:
+    raise SystemExit("Set AEMAX_WHISPER_MODEL_DIR to the local Whisper Medium snapshot. Missing: "
+                     + ", ".join(missing_model_files))
+datas.append((str(WHISPER_MODEL_DIR), "models/faster-whisper-medium"))
+if DISTRIBUTION == "direct":
+    datas.extend([
+        (str(ROOT / "app" / "resources" / "expressive" / "assets.json"), "app/resources/expressive"),
+        (str(ROOT / "app" / "resources" / "expressive" / "worker.py"), "app/resources/expressive"),
+        (str(ROOT / "app" / "resources" / "expressive" / "paola"), "app/resources/expressive/paola"),
+    ])
+    datas.extend(copy_metadata("asn1crypto"))
+    datas.extend(copy_metadata("qrcode"))
 
 if DISTRIBUTION == "app-store":
-    required_model_files = {"config.json", "model.bin", "tokenizer.json", "vocabulary.txt"}
-    if not WHISPER_MODEL_DIR.is_dir():
-        raise SystemExit(f"Bundled Whisper model directory not found: {WHISPER_MODEL_DIR}")
-    missing_model_files = sorted(name for name in required_model_files if not (WHISPER_MODEL_DIR / name).is_file())
-    if missing_model_files:
-        raise SystemExit("Incomplete bundled Whisper model: " + ", ".join(missing_model_files))
-    datas.append((str(WHISPER_MODEL_DIR), "models/faster-whisper-medium"))
-
     required_licenses = {
         "PyAV-LICENSE.txt",
         "COPYING.LGPLv3",
@@ -59,7 +68,9 @@ if DISTRIBUTION == "app-store":
 hiddenimports = []
 for package in ("uvicorn", "backports", "app", "desktop"):
     hiddenimports.extend(collect_submodules(package))
-hiddenimports.extend(["AppKit", "Cocoa", "Foundation", "Security", "WebKit", "objc"])
+hiddenimports.extend(["AppKit", "Cocoa", "Foundation", "WebKit", "objc"])
+if DISTRIBUTION == "direct":
+    hiddenimports.append("Security")
 
 excluded_packages = ["tkinter", "pytest", "librosa", "numba", "llvmlite", "TTS"]
 if DISTRIBUTION == "app-store":
