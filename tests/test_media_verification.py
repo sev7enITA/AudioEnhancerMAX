@@ -12,7 +12,8 @@ from app.services import media_verification
 CLIENT = TestClient(main.app, base_url="http://127.0.0.1", client=("127.0.0.1", 23456))
 ENDPOINT = "/api/media-verification?extension=wav"
 BINARY = {"Content-Type": "application/octet-stream"}
-SAMPLES = Path(__file__).resolve().parents[1] / "web/c2pa/v4.0.0-beta.1"
+# Published v4.0.0-beta.1 verification samples, preserved byte for byte.
+SAMPLES = Path(__file__).resolve().parent / "fixtures" / "c2pa"
 
 
 def _wav(value=16384):
