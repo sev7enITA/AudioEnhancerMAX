@@ -17,6 +17,8 @@ AudioEnhancerMAX is a local-first audio workstation for Apple Silicon Mac, with 
 
 *Studio during playback in Mac beta 4.1.5, build 4.1.9.*
 
+**Project Studio 4.2.6 in development.** Explore local subtitle editing, signed revision workflows and the authenticated pod pilot. [Development notes and diagrams](docs/studio-4-2-development.md) · [Studio Wiki](https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2-Development) · [Website](https://www.fabriziodegni.com/AudioEnhancerMAX/development-4-2.html).
+
 ## Player and listening
 
 | Listening surface | Controls and purpose | Version evidence |
