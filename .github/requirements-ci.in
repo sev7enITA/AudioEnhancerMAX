@@ -1,2 +1,3 @@
 -r ../packaging/macos/requirements-runtime-app-store.txt
 pytest==9.2.0
+qrcode==8.2
