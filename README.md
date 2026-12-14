@@ -118,6 +118,15 @@ Linux desktop is in development. The Ubuntu QEMU pilot has run and testing on ph
 
 [Open Source Alternative directory](https://opensourcealternative.dev/) (listing verification).
 
+## Repository quality
+
+[![SonarQube reliability rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_AudioEnhancerMAX&metric=reliability_rating)](https://sonarcloud.io/dashboard?id=sev7enITA_AudioEnhancerMAX)
+[![SonarQube security rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_AudioEnhancerMAX&metric=security_rating)](https://sonarcloud.io/dashboard?id=sev7enITA_AudioEnhancerMAX)
+[![SonarQube maintainability rating](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_AudioEnhancerMAX&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=sev7enITA_AudioEnhancerMAX)
+[![SonarQube duplicated lines](https://sonarcloud.io/api/project_badges/measure?project=sev7enITA_AudioEnhancerMAX&metric=duplicated_lines_density)](https://sonarcloud.io/dashboard?id=sev7enITA_AudioEnhancerMAX)
+
+These four measures describe the full source snapshot analyzed on `main`. The Quality Gate above applies the configured thresholds to new code. The latest CI run summary shows measured Python statement and branch coverage. [How to read the evidence](docs/repository-quality.md) · [CI runs on main](https://github.com/sev7enITA/AudioEnhancerMAX/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+
 ## Documentation
 
 | I want to | Start here |
