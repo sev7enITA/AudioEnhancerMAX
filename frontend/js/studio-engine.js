@@ -47,7 +47,14 @@
     const tell = message => { status.textContent = message; };
     const selectedClip = () => project?.clips.find(clip => clip.id === selected);
     const assetFor = clip => project?.assets.find(asset => asset.id === clip?.asset_id);
-    const location = () => `${path}/${project.id}`;
+    // Match the server's Studio identity format, including existing project packages.
+    function studioId(value) {
+        if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(value)) {
+            throw new Error('Studio returned an invalid identifier.');
+        }
+        return value;
+    }
+    const location = () => `${path}/${studioId(project.id)}`;
     const captions = window.aemStudioCaptions({
         read: () => ({project, clip:selectedClip(), playhead, conflict}),
         apply: (captions, label) => {
@@ -58,10 +65,13 @@
     });
 
     async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
+        if (!/^\/api\/studio\/(?:projects|trusted-signers)(?:\/[A-Za-z0-9_-]+)*(?:\?[A-Za-z0-9_=&%-]+)?$/.test(url)) {
+            throw new Error('Invalid Studio request address.');
+        }
         const options = body === undefined ? {method} : body instanceof FormData
             ? {method, body}
             : {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
-        const response = await fetch(url, {...options, cache:'no-store'});
+        const response = await fetch(url, {...options, cache:'no-store', mode:'same-origin', redirect:'error'});
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
             const error = new Error(typeof result.detail === 'string' ? result.detail : 'Studio could not complete the request.');
@@ -163,7 +173,7 @@
         if (!discard) await flush();
         else if (saving) await saving.catch(() => {});
         clearPreview();
-        const loaded = await request(`${path}/${encodeURIComponent(id)}`);
+        const loaded = await request(`${path}/${studioId(id)}`);
         if (transition !== projectTransition) return;
         project = loaded;
         captions.reset();
@@ -259,7 +269,7 @@
         const id = project.id;
         await flush();
         if (project?.id !== id) return;
-        const url = `${location()}/assets/${asset.id}/identity`;
+        const url = `${location()}/assets/${studioId(asset.id)}/identity`;
         const record = await request(url);
         if (project?.id !== id) return;
         const dialog = el('studio-file-identity');
@@ -303,7 +313,7 @@
         };
         more.onclick();
         el('studio-identity-download').href = `${url}?package=true`;
-        renderApprovals(record, `${location()}/assets/${asset.id}/approvals`, id, revision);
+        renderApprovals(record, `${location()}/assets/${studioId(asset.id)}/approvals`, id, revision);
         if (!dialog.open) dialog.showModal();
     }
 
@@ -395,7 +405,7 @@
                 el('studio-signer-fingerprint').focus();
                 el('studio-signers-status').textContent = `Confirm a new key for ${signer.name}.`;
             }, `Replace key for ${signer.name}`), action('Remove trust', () => updateSignerList(
-                () => request(`${signersPath}/${signer.id}?fingerprint=${signer.fingerprint}`, undefined, 'DELETE'),
+                () => request(`${signersPath}/${studioId(signer.id)}?fingerprint=${encodeURIComponent(signer.fingerprint)}`, undefined, 'DELETE'),
                 `Removed trust for ${signer.name}.`
             ), `Remove trust for ${signer.name}`));
             return row;
@@ -477,7 +487,7 @@
         if (!asset?.has_transcript || items.has(asset.id) || transcriptReads.has(asset.id)) return;
         const root = location();
         transcriptReads.add(asset.id);
-        request(`${root}/assets/${asset.id}/transcript`).then(result => {
+        request(`${root}/assets/${studioId(asset.id)}/transcript`).then(result => {
             if (location() !== root) return;
             items.set(asset.id, result.segments);
             if (selectedClip()?.asset_id === asset.id) renderInspector();
@@ -496,7 +506,7 @@
         const next = show ? asset.id : null;
         if (next !== lastVideo) {
             lastVideo = next;
-            if (show) video.src = `${location()}/assets/${asset.id}/media?original=true`;
+            if (show) video.src = `${location()}/assets/${studioId(asset.id)}/media?original=true`;
             else {
                 video.pause();
                 video.removeAttribute('src');
@@ -581,7 +591,7 @@
         if (project.id !== id) return;
         const data = new FormData();
         data.set('file', file);
-        const suffix = relink ? `/${relink}/relink` : '';
+        const suffix = relink ? `/${studioId(relink)}/relink` : '';
         const item = await busy('Importing media…', () => request(`${location()}/assets${suffix}`, data));
         if (project.id !== id) return;
         acceptAsset(item, appending);
@@ -619,13 +629,19 @@
             transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format});
+            const jobPath = `${root}/jobs/${studioId(job.id)}`;
             while (job.status === 'running') {
                 if (location() === root && activeJob === 1) progress.value = job.progress * 100;
                 await wait(320);
-                job = await request(`${root}/jobs/${job.id}`);
+                job = await request(jobPath);
             }
             if (job.status !== 'complete') throw new Error(job.error || 'Studio job failed.');
-            return job.result;
+            const result = job.result;
+            if (kind === 'preview' || kind === 'render' || kind === 'consolidate') {
+                const url = `${jobPath}/file`;
+                return {...result, url, report_url: `${url}?report=true`};
+            }
+            return result;
         });
         if (location() !== root) return null;
         return {...response, revision};
@@ -1051,7 +1067,7 @@
         const name = el('studio-signer-name').value.trim();
         const signer = replacingSigner;
         perform(() => updateSignerList(
-            () => signer ? request(`${signersPath}/${signer.id}`, {previous_fingerprint:signer.fingerprint, fingerprint}, 'PUT') :
+            () => signer ? request(`${signersPath}/${studioId(signer.id)}`, {previous_fingerprint:signer.fingerprint, fingerprint}, 'PUT') :
                 request(signersPath, {name, fingerprint}),
             signer ? `Confirmed replacement key for ${name}.` : `Confirmed key for ${name}.`
         ));

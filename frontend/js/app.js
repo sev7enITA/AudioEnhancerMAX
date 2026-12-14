@@ -102,15 +102,16 @@ function buttonIcon(name) { return svgIcon(name, 'icon-img btn-icon-svg'); }
 document.addEventListener('DOMContentLoaded', () => {
     initUploadZone();
     initBatchUpload();
-    initCapabilities();
-    initPreflight();
+    void initCapabilities();
+    void initPreflight();
     initVoicePackSetup();
-    checkSystemHealth();
-    loadPresets();
+    void checkSystemHealth();
+    void loadPresets();
     initSettingsPanel();
-    loadOutputProfiles();
-    Promise.allSettled([loadRuntimePrivacySettings(), loadVoiceProfiles()]).then(loadTTSEngines);
-    initAboutPanel();
+    void loadOutputProfiles();
+    Promise.allSettled([loadRuntimePrivacySettings(), loadVoiceProfiles()]).then(loadTTSEngines)
+        .catch(error => console.error("Could not initialize voice engines", error));
+    void initAboutPanel();
     initReviewDeck();
     if (typeof initMusicAssistant === 'function') initMusicAssistant();
 });
@@ -250,8 +251,8 @@ function initVoicePackSetup() {
         }
         if (ready && installing) {
             document.getElementById('tts-voice').value = '';
-            loadTTSEngines();
-            initPreflight();
+            void loadTTSEngines();
+            void initPreflight();
             showToast('success', 'English and Italian expressive voices are ready.');
         }
         installing = active;
@@ -291,10 +292,10 @@ function initVoicePackSetup() {
         const form = panel.querySelector('form');
         form.onsubmit = event => {
             event.preventDefault();
-            start('offline', form.querySelector('input').value.trim());
+            void start('offline', form.querySelector('input').value.trim());
         };
     }
-    refresh();
+    void refresh();
 }
 
 async function configurePreflight() {
@@ -431,14 +432,14 @@ function initUploadZone() {
         e.preventDefault();
         zone.classList.remove('drag-over');
         const files = e.dataTransfer.files;
-        if (files.length === 1) uploadFile(files[0]);
+        if (files.length === 1) void uploadFile(files[0]);
         if (files.length > 1) showToast('warning', 'Drop one file at a time');
     });
 
     input.addEventListener('change', (e) => {
         const [file] = e.target.files;
         e.target.value = '';
-        if (file) uploadFile(file);
+        if (file) void uploadFile(file);
     });
 }
 
@@ -500,7 +501,9 @@ function showImportedAudio(data) {
     document.getElementById('file-samplerate').textContent = data.sample_rate + ' Hz';
     document.getElementById('file-format').textContent = data.format.toUpperCase();
     document.getElementById('file-size').textContent = formatFileSize(data.size_bytes);
-    initWaveform(data.audio_url);
+    initWaveform(data.audio_url).catch(error => {
+        if (state.fileId === data.file_id) showToast("error", error.message);
+    });
 
     for (const id of [
         'btn-transcribe', 'btn-speech-editor-analyze',
@@ -3637,7 +3640,7 @@ async function exportProjectCapsule() {
         window.setTimeout(() => URL.revokeObjectURL(url), 0);
         status.className = 'capsule-status is-success';
         status.textContent = `${filename} downloaded${includeSource ? ' with original audio.' : ' without original audio.'}`;
-        setReviewWorkflowStage('deliver', true);
+        setReviewWorkflowStage('deliver');
         showToast('success', 'Project Capsule downloaded');
     } catch (error) {
         status.className = 'capsule-status is-error';

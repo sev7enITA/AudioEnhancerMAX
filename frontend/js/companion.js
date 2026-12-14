@@ -416,7 +416,7 @@
     });
     host.addEventListener('change', controls);
 
-    (async () => {
+    void (async () => {
         try {
             const data = await read('session');
             await readNetworks();

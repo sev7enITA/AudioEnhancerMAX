@@ -8,13 +8,19 @@
     const approvalDomain = 'audioenhancermax.studio-approval/v1';
     const hex = (value, length = 64) => typeof value === 'string' && value.length === length && /^[a-f0-9]+$/.test(value);
     const bytes = value => Uint8Array.from(value.match(/../g), part => parseInt(part, 16));
+    // Signed packages use deterministic lexical order, independent of browser locale.
+    const lexicalOrder = (left, right) => left < right ? -1 : Number(left > right);
     const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).join(',') + ']' :
-        value && typeof value === 'object' ? '{' + Object.keys(value).sort()
+        value && typeof value === 'object' ? '{' + Object.keys(value).sort(lexicalOrder)
             .map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}' : JSON.stringify(value);
     const hash = async input => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', input)),
         byte => byte.toString(16).padStart(2, '0')).join('');
     const hashText = value => hash(encoder.encode(value));
-    const fields = (object, expected) => object && Object.keys(object).sort().join(' ') === expected.split(' ').sort().join(' ');
+    function fields(object, expected) {
+        const keys = expected.split(' ');
+        return object && Object.keys(object).length === keys.length &&
+            keys.every(key => Object.hasOwn(object, key));
+    }
     function check(condition, message) {
         if (!condition) throw new Error(message);
     }
@@ -87,7 +93,7 @@
                 /^(srt|vtt)$/.test(body.format) && /^(approved|official)$/.test(body.action) &&
                 typeof body.time === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/.test(body.time) &&
                 hex(body.media_sha256) && Array.isArray(body.parents) && !known.has(id) &&
-                canonical(body.parents) === canonical([...new Set(body.parents)].sort()) &&
+                canonical(body.parents) === canonical([...new Set(body.parents)].sort(lexicalOrder)) &&
                 body.parents.every(parent => known.get(parent)?.body.work_id === body.work_id), 'Invalid approval chain.');
             if (!body.parents.length) {
                 check(!roots.has(body.work_id) && body.action === 'approved', 'The work has an invalid starting revision.');

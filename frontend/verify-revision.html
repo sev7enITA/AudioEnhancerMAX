@@ -3,18 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Verify a Studio revision</title>
-    <style>
-        :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-        body { margin: 0; }
-        main { max-width: 46rem; margin: 4rem auto; padding: 0 1.25rem; }
-        form { display: grid; gap: .75rem; margin: 2rem 0; }
-        input, button { font: inherit; }
-        button { justify-self: start; padding: .5rem .85rem; }
-        li { margin-block: .6rem; }
-        #status, #revisions { overflow-wrap: anywhere; }
-    </style>
+    <link rel="stylesheet" href="css/revision-verifier.css">
     <script defer src="js/revision-verifier.js"></script>
 </head>
 <body>

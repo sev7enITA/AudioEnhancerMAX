@@ -344,7 +344,7 @@
     switcher.addEventListener('change', () => {
         const nextActive = switcher.value || null;
         switcher.value = activeName ?? '';
-        activate(nextActive);
+        activate(nextActive).catch(error => { status.textContent = error.message; });
     });
     byId('edit-active-workspace').addEventListener('click', () => {
         switchPanel('workspaces-panel');

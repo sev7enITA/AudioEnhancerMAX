@@ -64,9 +64,10 @@ def main():
         problems.append("README must link to the current GitHub release.")
 
     project = "sev7enITA_AudioEnhancerMAX"
-    badge = f"{SONAR}/api/project_badges/measure?project={project}&metric=alert_status"
-    if f"]({badge})]({SONAR}/dashboard?id={project})" not in readme:
-        problems.append("README needs the SonarCloud gate badge linked to its project.")
+    for metric in ("alert_status", "reliability_rating", "security_rating", "sqale_rating", "duplicated_lines_density"):
+        badge = f"{SONAR}/api/project_badges/measure?project={project}&metric={metric}"
+        if f"]({badge})]({SONAR}/dashboard?id={project})" not in readme:
+            problems.append(f"README needs the SonarQube badge for {metric} linked to its project.")
 
     rows = set()
     seen_destinations = set()

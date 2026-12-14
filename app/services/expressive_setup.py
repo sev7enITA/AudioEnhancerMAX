@@ -50,10 +50,9 @@ class _LockedRedirect(HTTPRedirectHandler):
 def _download(asset: dict):
     url = asset["url"]
     _check_url(url)
-    opener = build_opener(
-        ProxyHandler({}), _LockedRedirect(),
-        HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where())),
-    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_verify_locations(cafile=certifi.where())
+    opener = build_opener(ProxyHandler({}), _LockedRedirect(), HTTPSHandler(context=context))
     return opener.open(Request(url, headers={"User-Agent": "AudioEnhancerMAX voice components", "Accept": "*/*"}), timeout=30)
 
 
