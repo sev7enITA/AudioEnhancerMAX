@@ -95,10 +95,10 @@
     });
     syncTranscribeAvailability();
     document.addEventListener('aem:panel', ({detail}) => {
-        if (detail.panel === home.id && !document.getElementById('studio-welcome').hidden) refresh();
+        if (detail.panel === home.id && !document.getElementById('studio-welcome').hidden) void refresh();
     });
     document.getElementById('close-studio-source').addEventListener('click', () => {
-        if (!document.getElementById('studio-welcome').hidden) refresh();
+        if (!document.getElementById('studio-welcome').hidden) void refresh();
     });
-    refresh();
+    void refresh();
 })();

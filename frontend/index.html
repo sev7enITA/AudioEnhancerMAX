@@ -189,7 +189,7 @@
                     <span class="studio-home-drop-icon"><img src="/static/img/icons/workspace-import.svg" alt=""></span>
                     <span><strong>Choose a file</strong><small>or drag audio or video here</small></span>
                 </button>
-                <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" hidden>
+                <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
             </section>
             <section class="studio-home-recent" id="studio-recent" aria-labelledby="studio-recent-heading">
                 <h2 id="studio-recent-heading">Recent projects</h2>
@@ -865,7 +865,7 @@
                     <select id="studio-project-select"><option value="">Open a project</option></select>
                     <button id="studio-project-new" type="button" class="studio-button">New project</button>
                     <button id="studio-project-bundle" type="button" class="studio-button">Open project ZIP</button>
-                    <input id="studio-bundle-input" type="file" accept=".zip,application/zip" hidden>
+                    <input id="studio-bundle-input" type="file" accept=".zip,application/zip" aria-label="Choose a Studio project package" hidden>
                 </div>
             </header>
 
@@ -903,10 +903,10 @@
                     </div>
                 </div>
             </section>
-            <input type="file" id="studio-file-input" accept=".wav,.mp3,.flac,.ogg,.m4a,.aac,.wma,.mp4,.mov,.webm,.aif,.aiff,.caf" hidden>
+            <input type="file" id="studio-file-input" accept=".wav,.mp3,.flac,.ogg,.m4a,.aac,.wma,.mp4,.mov,.webm,.aif,.aiff,.caf" aria-label="Choose media to add to Studio" hidden>
             <fieldset id="studio-active-project" class="studio-active-project" disabled>
                 <legend class="sr-only">Active project</legend>
-                <input type="file" id="studio-relink-input" accept=".wav,.mp3,.flac,.ogg,.m4a,.aac,.wma,.mp4,.mov,.webm,.aif,.aiff,.caf" hidden>
+                <input type="file" id="studio-relink-input" accept=".wav,.mp3,.flac,.ogg,.m4a,.aac,.wma,.mp4,.mov,.webm,.aif,.aiff,.caf" aria-label="Choose replacement media" hidden>
                 <div class="studio-preview-bar" role="group" aria-label="Transport">
                     <audio id="studio-audio" preload="metadata" hidden></audio>
                     <div class="studio-transport-buttons">
@@ -976,7 +976,7 @@
                                 <button type="button" class="studio-button" id="studio-caption-redo" disabled>Redo</button>
                                 <button type="button" class="studio-button" id="studio-caption-generate" data-tip="Select an audio clip. Transcription runs on this Mac with the available local model.">Generate for selected audio</button>
                                 <button type="button" class="studio-button" id="studio-caption-import" data-tip="Import SRT or WebVTT. Choose source timing in Import settings to follow edits to the selected audio.">Import SRT or VTT</button>
-                                <input type="file" id="studio-caption-file" accept=".srt,.vtt" hidden>
+                                <input type="file" id="studio-caption-file" accept=".srt,.vtt" aria-label="Choose a subtitle file" hidden>
                             </div>
                             <details class="studio-inspector-details studio-caption-import-options">
                                 <summary>Import settings</summary>
@@ -1033,7 +1033,7 @@
                                     <input type="text" id="studio-identity-expected-key" maxlength="64" pattern="[0-9A-Fa-f]{64}" autocomplete="off" spellcheck="false">
                                 </label>
                                 <button type="button" class="studio-button" id="studio-identity-import">Import file identity ZIP</button>
-                                <input type="file" id="studio-identity-input" accept=".zip,application/zip" hidden>
+                                <input type="file" id="studio-identity-input" accept=".zip,application/zip" aria-label="Choose a File Identity package" hidden>
                                 <p id="studio-identity-verified" class="studio-identity-hash" role="status" hidden></p>
                                 <ul id="studio-assets" class="studio-asset-list" aria-label="Project assets"></ul>
                             </div>
@@ -1293,7 +1293,7 @@
                 <div class="upload-zone-icon"><img class="icon-img" src="/static/img/icons/package.svg" alt="" aria-hidden="true"></div>
                 <button class="btn btn-secondary" type="button">Choose audio files</button>
                 <p class="upload-zone-subtitle">You can also drop files here.</p>
-                <input type="file" id="batch-file-input" accept=".aac,.flac,.m4a,.mp3,.mp4,.ogg,.wav,.wma" multiple hidden>
+                <input type="file" id="batch-file-input" accept=".aac,.flac,.m4a,.mp3,.mp4,.ogg,.wav,.wma" multiple aria-label="Choose files for batch processing" hidden>
             </div>
             <div class="batch-file-list mt-16" id="batch-file-list"></div>
             <div class="tool-actions">
@@ -1591,7 +1591,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                             <button type="button" class="btn btn-secondary" onclick="document.getElementById('clone-file-input').click()">
                                 <img class="icon-img btn-icon-svg" src="/static/img/icons/studio-mic.svg" alt="" aria-hidden="true">Create or improve from sample
                             </button>
-                            <input type="file" id="clone-file-input" accept=".mp3,.wav,.m4a" hidden onchange="handleCloneUpload(event)">
+                            <input type="file" id="clone-file-input" accept=".mp3,.wav,.m4a" aria-label="Choose a voice reference recording" hidden onchange="handleCloneUpload(event)">
                             <button type="button" class="btn btn-secondary" id="btn-save-voice-settings" style="display:none" onclick="saveVoiceProfileSettings()">Save settings for this voice</button>
                         </div>
                     </div>

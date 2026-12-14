@@ -1,6 +1,7 @@
 """Embed and sign AudioEnhancerMAX Finder Action Extensions."""
 import argparse
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,6 +21,8 @@ ACTIVATION = (
 
 
 def build(app: Path, identity: str) -> None:
+    if identity != "-" and not re.fullmatch(r"[a-zA-Z0-9][^\x00-\x1f\x7f]*", identity):
+        raise ValueError("Provide a certificate name, a certificate hash, or - for local QA.")
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     plugins = contents / "PlugIns"
@@ -71,7 +74,7 @@ def build(app: Path, identity: str) -> None:
                 }],
             }))
             subprocess.run([
-                "codesign", "--force", "--sign", identity, "--options", "runtime",
+                "codesign", "--force", f"--sign={identity}", "--options", "runtime",
                 *(["--timestamp"] if identity != "-" else []),
                 "--entitlements", str(SOURCE / "entitlements.plist"), str(extension),
             ], check=True)

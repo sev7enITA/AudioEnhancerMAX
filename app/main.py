@@ -7,7 +7,6 @@ import os
 import asyncio
 import hashlib
 import json
-import tempfile
 import threading
 import logging
 import mimetypes
@@ -19,6 +18,7 @@ from threading import Lock
 from typing import Literal, Optional, List
 
 import numpy as np
+import anyio
 from fastapi import FastAPI, UploadFile, File, HTTPException, WebSocket, Query, Form, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, Response
@@ -612,7 +612,7 @@ def upload_file(file: UploadFile = File(...)):
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Workspace import failed for %s (%s)", file_id, ext)
+        logger.exception("Workspace import failed for %s", file_id)
         raise HTTPException(500, "Could not import the file. Try another copy or check the local app log.") from e
     finally:
         if not completed:
@@ -2295,7 +2295,7 @@ async def verify_received_media(
         raise HTTPException(429, "Wait for the current verification to finish")
     limit = MAX_FILE_SIZE_MB * 1024 * 1024
     try:
-        with tempfile.TemporaryFile() as snapshot:
+        async with anyio.TemporaryFile() as snapshot:
             size = 0
             digest = hashlib.sha256()
             try:
@@ -2305,13 +2305,13 @@ async def verify_received_media(
                         if size > limit:
                             raise HTTPException(413, f"Select a file up to {MAX_FILE_SIZE_MB} MB")
                         digest.update(chunk)
-                        await run_in_threadpool(snapshot.write, chunk)
+                        await snapshot.write(chunk)
             except TimeoutError as exc:
                 raise HTTPException(408, "The file transfer timed out") from exc
             if size == 0:
                 raise HTTPException(422, "Choose a nonempty file")
-            await run_in_threadpool(snapshot.seek, 0)
-            result = await run_in_threadpool(verify_media, snapshot, suffix, digest.hexdigest(), size, audioseal)
+            await snapshot.seek(0)
+            result = await run_in_threadpool(verify_media, snapshot.wrapped, suffix, digest.hexdigest(), size, audioseal)
     except OSError as exc:
         raise HTTPException(507, "Could not open or write the temporary verification copy") from exc
     finally:

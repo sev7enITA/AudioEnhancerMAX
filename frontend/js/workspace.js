@@ -231,12 +231,12 @@
     function refreshHistory({followDownload = false} = {}) {
         if (historyPanel.hidden) return;
         if (!followDownload) {
-            loadHistory();
+            void loadHistory();
             return;
         }
         const {fileId, sourceRequestId} = state;
         setTimeout(() => {
-            if (fileId === state.fileId && sourceRequestId === state.sourceRequestId) loadHistory();
+            if (fileId === state.fileId && sourceRequestId === state.sourceRequestId) void loadHistory();
         }, 450);
     }
 
@@ -461,7 +461,7 @@
         target.textContent = 'Reading the original on this Mac to suggest settings…';
         const analysis = await runSmartMode(null, {quiet: true});
         if (!analysis && fileId === state.fileId && sourceRequestId === state.sourceRequestId) showSourceAnalysis();
-        if (analysis && !historyPanel.hidden) loadHistory();
+        if (analysis && !historyPanel.hidden) void loadHistory();
     }
 
     function resetPreview() {
@@ -527,10 +527,11 @@
             strength: options.noise_reduction_strength,
         };
         wave?.pause();
-        showPreview('spectral');
+        void showPreview('spectral');
     }
 
     function sourceOpened(data) {
+        const {sourceRequestId} = state;
         timeline = null;
         clearSpeechAnalysis();
         closeHistory();
@@ -541,7 +542,11 @@
         state.transcriptSelection = [];
         byId('speech-editor-results').style.display = 'none';
         showSourceAnalysis();
-        if (data.duration_seconds <= 60) analyzeSource();
+        if (data.duration_seconds <= 60) analyzeSource().catch(error => {
+            if (sourceRequestId === state.sourceRequestId) {
+                byId('studio-source-analysis').textContent = error.message;
+            }
+        });
         selectStage('clean');
         stageButtons[0].focus({preventScroll: true});
     }
@@ -560,7 +565,7 @@
     function resultOpened(result) {
         timeline = {revision: result.revision, map: result.timeline || null};
         refreshSession();
-        if (!historyPanel.hidden) loadHistory();
+        if (!historyPanel.hidden) void loadHistory();
     }
 
     const commandDialog = byId('command-search-dialog');
@@ -720,7 +725,7 @@
         }
         historyPanel.hidden = false;
         historyButton.setAttribute('aria-expanded', 'true');
-        loadHistory();
+        void loadHistory();
     });
     byId('workspace-history-reload').addEventListener('click', () => loadHistory());
     historyOlder.addEventListener('click', () => loadHistory(true));
