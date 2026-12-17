@@ -63,6 +63,14 @@
         },
         seek, request, runJob, flush, perform, location, token, tell,
     });
+    const dialogueSnapshot = () => ({
+        project, clip:selectedClip(), asset:assetFor(selectedClip()), unsaved:Boolean(pending.length || conflict),
+    });
+    const dialogue = window.aemStudioDialogue({
+        snapshot:dialogueSnapshot,
+        prepare:prepareDialogueTake,
+        mutate:mutateDialogueTake,
+    });
 
     async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
         if (!/^\/api\/studio\/(?:projects|trusted-signers)(?:\/[A-Za-z0-9_-]+)*(?:\?[A-Za-z0-9_=&%-]+)?$/.test(url)) {
@@ -139,10 +147,12 @@
                 renderHistory();
                 if (!pending.length) {
                     project.caption_sync_pending = false;
+                    project.clips = saved.clips;
                     project.captions = saved.captions;
                     project.caption_timeline = saved.caption_timeline;
                     studioTimeline()?.setProject(project);
                     captions.refresh();
+                    dialogue.update(dialogueSnapshot());
                     refreshNavigation();
                     tell(`Saved · revision ${saved.revision}`);
                 }
@@ -242,6 +252,8 @@
         renderAssets();
         renderHistory();
         renderInspector();
+        dialogue.update(dialogueSnapshot());
+        el('studio-dialogue-package-note').hidden = !project.assets.some(asset => asset.dialogue);
         renderVideo();
         captions.refresh();
         loadTranscript();
@@ -804,6 +816,49 @@
             kind === 'render' ? 'Audio render complete' : 'Portable project folder is ready to download');
     }
 
+    async function prepareDialogueTake(clipId, draft) {
+        const id = project.id;
+        await flush();
+        if (project.id !== id || selected !== clipId) throw new Error('Select the dialogue clip again.');
+        return request(`${location()}/dialogue/${studioId(clipId)}/preview`, {revision:project.revision, ...draft});
+    }
+
+    async function changeDialogueProject(url, body, selectedAfter) {
+        if (navigating || recorder || microphonePending) throw new Error('Finish the current Studio operation first.');
+        if (captions.hasDraft()) throw new Error('Save or discard the current subtitle edit first.');
+        const id = project.id;
+        navigating = true;
+        stage.inert = true;
+        try {
+            await flush();
+            if (project.id !== id) throw new Error('The active project changed. Open the intended project again.');
+            const revised = await request(url, {revision:project.revision, ...body});
+            if (project.id !== id) return revised;
+            project = revised;
+            selected = selectedAfter(revised);
+            clearPreview();
+            clearDownloads();
+            refresh();
+            tell(`${revised.history[0].label} · revision ${revised.revision}`);
+            return revised;
+        } catch (error) {
+            if (error.status === 409) {
+                conflict = true;
+                tellsConflict();
+                dialogue.update(dialogueSnapshot());
+            }
+            throw error;
+        } finally {
+            navigating = false;
+            stage.inert = false;
+            refreshNavigation();
+        }
+    }
+
+    async function mutateDialogueTake(clipId, action, body) {
+        return changeDialogueProject(`${location()}/dialogue/${studioId(clipId)}/${action}`, body, () => clipId);
+    }
+
     function refreshNavigation() {
         const noUndo = navigating || conflict || !(project.can_undo || pending.length || saving);
         const noRedo = navigating || conflict || !project.can_redo || Boolean(pending.length || saving);
@@ -1045,6 +1100,7 @@
         perform(() => importInput(file, false, identity));
     });
     on('studio-add-track', addTrack);
+    on('studio-compose-dialogue', () => window.aemDialogue.compose(project?.id));
     on('studio-add-marker', addMarker);
     on('studio-play', () => transport({detail:{action:'toggle'}}));
     on('studio-stop', () => { pause(); seek(0); });
@@ -1218,6 +1274,23 @@
     }
     window.aemStudioProjects = {
         open: loadStudio,
+        async listForDialogue() {
+            return (await request(path)).projects;
+        },
+        async addDialogue(projectId, name, payload) {
+            await loadStudio();
+            if (captions.hasDraft()) throw new Error('Save or discard the current subtitle edit first.');
+            const target = projectId || (await request(path, {name:name.trim()})).id;
+            if (project?.id !== target) await showProject(target);
+            if (project?.id !== target) throw new Error('Open the target project and try again.');
+            const previous = new Set(project.clips.map(clip => clip.id));
+            const updated = await changeDialogueProject(`${location()}/dialogue`, payload,
+                revised => revised.clips.find(clip => !previous.has(clip.id))?.id);
+            if (project.id !== updated.id) return updated.id;
+            window.aemStudioLayout.openPanel('inspector', true);
+            if (selectedClip()) seek(selectedClip().start);
+            return updated.id;
+        },
         async openSample() {
             await loadStudio();
             await startWithFile();
@@ -1225,6 +1298,7 @@
     };
     function activateStudio() {
         if (panel.classList.contains('active')) perform(() => loadStudio());
+        else dialogue.pause();
     }
     new MutationObserver(activateStudio).observe(panel, {attributes:true, attributeFilter:['class']});
     activateStudio();

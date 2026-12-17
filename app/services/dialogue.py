@@ -145,24 +145,48 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> 
     return np.concatenate(parts), voice
 
 
-def _load_previous(stack: ExitStack, render_id: str, build: str) -> tuple[sf.SoundFile, list[dict]]:
+def open_dialogue_render(stack: ExitStack, render_id: str, build: str | None = None) -> tuple[sf.SoundFile, dict]:
     try:
         evidence = json.loads(get_output_path(render_id, "_dialogue", ".json").read_text(encoding="utf-8"))
         path = get_output_path(render_id, "_dialogue")
         source = stack.enter_context(path.open("rb"))
         if (
             evidence["schema"] != _MANIFEST or evidence["render_id"] != render_id
-            or evidence["build"] != build
+            or (build is not None and evidence["build"] != build)
             or hashlib.file_digest(source, "sha256").hexdigest() != evidence["audio_sha256"]
         ):
-            raise ValueError("Previous render failed verification.")
+            raise ValueError("The render no longer matches its report.")
         source.seek(0)
         audio = stack.enter_context(sf.SoundFile(source))
         if audio.samplerate != RATE or audio.channels != 1 or audio.subtype != "PCM_16":
-            raise ValueError("Previous render uses a different audio format.")
-        return audio, evidence["turns"]
-    except (OSError, KeyError, ValueError, RuntimeError) as exc:
-        raise ValueError("The previous mix is unavailable or has changed. Use Render from scratch.") from exc
+            raise ValueError("The render uses a different audio format.")
+        return audio, evidence
+    except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
+        raise ValueError("The dialogue render is unavailable or has changed. Render it again.") from exc
+
+
+def read_turn_frames(audio: sf.SoundFile, prior: dict) -> np.ndarray:
+    start, end = prior["start_frame"], prior["end_frame"]
+    if not 0 <= start < end <= len(audio):
+        raise ValueError("The dialogue render has invalid turn boundaries. Render it again.")
+    audio.seek(start)
+    length = end - start
+    frames = audio.read(length, dtype="int16")
+    if len(frames) != length or _pcm_sha256(frames) != prior["pcm_sha256"]:
+        raise ValueError("The dialogue audio has changed. Render it again.")
+    return frames
+
+
+def verified_render_turns(stack: ExitStack, render_id: str, turns: list[DialogueTurn], pronunciation: str):
+    audio, report = open_dialogue_render(stack, render_id)
+    if len(report["turns"]) != len(turns):
+        raise ValueError("The script no longer matches the number of rendered turns.")
+    pattern, rules = _pronunciation_rules(pronunciation)
+    for index, (turn, record) in enumerate(zip(turns, report["turns"]), 1):
+        steps, tags = _directions(turn.text, pattern, rules)
+        if record["turn"] != index or record["input_sha256"] != _steps_hash(turn, steps) or record["directions"] != tags:
+            raise ValueError(f"Turn {index} no longer matches its rendered script. Render it again.")
+        yield record, report, read_turn_frames(audio, record)
 
 
 def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> dict:
@@ -190,10 +214,13 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> di
     records = []
 
     with ExitStack() as stack:
-        previous_audio, previous_turns = (
-            _load_previous(stack, request.previous_render_id, build)
-            if request.previous_render_id else (None, [])
-        )
+        previous_audio, previous_turns = None, []
+        if request.previous_render_id:
+            try:
+                previous_audio, previous_report = open_dialogue_render(stack, request.previous_render_id, build)
+                previous_turns = previous_report["turns"]
+            except ValueError as exc:
+                raise ValueError("The previous mix is unavailable or has changed. Use Render from scratch.") from exc
         temporary = Path(stack.enter_context(tempfile.TemporaryDirectory(
             prefix=".dialogue-", dir=destination.parent,
         )))
@@ -205,14 +232,7 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> di
                 prior = previous_turns[index] if index < len(previous_turns) else None
                 reused = index != request.regenerate_turn and bool(prior and prior["input_sha256"] == input_hash)
                 if reused:
-                    start, end = prior["start_frame"], prior["end_frame"]
-                    if not 0 <= start < end <= len(previous_audio):
-                        raise ValueError("The previous mix is incomplete. Use Render from scratch.")
-                    previous_audio.seek(start)
-                    length = end - start
-                    frames = previous_audio.read(length, dtype="int16")
-                    if len(frames) != length or _pcm_sha256(frames) != prior["pcm_sha256"]:
-                        raise ValueError("The previous mix has changed. Use Render from scratch.")
+                    frames = read_turn_frames(previous_audio, prior)
                     voice = prior["voice"]
                 else:
                     try:

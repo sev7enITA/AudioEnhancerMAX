@@ -873,6 +873,7 @@
                 <div class="studio-project-actions">
                     <button type="button" class="studio-button" id="studio-import">Import media</button>
                     <button type="button" class="studio-button" id="studio-use-current">Use open file</button>
+                    <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
                 </div>
                 <div class="studio-footer">
                     <span id="studio-status" role="status">Ready.</span>
@@ -1047,6 +1048,26 @@
                             <div class="studio-panel-body">
                                 <p id="studio-inspector-empty" class="studio-panel-description">Select a clip to adjust its timing, sound, or effects.</p>
                                 <section id="studio-clip-fields" aria-label="Selected clip controls" hidden>
+                                    <details class="studio-inspector-details" id="studio-dialogue-clip" hidden>
+                                        <summary>Dialogue take</summary>
+                                        <p id="studio-dialogue-origin" class="studio-panel-description"></p>
+                                        <code id="studio-dialogue-hash" class="studio-identity-hash"></code>
+                                        <audio id="studio-dialogue-current" controls aria-label="Current dialogue source" hidden></audio>
+                                        <label class="studio-range">Voice <select id="studio-dialogue-voice"></select></label>
+                                        <label class="studio-range">Line and direction <textarea id="studio-dialogue-line" maxlength="2000" rows="3"></textarea></label>
+                                        <details class="studio-inspector-details">
+                                            <summary>Pronunciation dictionary</summary>
+                                            <label class="studio-range">One replacement per line <textarea id="studio-dialogue-pronunciation" maxlength="4000" rows="2"></textarea></label>
+                                        </details>
+                                        <div class="studio-action-list">
+                                            <button type="button" class="studio-button" id="studio-dialogue-preview">Preview new take</button>
+                                            <button type="button" class="studio-button" id="studio-dialogue-apply" disabled>Replace this clip</button>
+                                        </div>
+                                        <audio id="studio-dialogue-audio" controls aria-label="New take preview" hidden></audio>
+                                        <p class="studio-panel-description" id="studio-dialogue-status" role="status"></p>
+                                        <p class="studio-panel-description" id="studio-dialogue-review-status"></p>
+                                        <button type="button" class="studio-button" id="studio-dialogue-review">Mark clip reviewed</button>
+                                    </details>
                                     <details class="studio-inspector-details" id="studio-mix-controls">
                                         <summary>Sound and gain</summary>
                                         <div class="studio-fields studio-mix-fields">
@@ -1141,6 +1162,7 @@
                                 </section>
                                 <section aria-labelledby="studio-export-project">
                                     <h3 id="studio-export-project">Project package</h3>
+                                    <p class="studio-panel-description" id="studio-dialogue-package-note" hidden>Project ZIPs include dialogue scripts and pronunciation dictionaries for editing.</p>
                                     <div class="studio-action-list">
                                         <button type="button" class="studio-button" id="studio-consolidate">Consolidate project</button>
                                         <a id="studio-consolidation-download" class="studio-button" download hidden>Download consolidated project</a>
@@ -1590,6 +1612,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                             <div class="dialogue-actions">
                                 <a class="btn btn-secondary" id="dialogue-wav" download>Download WAV</a>
                                 <a class="btn btn-secondary" id="dialogue-evidence" download>Download render report</a>
+                                <button type="button" class="btn btn-secondary" id="dialogue-to-studio">Add to Studio</button>
                             </div>
                         </section>
                     </div>
@@ -1605,6 +1628,20 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                             </div>
                         </fieldset>
                     </template>
+                    <dialog id="dialogue-studio-dialog" aria-labelledby="dialogue-studio-title">
+                        <form id="dialogue-studio-form">
+                            <h3 id="dialogue-studio-title">Add dialogue to Studio</h3>
+                            <label for="dialogue-project">Project</label>
+                            <select id="dialogue-project"></select>
+                            <label for="dialogue-project-name" id="dialogue-project-name-label">New project name</label>
+                            <input id="dialogue-project-name" maxlength="80" autocomplete="off">
+                            <p id="dialogue-studio-status" class="speech-voice-status" role="status"></p>
+                            <div class="dialogue-actions">
+                                <button type="submit" class="btn btn-primary" id="dialogue-studio-confirm">Add turns</button>
+                                <button type="button" class="btn btn-secondary" id="dialogue-studio-cancel">Cancel</button>
+                            </div>
+                        </form>
+                    </dialog>
                 </details>
 
                 <details class="speech-tool">
@@ -2251,6 +2288,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-layout.js"></script>
 <script src="/static/js/studio-timeline.js"></script>
 <script src="/static/js/studio-captions.js"></script>
+<script src="/static/js/studio-dialogue.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/companion.js"></script>

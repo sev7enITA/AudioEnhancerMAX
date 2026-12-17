@@ -38,7 +38,7 @@ La pagina pubblica indica 10.000 caratteri per generazione. La guida prodotto ne
 
 ## Lavoro successivo
 
-1. Portare le battute in Project Studio come clip con cue e identità del render. Verificare che una sostituzione lasci invariati i clip non coinvolti e che il report si riferisca alla revisione esportata.
+1. Portare le battute in Project Studio come clip con identità del render. Disponibile dalla build di sviluppo 4.2.9 (4.2.10). Vedi [Dialogue in Project Studio](../../docs/studio-dialogue.md).
 2. Valutare la continuità del timbro e della regia con coppie prima/dopo, almeno in italiano e inglese. Misurare i giunti e ascoltare domande, reazioni, cambi di speaker e rigenerazioni ripetute.
 3. Provare gli effetti partendo da asset locali con fonte e licenza. Qualificare separatamente un eventuale modello per audio non verbale, pronuncia IPA e streaming.
 

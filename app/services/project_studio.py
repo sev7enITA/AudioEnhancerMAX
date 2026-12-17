@@ -1,7 +1,7 @@
 """Local project revisions, portable assets and block-based Studio rendering."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import ExitStack, closing, contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from scipy.signal import butter, lfilter, sosfilt
 
 from app.config import DATA_DIR, MAX_FILE_SIZE_MB, STUDIO_MEDIA_EXTENSIONS
+from app.models.studio_dialogue import DialogueReview, DialogueSource
 from app.services.artifact_store import atomic_json, sha256_file
 from app.services import studio_approvals, studio_captions, studio_file_identity, studio_signer_trust
 from app.release import APP_BUILD, APP_VERSION
@@ -70,6 +71,7 @@ class StudioClip(StudioModel):
     threshold_db: float = Field(default=-18, ge=-60, le=0)
     effects_bypass: bool = False
     automation: list[GainPoint] = Field(default_factory=list, max_length=100)
+    dialogue_review: DialogueReview | None = None
 
 
 class StudioMarker(StudioModel):
@@ -231,9 +233,19 @@ def navigation_steps(database, project_id):
     return {"undo": [row["revision"] for row in revisions][:-1], "redo": []}
 
 
+@contextmanager
+def edit_database():
+    with DB_LOCK, ExitStack() as cleanup:
+        with closing(connect()) as database, database:
+            database.execute("BEGIN IMMEDIATE")
+            yield database, cleanup
+        cleanup.pop_all()
+
+
 def save_project(project_id: str, base_revision: int, document: StudioDocument | None, label: str,
-                 *, preserve_review_history: bool = False, navigate: Literal["undo", "redo"] | None = None) -> dict:
-    with DB_LOCK, closing(connect()) as database, database:
+                 *, preserve_review_history: bool = False, navigate: Literal["undo", "redo"] | None = None,
+                 dialogue_media: tuple = (), review_clip: str | None = None) -> dict:
+    with edit_database() as (database, cleanup):
         row = database.execute("SELECT revision FROM projects WHERE id=?", (project_id,)).fetchone()
         if row is None:
             raise FileNotFoundError("Project not found.")
@@ -254,6 +266,16 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
             label = f"{'Undo' if navigate == 'undo' else 'Redo'} · restored state from r{target}"
             preserve_review_history = True
         assets = read_assets(database, project_id)
+        if len(assets) + len(dialogue_media) > 256:
+            raise ValueError("A Studio project can contain up to 256 media sources, including preserved takes.")
+        for item, staged_original, staged_pcm in dialogue_media:
+            original, pcm = media_paths(project_id, item)
+            for staged, destination in ((staged_original, original), (staged_pcm, pcm)):
+                staged.rename(destination)
+                cleanup.callback(destination.unlink, missing_ok=True)
+            database.execute("INSERT INTO assets VALUES (?, ?, ?)",
+                             (project_id, item["id"], json.dumps(item, ensure_ascii=False)))
+            assets.append(item)
         durations = {item["id"]: item["duration"] for item in assets}
         tracks = {track.id for track in document.tracks}
         if len(tracks) != len(document.tracks) or len({clip.id for clip in document.clips}) != len(document.clips):
@@ -273,6 +295,9 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
                for cue in document.captions):
             raise ValueError("A subtitle goes outside its source media.")
         stamp = now()
+        next_revision = base_revision + 1
+        refresh_dialogue_reviews(document, previous_document, assets, review_clip, stamp, next_revision,
+                                 preserve_review_history)
         if not preserve_review_history:
             previous_cues = {item.id: item for item in previous_document.captions}
             local_fields = {"reviewed", "reviewed_at", "edited"}
@@ -288,7 +313,6 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
         if len(serialized.encode("utf-8")) > studio_captions.MAX_CAPTION_BYTES:
             raise ValueError("The Studio project document exceeds 4 MB.")
         studio_captions.project_captions(document.model_dump())
-        next_revision = base_revision + 1
         if not navigate:
             steps["undo"].append(base_revision)
             steps["redo"].clear()
@@ -303,6 +327,28 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
                          (project_id, floor))
         record_revision_activity(database, assets, previous_document, document, project_id, next_revision, label, stamp)
     return get_project(project_id)
+
+
+def refresh_dialogue_reviews(document, previous_document, assets, review_clip, stamp, revision, restore):
+    previous = {clip.id: clip for clip in previous_document.clips}
+    old_muted = {track.id: track.muted for track in previous_document.tracks}
+    muted = {track.id: track.muted for track in document.tracks}
+    generated = {item["id"]: item for item in assets if item.get("dialogue")}
+    for clip in document.clips:
+        asset = generated.get(clip.asset_id)
+        old = previous.get(clip.id)
+        if not asset:
+            clip.dialogue_review = None
+        elif clip.id == review_clip:
+            if muted[clip.track_id]:
+                raise ValueError("Unmute this track before reviewing its dialogue.")
+            clip.dialogue_review = DialogueReview(
+                revision=revision, reviewed_at=stamp, source_sha256=asset["sha256"],
+            )
+        elif not restore:
+            intact = (old and old_muted[old.track_id] == muted[clip.track_id]
+                      and old.model_dump(exclude={"dialogue_review"}) == clip.model_dump(exclude={"dialogue_review"}))
+            clip.dialogue_review = old.dialogue_review if intact else None
 
 
 def restore_project(project_id: str, base_revision: int, revision: int) -> dict:
@@ -412,7 +458,7 @@ def append_pcm(frames, output, count, pending, peaks):
 
 
 def import_asset(project_id: str, filename: str, source, relink_id: str | None = None, *,
-                 shared=None, expected_signer: str | None = None) -> dict:
+                 shared=None, expected_signer: str | None = None, dialogue_source: DialogueSource | None = None) -> dict:
     state = get_project(project_id)
     old = read_asset(project_id, relink_id) if relink_id else None
     if not old and not shared and len(state["assets"]) >= 256:
@@ -437,6 +483,10 @@ def import_asset(project_id: str, filename: str, source, relink_id: str | None =
         metadata = prepare_audio(staged_original, staged_pcm)
         pcm_digest = sha256_file(staged_pcm)
         item.update(metadata, sha256=digest, pcm_sha256=pcm_digest)
+        if dialogue_source is not None:
+            from app.services.studio_dialogue import check_packaged_source
+            check_packaged_source(staged_original, dialogue_source)
+            item["dialogue"] = dialogue_source.model_dump()
         if old:
             item = {**old, "pcm_sha256": item["pcm_sha256"]}
         reused = False
@@ -812,7 +862,9 @@ def consolidate(project: dict, destination: Path, progress) -> dict:
     portable["schema_version"] = 1
     portable["assets"] = [
         {key: media[identity][key] for key in ("id", "name", "sha256", "suffix", "duration", "video")}
-        | {"file": f"Media/{path.name}"} for identity, path in files
+        | {"file": f"Media/{path.name}"}
+        | ({"dialogue": media[identity]["dialogue"]} if media[identity].get("dialogue") else {})
+        for identity, path in files
     ]
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f".{uuid4().hex}.zip")
@@ -957,9 +1009,9 @@ def reopen_portable(upload) -> dict:
     try:
         with zipfile.ZipFile(upload) as archive:
             index = archive.getinfo(root + "Project.json")
-            manifest_limit = studio_captions.MAX_CAPTION_BYTES + 1024 * 1024
+            manifest_limit = studio_captions.MAX_CAPTION_BYTES + 3 * 1024 * 1024
             if index.file_size > manifest_limit:
-                raise ValueError("The project manifest exceeds 5 MB.")
+                raise ValueError("The project manifest exceeds 7 MB.")
             with archive.open(index) as stream:
                 data = json.loads(stream.read(manifest_limit + 1))
             if not isinstance(data, dict) or data.get("schema_version") != 1:
@@ -989,13 +1041,18 @@ def reopen_portable(upload) -> dict:
             project_id = created["id"]
             imported = {}
             for identity, entry in sources.items():
+                source = DialogueSource.model_validate(entry["dialogue"]) if "dialogue" in entry else None
+                if source:
+                    source.take.origin = "project_package"
                 with archive.open(members[identity]) as stream:
-                    item = import_asset(project_id, Path(str(entry["name"])).stem + entry["suffix"], stream)
+                    item = import_asset(project_id, Path(str(entry["name"])).stem + entry["suffix"], stream,
+                                        dialogue_source=source)
                 if item["sha256"] != entry["sha256"]:
                     raise ValueError("A source differs from the SHA-256 recorded in the project.")
                 imported[identity] = item["id"]
             for clip in document.clips:
                 clip.asset_id = imported[clip.asset_id]
+                clip.dialogue_review = None
             for cue in document.captions:
                 if cue.asset_id:
                     cue.asset_id = imported[cue.asset_id]

@@ -13,8 +13,17 @@
     const status = document.getElementById('dialogue-status');
     const preview = document.getElementById('dialogue-preview');
     const result = document.getElementById('dialogue-result');
+    const toStudio = document.getElementById('dialogue-to-studio');
+    const studioDialog = document.getElementById('dialogue-studio-dialog');
+    const projectSelect = document.getElementById('dialogue-project');
+    const projectName = document.getElementById('dialogue-project-name');
+    const studioStatus = document.getElementById('dialogue-studio-status');
+    const studioConfirm = document.getElementById('dialogue-studio-confirm');
+    const studioCancel = document.getElementById('dialogue-studio-cancel');
     const maxTurns = 24;
     let previousRender = null;
+    let renderedScript = null;
+    let destination = null;
 
     function refreshVoiceOptions(select, selected) {
         const placeholder = new Option('Choose a local voice', '', false, false);
@@ -45,6 +54,7 @@
     function markChanged() {
         preview.querySelector('audio').pause();
         preview.hidden = true;
+        toStudio.disabled = true;
         status.textContent = previousRender ? 'The mix below is from the previous script.' : '';
     }
 
@@ -92,6 +102,7 @@
 
         const focused = document.activeElement;
         controls.disabled = true;
+        toStudio.disabled = true;
         form.setAttribute('aria-busy', 'true');
         status.textContent = previewIndex === undefined ? 'Rendering dialogue on this Mac…' : 'Rendering turn on this Mac…';
         try {
@@ -115,6 +126,7 @@
             }
 
             previousRender = data.render_id;
+            renderedScript = {render_id: data.render_id, turns: payload.turns, pronunciation: payload.pronunciation};
             document.getElementById('dialogue-wav').href = data.audio_url;
             document.getElementById('dialogue-evidence').href = data.report_url;
             status.textContent = data.reused_turns
@@ -125,10 +137,64 @@
             status.textContent = error.message || 'Dialogue rendering failed.';
         } finally {
             controls.disabled = false;
+            toStudio.disabled = !renderedScript || !scriptMatchesRender();
             form.setAttribute('aria-busy', 'false');
             if (document.activeElement === document.body && focused instanceof HTMLElement) focused.focus();
         }
     }
+
+    function scriptMatchesRender() {
+        return glossary.value === renderedScript.pronunciation
+            && [...turns.children].every(row => row.querySelector('select').value)
+            && JSON.stringify([...turns.children].map(turnPayload)) === JSON.stringify(renderedScript.turns);
+    }
+
+    function chooseProject() {
+        const creating = !projectSelect.value;
+        projectName.required = creating;
+        projectName.hidden = !creating;
+        document.getElementById('dialogue-project-name-label').hidden = !creating;
+    }
+
+    toStudio.addEventListener('click', async () => {
+        if (!renderedScript || !scriptMatchesRender()) return;
+        toStudio.disabled = true;
+        try {
+            const projects = await window.aemStudioProjects.listForDialogue();
+            projectSelect.replaceChildren(...projects.map(project => new Option(project.name, project.id)),
+                new Option('Create a project', ''));
+            if (destination && projects.some(project => project.id === destination)) projectSelect.value = destination;
+            projectName.value = 'Dialogue';
+            studioStatus.textContent = '';
+            chooseProject();
+            studioDialog.showModal();
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            toStudio.disabled = false;
+        }
+    });
+    projectSelect.addEventListener('change', chooseProject);
+    studioCancel.addEventListener('click', () => studioDialog.close());
+    studioDialog.addEventListener('cancel', event => {
+        if (studioConfirm.disabled) event.preventDefault();
+    });
+    document.getElementById('dialogue-studio-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (studioConfirm.disabled || !scriptMatchesRender()) return;
+        studioConfirm.disabled = studioCancel.disabled = true;
+        studioStatus.textContent = 'Adding verified turns…';
+        try {
+            const projectId = await window.aemStudioProjects.addDialogue(projectSelect.value, projectName.value, renderedScript);
+            destination = projectId;
+            studioDialog.close();
+            switchPanel('project-studio-panel');
+        } catch (error) {
+            studioStatus.textContent = error.message;
+        } finally {
+            studioConfirm.disabled = studioCancel.disabled = false;
+        }
+    });
 
     turns.addEventListener('click', event => {
         const button = event.target.closest('[data-turn-action]');
@@ -165,4 +231,15 @@
         turns.querySelectorAll('select').forEach(select => refreshVoiceOptions(select, select.value));
         if (missing && !controls.disabled) markChanged();
     }).observe(voiceList, {childList: true, subtree: true});
+
+    window.aemDialogue = {
+        refreshVoiceOptions,
+        compose(projectId) {
+            destination = projectId;
+            switchPanel('tts-panel');
+            tool.open = true;
+            tool.querySelector(':scope > summary').focus();
+            tool.scrollIntoView({block:'start'});
+        },
+    };
 })();

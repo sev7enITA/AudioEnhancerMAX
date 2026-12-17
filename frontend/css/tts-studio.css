@@ -575,3 +575,31 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+#dialogue-studio-dialog {
+    width: min(460px, calc(100vw - 32px));
+    padding: 20px;
+    border: 1px solid var(--speech-field-border);
+    border-radius: 12px;
+    color: var(--speech-ink);
+    background: var(--speech-surface);
+}
+
+#dialogue-studio-dialog::backdrop {
+    background: rgb(0 0 0 / 65%);
+}
+
+#dialogue-studio-dialog form {
+    display: grid;
+    gap: 10px;
+}
+
+#dialogue-studio-dialog input {
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid var(--speech-field-border);
+    border-radius: 8px;
+    color: var(--speech-ink);
+    background: var(--speech-well);
+    font: inherit;
+}

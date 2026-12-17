@@ -1,0 +1,195 @@
+"""Insert verified dialogue stems and apply a locally auditioned take to one Studio clip."""
+from contextlib import ExitStack
+import json
+from pathlib import Path
+import tempfile
+from uuid import uuid4
+
+import soundfile as sf
+
+from app.config import APP_STORE_MODE
+from app.models.schemas import DialogueRequest
+from app.models.studio_dialogue import ApplyTurn, DialogueImport, DialogueSource, PreviewTurn, TurnDraft
+from app.services import dialogue, project_studio as studio
+from app.services.artifact_store import atomic_json, sha256_file
+
+
+def document_for(project: dict) -> studio.StudioDocument:
+    return studio.StudioDocument.model_validate({key: project[key] for key in studio.StudioDocument.model_fields})
+
+
+def current_project(project_id: str, revision: int) -> dict:
+    project = studio.get_project(project_id)
+    if project["revision"] != revision:
+        raise studio.StaleStudioProject("Studio changed since this action started. Reload or preview the current revision.")
+    return project
+
+
+def source_for(project: dict, clip_id: str) -> tuple[dict, dict]:
+    clip = next((clip for clip in project["clips"] if clip["id"] == clip_id), None)
+    if clip is None:
+        raise FileNotFoundError("The clip is absent from this Studio revision.")
+    asset = next(item for item in project["assets"] if item["id"] == clip["asset_id"])
+    if not asset.get("dialogue"):
+        raise ValueError("Select a dialogue clip.")
+    return clip, asset
+
+
+def media_staging(stack: ExitStack, project_id: str) -> Path:
+    media = studio.project_path(project_id) / "media"
+    media.mkdir(parents=True, exist_ok=True)
+    return Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=".dialogue-", dir=media)))
+
+
+def stage_turn(directory, draft, record, report, frames, name, previous=None):
+    identity = uuid4().hex
+    original = directory / (identity + ".wav")
+    pcm = directory / (identity + "-pcm.wav")
+    sf.write(original, frames, dialogue.RATE, subtype="PCM_16")
+    metadata = studio.prepare_audio(original, pcm)
+    source = DialogueSource.model_validate({
+        "draft": draft,
+        "take": {
+            "render_id": report["render_id"], "render_version": report["version"],
+            "render_build": report["build"], "rendered_at": report["created_at"],
+            "voice": record["voice"], "directions": record["directions"],
+            "input_sha256": record["input_sha256"], "pcm_sha256": record["pcm_sha256"],
+            "render_sha256": report["audio_sha256"], "previous_source_sha256": previous,
+        },
+    })
+    item = {
+        "id": identity, "name": name, "suffix": ".wav", **metadata,
+        "sha256": sha256_file(original), "pcm_sha256": sha256_file(pcm),
+        "dialogue": source.model_dump(),
+    }
+    return item, original, pcm
+
+
+def check_packaged_source(original: Path, source: DialogueSource):
+    draft, take = source.draft, source.take
+    pattern, rules = dialogue._pronunciation_rules(draft.pronunciation)
+    steps, tags = dialogue._directions(draft.turn.text, pattern, rules)
+    with sf.SoundFile(original) as audio:
+        if (
+            audio.samplerate != dialogue.RATE or audio.channels != 1 or audio.subtype != "PCM_16"
+            or len(audio) > dialogue.MAX_FRAMES
+            or dialogue._pcm_sha256(audio.read(dtype="int16")) != take.pcm_sha256
+            or dialogue._steps_hash(draft.turn, steps) != take.input_sha256 or tags != take.directions
+        ):
+            raise ValueError("The package dialogue script or take does not match its evidence.")
+
+
+def add_dialogue(project_id: str, request: DialogueImport) -> dict:
+    project = current_project(project_id, request.revision)
+    document = document_for(project)
+    if len(document.tracks) >= 32 or len(document.clips) + len(request.turns) > 256:
+        raise ValueError("There is not enough room for this dialogue track and its clips.")
+    if len(project["assets"]) + len(request.turns) > 256:
+        raise ValueError("There is not enough room for the original dialogue takes.")
+    track = studio.StudioTrack(id=uuid4().hex, name="Dialogue")
+    document.tracks.append(track)
+    start = round(max((studio.clip_end(clip) for clip in project["clips"]), default=0) * studio.RATE) / studio.RATE
+    with ExitStack() as stack:
+        directory = media_staging(stack, project_id)
+        staged = []
+        rendered = dialogue.verified_render_turns(stack, request.render_id, request.turns, request.pronunciation)
+        for turn, (record, report, frames) in zip(request.turns, rendered, strict=True):
+            voice_name = record["voice"].get("voice_name") or record["voice"]["voice_id"]
+            name = f"Turn {record['turn']} · {voice_name}"[:150] + ".wav"
+            draft = TurnDraft(turn=turn, pronunciation=request.pronunciation)
+            item = stage_turn(directory, draft, record, report, frames, name)
+            staged.append(item)
+            asset = item[0]
+            document.clips.append(studio.StudioClip(
+                id=uuid4().hex, asset_id=asset["id"], track_id=track.id, start=start, out_point=asset["duration"],
+            ))
+            start += asset["duration"] + dialogue.BETWEEN_TURNS_MS / 1000
+        return studio.save_project(project_id, request.revision, document, "Added dialogue turns",
+                                   dialogue_media=tuple(staged))
+
+
+def preview_path(project_id: str, clip_id: str) -> Path:
+    return studio.project_path(project_id) / "dialogue-previews" / (clip_id + ".json")
+
+
+def preview_turn(project_id: str, clip_id: str, request: PreviewTurn, version: str, build: str) -> dict:
+    project = current_project(project_id, request.revision)
+    _, asset = source_for(project, clip_id)
+    if APP_STORE_MODE and request.turn.voice_profile_id:
+        raise ValueError("Choose an installed voice available in this build.")
+    rendered = dialogue.render_dialogue(
+        DialogueRequest(turns=[request.turn], pronunciation=request.pronunciation), version=version, build=build,
+    )
+    current_project(project_id, request.revision)
+    path = preview_path(project_id, clip_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_json(path, {
+        "preview": rendered["render_id"], "revision": request.revision, "source_sha256": asset["sha256"],
+        "draft": request.model_dump(exclude={"revision"}),
+    })
+    return rendered
+
+
+def planned_replacement(project: dict, clip: dict, old: dict, new: dict) -> dict:
+    updated = {**clip, "asset_id": new["id"], "dialogue_review": None}
+    full_take = clip["in_point"] == 0 and abs(clip["out_point"] - old["duration"]) < 1 / studio.RATE
+    if full_take:
+        updated["out_point"] = new["duration"]
+    elif clip["out_point"] > new["duration"]:
+        raise ValueError("This take is shorter than the source trim. Adjust the clip trim or preview a longer line.")
+    length = updated["out_point"] - updated["in_point"]
+    if max(updated["fade_in"], updated["fade_out"], *(point["time"] for point in updated["automation"])) > length:
+        raise ValueError("This take is shorter than a fade or gain keyframe. Adjust those edits before replacing it.")
+    old_end, new_end = studio.clip_end(clip), studio.clip_end(updated)
+    if new_end > old_end + 1 / studio.RATE and any(
+        item["id"] != clip["id"] and item["track_id"] == clip["track_id"]
+        and new_end > item["start"] + 1 / studio.RATE and studio.clip_end(item) > old_end
+        for item in project["clips"]
+    ):
+        raise ValueError("This take would extend into another clip. Move the clips apart or shorten the line.")
+    return updated
+
+
+def apply_turn(project_id: str, clip_id: str, request: ApplyTurn) -> dict:
+    project = current_project(project_id, request.revision)
+    clip, old = source_for(project, clip_id)
+    try:
+        claim = json.loads(preview_path(project_id, clip_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError("Preview the new take before replacing this clip.") from exc
+    if (claim.get("preview") != request.render_id or claim.get("revision") != request.revision
+            or claim.get("source_sha256") != old["sha256"]):
+        raise ValueError("The preview belongs to a different take or Studio revision. Preview the current clip again.")
+    if len(project["assets"]) >= 256:
+        raise ValueError("There is not enough room to preserve the original and new take.")
+    draft = TurnDraft.model_validate(claim["draft"])
+    with ExitStack() as stack:
+        directory = media_staging(stack, project_id)
+        record, report, frames = next(dialogue.verified_render_turns(
+            stack, request.render_id, [draft.turn], draft.pronunciation,
+        ))
+        new = stage_turn(directory, draft, record, report, frames, old["name"], previous=old["sha256"])
+        updated = planned_replacement(project, clip, old, new[0])
+        document = document_for({**project, "clips": [updated if item["id"] == clip_id else item
+                                                      for item in project["clips"]]})
+        return studio.save_project(project_id, request.revision, document, "Replaced one dialogue take",
+                                   dialogue_media=(new,))
+
+
+def review_turn(project_id: str, clip_id: str, revision: int) -> dict:
+    project = current_project(project_id, revision)
+    _, asset = source_for(project, clip_id)
+    studio.checked_pcm(project_id, asset)
+    return studio.save_project(project_id, revision, document_for(project), "Reviewed dialogue clip", review_clip=clip_id)
+
+
+def dialogue_evidence(project: dict) -> list[dict]:
+    assets = {asset["id"]: asset for asset in project["assets"] if asset.get("dialogue")}
+    muted = {track["id"] for track in project["tracks"] if track["muted"]}
+    return [
+        {"clip_id": clip["id"], "source_sha256": assets[clip["asset_id"]]["sha256"],
+         "studio_pcm_sha256": assets[clip["asset_id"]]["pcm_sha256"],
+         "included_in_mix": clip["track_id"] not in muted,
+         "take": assets[clip["asset_id"]]["dialogue"]["take"], "review": clip["dialogue_review"]}
+        for clip in project["clips"] if clip["asset_id"] in assets
+    ]

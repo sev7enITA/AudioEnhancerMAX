@@ -528,3 +528,33 @@ body:has(#project-studio-panel.active) .main-content {
         padding: 8px 12px 8px 0;
     }
 }
+
+#studio-dialogue-clip :is(label, p, audio, code) {
+    display: block;
+    margin-block: 6px;
+}
+
+#studio-dialogue-clip :is(audio, textarea) {
+    width: 100%;
+    min-inline-size: 0;
+}
+
+#studio-dialogue-clip textarea {
+    display: block;
+    margin-block-start: 4px;
+    padding: 8px;
+    border: 1px solid var(--studio-line);
+    border-radius: 6px;
+    color: inherit;
+    background: var(--studio-bg, #151d25);
+    font: inherit;
+    resize: vertical;
+}
+
+#studio-dialogue-clip code {
+    overflow-wrap: anywhere;
+}
+
+#studio-dialogue-clip [hidden] {
+    display: none;
+}

@@ -16,9 +16,13 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import Field
 
 from app.config import UPLOAD_DIR
+from app.models.studio_dialogue import ApplyTurn, DialogueImport, PreviewTurn
+from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_signer_trust
+from app.services import studio_dialogue
 from app.services.artifact_store import atomic_json
+from app.services.tts import LocalSpeechUnavailable
 
 LOG = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/studio")
@@ -41,6 +45,8 @@ def operation(call, *args):
         raise HTTPException(404, str(error)) from error
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+    except LocalSpeechUnavailable as error:
+        raise HTTPException(503, str(error)) from error
     except OSError as error:
         LOG.exception("Studio storage operation failed")
         raise HTTPException(503, "Studio storage is unavailable. Check the available disk space.") from error
@@ -64,6 +70,10 @@ class RestoreRequest(studio.StudioModel):
 class NavigateRequest(studio.StudioModel):
     revision: int = Field(ge=1)
     direction: Literal["undo", "redo"]
+
+
+class ReviewDialogueRequest(studio.StudioModel):
+    revision: int = Field(ge=1)
 
 
 class TrustedSignerCreate(studio.StudioModel):
@@ -148,6 +158,32 @@ def navigate(request: Request, project_id: studio.IDENTITY, body: NavigateReques
 def upload(request: Request, project_id: studio.IDENTITY, file: UploadFile = File(...)):
     require_local(request)
     return operation(studio.import_asset, project_id, file.filename, file.file)
+
+
+@router.post("/projects/{project_id}/dialogue")
+def add_dialogue(request: Request, project_id: studio.IDENTITY, body: DialogueImport):
+    require_local(request)
+    return operation(studio_dialogue.add_dialogue, project_id, body)
+
+
+@router.post("/projects/{project_id}/dialogue/{clip_id}/preview")
+def preview_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: PreviewTurn):
+    require_local(request)
+    from app.main import APP_BUILD as running_build
+
+    return operation(studio_dialogue.preview_turn, project_id, clip_id, body, APP_VERSION, running_build)
+
+
+@router.post("/projects/{project_id}/dialogue/{clip_id}/apply")
+def apply_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ApplyTurn):
+    require_local(request)
+    return operation(studio_dialogue.apply_turn, project_id, clip_id, body)
+
+
+@router.post("/projects/{project_id}/dialogue/{clip_id}/review")
+def review_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ReviewDialogueRequest):
+    require_local(request)
+    return operation(studio_dialogue.review_turn, project_id, clip_id, body.revision)
 
 
 @router.post("/projects/{project_id}/file-identities")
@@ -327,6 +363,7 @@ def execute_job(identity: str, project: dict, body: StudioJob):
                     "output_sha256": outcome["sha256"], "document": document,
                     "source_sha256": {key: asset_hashes[key] for key in
                                       dict.fromkeys(clip["asset_id"] for clip in project["clips"])},
+                    "dialogue": studio_dialogue.dialogue_evidence(project),
                 })
                 outcome["report_url"] = f"{url}?report=true"
                 audible = {track["id"] for track in project["tracks"] if not track["muted"]}
