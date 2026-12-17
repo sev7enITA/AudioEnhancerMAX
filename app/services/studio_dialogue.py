@@ -106,7 +106,7 @@ def add_dialogue(project_id: str, request: DialogueImport) -> dict:
             ))
             start += asset["duration"] + dialogue.BETWEEN_TURNS_MS / 1000
         return studio.save_project(project_id, request.revision, document, "Added dialogue turns",
-                                   dialogue_media=tuple(staged))
+                                   prepared_media=tuple(staged))
 
 
 def preview_path(project_id: str, clip_id: str) -> Path:
@@ -182,7 +182,7 @@ def apply_turn(project_id: str, clip_id: str, request: ApplyTurn) -> dict:
         document = document_for({**project, "clips": [updated if item["id"] == clip_id else item
                                                       for item in project["clips"]]})
         return studio.save_project(project_id, request.revision, document, "Replaced one dialogue take",
-                                   dialogue_media=(new,))
+                                   prepared_media=(new,))
 
 
 def review_turn(project_id: str, clip_id: str, revision: int) -> dict:

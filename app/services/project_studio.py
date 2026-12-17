@@ -21,7 +21,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from scipy.signal import butter, lfilter, sosfilt
 
 from app.config import DATA_DIR, MAX_FILE_SIZE_MB, STUDIO_MEDIA_EXTENSIONS
-from app.models.studio_dialogue import DialogueReview, DialogueSource
+from app.models.studio_dialogue import DialogueReview as StudioSourceReview, DialogueSource
+from app.models.studio_effects import EffectEvidence
 from app.services.artifact_store import atomic_json, sha256_file
 from app.services import studio_approvals, studio_captions, studio_file_identity, studio_signer_trust
 from app.release import APP_BUILD, APP_VERSION
@@ -71,7 +72,8 @@ class StudioClip(StudioModel):
     threshold_db: float = Field(default=-18, ge=-60, le=0)
     effects_bypass: bool = False
     automation: list[GainPoint] = Field(default_factory=list, max_length=100)
-    dialogue_review: DialogueReview | None = None
+    dialogue_review: StudioSourceReview | None = None
+    effect_review: StudioSourceReview | None = None
 
 
 class StudioMarker(StudioModel):
@@ -244,7 +246,7 @@ def edit_database():
 
 def save_project(project_id: str, base_revision: int, document: StudioDocument | None, label: str,
                  *, preserve_review_history: bool = False, navigate: Literal["undo", "redo"] | None = None,
-                 dialogue_media: tuple = (), review_clip: str | None = None) -> dict:
+                 prepared_media: tuple = (), review_clip: str | None = None) -> dict:
     with edit_database() as (database, cleanup):
         row = database.execute("SELECT revision FROM projects WHERE id=?", (project_id,)).fetchone()
         if row is None:
@@ -266,9 +268,9 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
             label = f"{'Undo' if navigate == 'undo' else 'Redo'} · restored state from r{target}"
             preserve_review_history = True
         assets = read_assets(database, project_id)
-        if len(assets) + len(dialogue_media) > 256:
+        if len(assets) + len(prepared_media) > 256:
             raise ValueError("A Studio project can contain up to 256 media sources, including preserved takes.")
-        for item, staged_original, staged_pcm in dialogue_media:
+        for item, staged_original, staged_pcm in prepared_media:
             original, pcm = media_paths(project_id, item)
             for staged, destination in ((staged_original, original), (staged_pcm, pcm)):
                 staged.rename(destination)
@@ -296,8 +298,8 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
             raise ValueError("A subtitle goes outside its source media.")
         stamp = now()
         next_revision = base_revision + 1
-        refresh_dialogue_reviews(document, previous_document, assets, review_clip, stamp, next_revision,
-                                 preserve_review_history)
+        refresh_source_reviews(document, previous_document, assets, review_clip, stamp, next_revision,
+                               preserve_review_history)
         if not preserve_review_history:
             previous_cues = {item.id: item for item in previous_document.captions}
             local_fields = {"reviewed", "reviewed_at", "edited"}
@@ -329,32 +331,39 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
     return get_project(project_id)
 
 
-def refresh_dialogue_reviews(document, previous_document, assets, review_clip, stamp, revision, restore):
+def refresh_source_reviews(document, previous_document, assets, review_clip, stamp, revision, restore):
     from app.services.studio_continuity import scene_at
 
     previous = {clip.id: clip for clip in previous_document.clips}
     old_muted = {track.id: track.muted for track in previous_document.tracks}
     muted = {track.id: track.muted for track in document.tracks}
-    generated = {item["id"]: item for item in assets if item.get("dialogue")}
+    generated = {item["id"]: item for item in assets if item.get("dialogue") or item.get("sound_effect")}
+    review_fields = {"dialogue_review", "effect_review"}
     markers = [marker.model_dump() for marker in document.markers]
     old_markers = [marker.model_dump() for marker in previous_document.markers]
     for clip in document.clips:
         asset = generated.get(clip.asset_id)
         old = previous.get(clip.id)
-        if not asset:
+        if not asset or not asset.get("dialogue"):
             clip.dialogue_review = None
-        elif clip.id == review_clip:
+        if not asset or not asset.get("sound_effect"):
+            clip.effect_review = None
+        if not asset:
+            continue
+        field = "effect_review" if asset.get("sound_effect") else "dialogue_review"
+        if clip.id == review_clip:
             if muted[clip.track_id]:
-                raise ValueError("Unmute this track before reviewing its dialogue.")
-            clip.dialogue_review = DialogueReview(
+                raise ValueError("Unmute this track before reviewing the clip.")
+            receipt = StudioSourceReview(
                 revision=revision, reviewed_at=stamp, source_sha256=asset["sha256"],
             )
+            setattr(clip, field, receipt)
         elif not restore:
             intact = (old and old_muted[old.track_id] == muted[clip.track_id]
-                      and old.model_dump(exclude={"dialogue_review"}) == clip.model_dump(exclude={"dialogue_review"}))
-            if intact and asset["dialogue"]["take"].get("continuity"):
+                      and old.model_dump(exclude=review_fields) == clip.model_dump(exclude=review_fields))
+            if intact and (asset.get("sound_effect") or asset["dialogue"]["take"].get("continuity")):
                 intact = scene_at(old_markers, old.start) == scene_at(markers, clip.start)
-            clip.dialogue_review = old.dialogue_review if intact else None
+            setattr(clip, field, getattr(old, field) if intact else None)
 
 
 def restore_project(project_id: str, base_revision: int, revision: int) -> dict:
@@ -464,7 +473,8 @@ def append_pcm(frames, output, count, pending, peaks):
 
 
 def import_asset(project_id: str, filename: str, source, relink_id: str | None = None, *,
-                 shared=None, expected_signer: str | None = None, dialogue_source: DialogueSource | None = None) -> dict:
+                 shared=None, expected_signer: str | None = None, dialogue_source: DialogueSource | None = None,
+                 effect_source: EffectEvidence | None = None) -> dict:
     state = get_project(project_id)
     old = read_asset(project_id, relink_id) if relink_id else None
     if not old and not shared and len(state["assets"]) >= 256:
@@ -493,6 +503,10 @@ def import_asset(project_id: str, filename: str, source, relink_id: str | None =
             from app.services.studio_dialogue import check_packaged_source
             check_packaged_source(staged_original, dialogue_source)
             item["dialogue"] = dialogue_source.model_dump()
+        if effect_source is not None:
+            from app.services.studio_effects import verify_effect
+            verify_effect(staged_original, effect_source, verify_recipe=True)
+            item["sound_effect"] = effect_source.model_dump()
         if old:
             item = {**old, "pcm_sha256": item["pcm_sha256"]}
         reused = False
@@ -819,7 +833,8 @@ class ClipRender:
         mix[first - block_start:last - block_start] += audio * env[:, None]
 
 
-def render_audio(project: dict, destination: Path, fmt: str, progress) -> dict:
+def render_audio(project: dict, destination: Path, fmt: str, progress, *,
+                 window: tuple[int, int] | None = None, bypass_effects: bool = False) -> dict:
     """Mix into a private temporary path without holding the complete project in RAM."""
     from contextlib import ExitStack
 
@@ -831,7 +846,10 @@ def render_audio(project: dict, destination: Path, fmt: str, progress) -> dict:
     if not clips:
         raise ValueError("Add an unmuted audio clip before rendering.")
     assets = {item["id"]: item for item in project["assets"]}
-    length = round(max(map(clip_end, clips)) * RATE)
+    first, last = window or (0, round(max(map(clip_end, clips)) * RATE))
+    audible_clips = [clip for clip in clips if round(clip["start"] * RATE) < last
+                     and round(clip_end(clip) * RATE) > first
+                     and not (bypass_effects and assets[clip["asset_id"]].get("sound_effect"))]
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f".{uuid4().hex}.{fmt}")
     peak = 0.0
@@ -839,22 +857,22 @@ def render_audio(project: dict, destination: Path, fmt: str, progress) -> dict:
         with ExitStack() as stack:
             fades = crossfades(clips)
             paths = {asset_id: checked_pcm(project["id"], assets[asset_id]) for asset_id in
-                     {clip["asset_id"] for clip in clips}}
+                     {clip["asset_id"] for clip in audible_clips}}
             streams = {key: stack.enter_context(sf.SoundFile(path)) for key, path in paths.items()}
-            renderers = [ClipRender(clip, streams[clip["asset_id"]], fades[clip["id"]]) for clip in clips]
+            renderers = [ClipRender(clip, streams[clip["asset_id"]], fades[clip["id"]]) for clip in audible_clips]
             output = stack.enter_context(sf.SoundFile(temporary, "w", RATE, 2, format=fmt.upper(), subtype="PCM_24"))
-            for offset in range(0, length, BLOCK):
-                stop = min(length, offset + BLOCK)
+            for offset in range(first, last, BLOCK):
+                stop = min(last, offset + BLOCK)
                 mix = np.zeros((stop - offset, 2), dtype=np.float32)
                 for renderer in renderers:
                     renderer.apply(mix, offset, stop)
                 peak = max(peak, float(np.max(np.abs(mix))))
                 output.write(np.clip(mix, -1, 1))
-                progress(stop / length)
+                progress((stop - first) / (last - first))
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)
-    return {"duration": length / RATE, "peak": round(peak, 4), "clipped": peak > 1,
+    return {"duration": (last - first) / RATE, "peak": round(peak, 4), "clipped": peak > 1,
             "sha256": sha256_file(destination), "revision": project["revision"]}
 
 
@@ -865,11 +883,13 @@ def consolidate(project: dict, destination: Path, progress) -> dict:
     if sum(path.stat().st_size for _, path in files) > 4 * 1024 ** 3:
         raise ValueError("The project sources exceed the 4 GB package limit.")
     portable = {key: project[key] for key in ("id", "revision", *StudioDocument.model_fields)}
+    portable["clips"] = [{key: value for key, value in clip.items() if key != "effect_review"} for clip in project["clips"]]
     portable["schema_version"] = 1
     portable["assets"] = [
         {key: media[identity][key] for key in ("id", "name", "sha256", "suffix", "duration", "video")}
         | {"file": f"Media/{path.name}"}
         | ({"dialogue": media[identity]["dialogue"]} if media[identity].get("dialogue") else {})
+        | ({"sound_effect": media[identity]["sound_effect"]} if media[identity].get("sound_effect") else {})
         for identity, path in files
     ]
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -1049,11 +1069,16 @@ def reopen_portable(upload) -> dict:
             imported_assets = []
             for identity, entry in sources.items():
                 source = DialogueSource.model_validate(entry["dialogue"]) if "dialogue" in entry else None
+                effect = EffectEvidence.model_validate(entry["sound_effect"]) if "sound_effect" in entry else None
+                if source and effect:
+                    raise ValueError("A source cannot be both a dialogue take and a generated sound effect.")
                 if source:
                     source.take.origin = "project_package"
+                if effect:
+                    effect.origin = "project_package"
                 with archive.open(members[identity]) as stream:
                     item = import_asset(project_id, Path(str(entry["name"])).stem + entry["suffix"], stream,
-                                        dialogue_source=source)
+                                        dialogue_source=source, effect_source=effect)
                 if item["sha256"] != entry["sha256"]:
                     raise ValueError("A source differs from the SHA-256 recorded in the project.")
                 imported[identity] = item["id"]
@@ -1061,6 +1086,7 @@ def reopen_portable(upload) -> dict:
             for clip in document.clips:
                 clip.asset_id = imported[clip.asset_id]
                 clip.dialogue_review = None
+                clip.effect_review = None
             for cue in document.captions:
                 if cue.asset_id:
                     cue.asset_id = imported[cue.asset_id]

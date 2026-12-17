@@ -874,6 +874,7 @@
                     <button type="button" class="studio-button" id="studio-import">Import media</button>
                     <button type="button" class="studio-button" id="studio-use-current">Use open file</button>
                     <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
+                    <button type="button" class="studio-button" id="studio-generate-effect">Generate effect</button>
                 </div>
                 <div class="studio-footer">
                     <span id="studio-status" role="status">Ready.</span>
@@ -949,6 +950,7 @@
                             <div class="studio-inline">
                                 <button type="button" class="studio-button" id="studio-add-track">Add track</button>
                                 <button type="button" class="studio-button" id="studio-add-marker">Marker</button>
+                                <button type="button" class="studio-button" id="studio-add-scene" aria-label="Add scene marker">Scene</button>
                                 <button type="button" class="studio-button" id="studio-split" aria-keyshortcuts="S B">Split</button>
                                 <button type="button" class="studio-button" id="studio-open-captions" aria-controls="studio-caption-panel" data-tip="Open subtitles beside the timeline. Right-click a subtitle for actions on that cue.">Subtitles</button>
                             </div>
@@ -1048,6 +1050,13 @@
                             <div class="studio-panel-body">
                                 <p id="studio-inspector-empty" class="studio-panel-description">Select a clip to adjust its timing, sound, or effects.</p>
                                 <section id="studio-clip-fields" aria-label="Selected clip controls" hidden>
+                                    <details class="studio-inspector-details" id="studio-effect-clip" hidden>
+                                        <summary>Generated sound effect</summary>
+                                        <p id="studio-effect-origin" class="studio-panel-description"></p>
+                                        <code id="studio-effect-hash" class="studio-identity-hash"></code>
+                                        <p id="studio-effect-review-status" class="studio-panel-description"></p>
+                                        <button type="button" class="studio-button" id="studio-effect-review">Mark effect reviewed</button>
+                                    </details>
                                     <details class="studio-inspector-details" id="studio-dialogue-clip" hidden>
                                         <summary>Dialogue take</summary>
                                         <p id="studio-dialogue-origin" class="studio-panel-description"></p>
@@ -1156,6 +1165,24 @@
                                         <a id="studio-render-report" class="studio-button" download hidden>Audio processing report</a>
                                     </div>
                                 </section>
+                                <section aria-labelledby="studio-effect-comparison-title">
+                                    <h3 id="studio-effect-comparison-title">Compare generated effects</h3>
+                                    <label class="studio-range">Scene <select id="studio-effect-scene"></select></label>
+                                    <button type="button" class="studio-button" id="studio-effect-compare">Render both versions</button>
+                                    <p class="studio-panel-description" id="studio-effect-compare-status" role="status"></p>
+                                    <div id="studio-effect-comparison" hidden>
+                                        <div class="studio-action-list" aria-label="Comparison version">
+                                            <button type="button" class="studio-button" id="studio-effect-without" aria-pressed="true">Without effects</button>
+                                            <button type="button" class="studio-button" id="studio-effect-with" aria-pressed="false">With effects</button>
+                                        </div>
+                                        <audio id="studio-effect-comparison-audio" controls aria-label="Scene comparison playback"></audio>
+                                        <div class="studio-action-list">
+                                            <a id="studio-effect-dry-download" class="studio-button" download>Download without effects</a>
+                                            <a id="studio-effect-wet-download" class="studio-button" download>Download with effects</a>
+                                            <a id="studio-effect-compare-report" class="studio-button" download>Comparison report</a>
+                                        </div>
+                                    </div>
+                                </section>
                                 <section aria-labelledby="studio-export-subtitles">
                                     <h3 id="studio-export-subtitles">Subtitles</h3>
                                     <label class="studio-caption-select">Subtitle format
@@ -1236,6 +1263,48 @@
                 </form>
                 <p id="studio-signers-status" role="status"></p>
                 <form method="dialog"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
+
+            <dialog id="studio-scene-dialog" class="studio-dialog" aria-labelledby="studio-scene-title">
+                <form id="studio-scene-form">
+                    <h2 id="studio-scene-title">Set a scene start</h2>
+                    <p class="studio-panel-description" id="studio-scene-position"></p>
+                    <label class="studio-range">Scene name <input id="studio-scene-name" maxlength="72" required autocomplete="off"></label>
+                    <p class="studio-panel-description" id="studio-scene-status" role="status"></p>
+                    <div class="studio-inline">
+                        <button type="button" class="studio-button" id="studio-scene-cancel">Cancel</button>
+                        <button type="submit" class="studio-button studio-primary" id="studio-scene-save">Save scene marker</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="studio-effect-dialog" class="studio-dialog" aria-labelledby="studio-effect-title">
+                <h2 id="studio-effect-title">Generate a sound effect</h2>
+                <form id="studio-effect-form">
+                    <label class="studio-range">Sound
+                        <select id="studio-effect-sound">
+                            <option value="rain">Rain</option>
+                            <option value="wind">Wind</option>
+                            <option value="footsteps">Footsteps</option>
+                            <option value="knock">Door knocks</option>
+                            <option value="creak">Door creak</option>
+                            <option value="thunder">Distant thunder</option>
+                        </select>
+                    </label>
+                    <div class="studio-fields">
+                        <label>Start (s) <input id="studio-effect-start" type="number" min="0" max="7200" step="0.001" required></label>
+                        <label>Duration (s) <input id="studio-effect-duration" type="number" min="0.5" max="30" step="any" value="4" required></label>
+                        <label>Intensity <input id="studio-effect-intensity" type="number" min="0" max="100" step="1" value="55" required></label>
+                        <label>Seed <input id="studio-effect-seed" type="number" min="0" max="4294967295" step="1" placeholder="Random"></label>
+                    </div>
+                    <p class="studio-panel-description" id="studio-effect-preview-status" role="status"></p>
+                    <audio id="studio-effect-preview-audio" controls aria-label="Generated sound effect preview" hidden></audio>
+                    <div class="studio-action-list">
+                        <button type="submit" class="studio-button" id="studio-effect-preview">Preview effect</button>
+                        <button type="button" class="studio-button studio-primary" id="studio-effect-add" disabled>Add to scene</button>
+                        <button type="button" class="studio-button" id="studio-effect-cancel">Close</button>
+                    </div>
+                </form>
             </dialog>
 
             <dialog id="studio-new-dialog" class="studio-dialog" aria-labelledby="studio-new-title">
@@ -2299,6 +2368,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-timeline.js"></script>
 <script src="/static/js/studio-captions.js"></script>
 <script src="/static/js/studio-dialogue.js"></script>
+<script src="/static/js/studio-effects.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/companion.js"></script>

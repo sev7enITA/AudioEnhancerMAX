@@ -37,6 +37,7 @@
     let isolationAvailable = false;
     let lastVideo;
     let projectTransition = 0;
+    let sceneTarget = null;
     let microphonePending = false;
     let welcomePending = false;
     let playbackFrame = 0;
@@ -71,6 +72,14 @@
         prepare:prepareDialogueTake,
         mutate:mutateDialogueTake,
         markScene:markDialogueScene,
+    });
+    const effectSnapshot = () => ({...dialogueSnapshot(), playhead});
+    const effects = window.aemStudioEffects({
+        snapshot:effectSnapshot,
+        prepare:prepareSoundEffect,
+        apply:applySoundEffect,
+        review:reviewSoundEffect,
+        compare:compareSceneEffects,
     });
 
     async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
@@ -154,6 +163,7 @@
                     studioTimeline()?.setProject(project);
                     captions.refresh();
                     dialogue.update(dialogueSnapshot());
+                    effects.update(effectSnapshot());
                     refreshNavigation();
                     tell(`Saved · revision ${saved.revision}`);
                 }
@@ -254,6 +264,7 @@
         renderHistory();
         renderInspector();
         dialogue.update(dialogueSnapshot());
+        effects.update(effectSnapshot());
         el('studio-dialogue-package-note').hidden = !project.assets.some(asset => asset.dialogue);
         renderVideo();
         captions.refresh();
@@ -633,15 +644,16 @@
         }
     }
 
-    async function runJob(kind, asset_id = null, format = 'wav') {
+    async function runJob(kind, asset_id = null, format = 'wav', parameters = {}) {
         await flush();
         const root = location();
         const revision = project.revision;
         const response = await busy({
             preview:'Preparing mix preview…', render:'Rendering audio…', consolidate:'Collecting original sources…',
             transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…',
+            'effect-comparison':'Rendering both versions of the scene…',
         }[kind], async () => {
-            let job = await request(`${root}/jobs`, {kind,revision,asset_id,format});
+            let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
             while (job.status === 'running') {
                 if (location() === root && activeJob === 1) progress.value = job.progress * 100;
@@ -827,15 +839,20 @@
     async function markDialogueScene(clipId, name) {
         await flush();
         const clip = selectedClip();
-        if (clip?.id !== clipId || !name.trim()) throw new Error('Select a clip and enter a scene name.');
-        const atStart = marker => marker.label.startsWith('Scene · ') && marker.time === clip.start;
+        if (clip?.id !== clipId) throw new Error('Select the dialogue clip again.');
+        return saveSceneMarker(clip.start, name);
+    }
+
+    async function saveSceneMarker(time, name) {
+        if (!name.trim()) throw new Error('Enter a scene name.');
+        const atStart = marker => marker.label.startsWith('Scene · ') && marker.time === time;
         const markers = project.markers.filter(marker => !atStart(marker));
         if (markers.length >= 128) throw new Error('This project already has 128 markers.');
-        change({...project, markers:[...markers, {time:clip.start, label:`Scene · ${name.trim()}`}]}, 'Set dialogue scene', false);
+        change({...project, markers:[...markers, {time, label:`Scene · ${name.trim()}`}]}, 'Set scene start', false);
         await flush();
     }
 
-    async function changeDialogueProject(url, body, selectedAfter) {
+    async function changeSavedProject(url, body, selectedAfter) {
         if (navigating || recorder || microphonePending) throw new Error('Finish the current Studio operation first.');
         if (captions.hasDraft()) throw new Error('Save or discard the current subtitle edit first.');
         const id = project.id;
@@ -858,6 +875,7 @@
                 conflict = true;
                 tellsConflict();
                 dialogue.update(dialogueSnapshot());
+                effects.update(effectSnapshot());
             }
             throw error;
         } finally {
@@ -868,7 +886,35 @@
     }
 
     async function mutateDialogueTake(clipId, action, body) {
-        return changeDialogueProject(`${location()}/dialogue/${studioId(clipId)}/${action}`, body, () => clipId);
+        return changeSavedProject(`${location()}/dialogue/${studioId(clipId)}/${action}`, body, () => clipId);
+    }
+
+    async function prepareSoundEffect(body) {
+        const id = project.id;
+        await flush();
+        if (project.id !== id) throw new Error('The active project changed. Open the intended project again.');
+        return request(`${location()}/effects/preview`, {revision:project.revision, ...body});
+    }
+
+    async function applySoundEffect(preview_id, revision) {
+        await changeSavedProject(`${location()}/effects/apply`, {preview_id, revision}, state => state.clips.at(-1)?.id);
+        window.aemStudioLayout.openPanel('inspector', true);
+        if (selectedClip()) seek(selectedClip().start);
+    }
+
+    async function reviewSoundEffect(clipId, revision) {
+        return changeSavedProject(`${location()}/effects/${studioId(clipId)}/review`, {revision}, () => clipId);
+    }
+
+    async function compareSceneEffects(sceneStart) {
+        try {
+            const result = await runJob('effect-comparison', null, 'wav', {scene_start:sceneStart});
+            if (result) tell(`Scene comparison ready · r${result.revision}`);
+            return result;
+        } catch (error) {
+            tell(error.message);
+            throw error;
+        }
     }
 
     function refreshNavigation() {
@@ -1113,7 +1159,36 @@
     });
     on('studio-add-track', addTrack);
     on('studio-compose-dialogue', () => window.aemDialogue.compose(project?.id));
+    on('studio-generate-effect', effects.open);
     on('studio-add-marker', addMarker);
+    on('studio-add-scene', () => {
+        if (!project) return;
+        sceneTarget = {id:project.id, time:Math.round(playhead * 48000) / 48000};
+        const current = project.markers.find(marker => marker.time === sceneTarget.time && marker.label.startsWith('Scene · '));
+        el('studio-scene-name').value = current?.label.slice('Scene · '.length) || '';
+        el('studio-scene-position').textContent = `Playhead · ${sceneTarget.time.toFixed(3)} s`;
+        el('studio-scene-status').textContent = '';
+        el('studio-scene-dialog').showModal();
+    });
+    on('studio-scene-cancel', () => el('studio-scene-dialog').close());
+    el('studio-scene-form').addEventListener('submit', event => {
+        event.preventDefault();
+        perform(async () => {
+            const button = el('studio-scene-save');
+            if (button.disabled) return;
+            button.disabled = true;
+            try {
+                await flush();
+                if (project?.id !== sceneTarget?.id) throw new Error('Open the intended project and select the scene start.');
+                await saveSceneMarker(sceneTarget.time, el('studio-scene-name').value);
+                el('studio-scene-dialog').close();
+            } catch (error) {
+                el('studio-scene-status').textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    });
     on('studio-play', () => transport({detail:{action:'toggle'}}));
     on('studio-stop', () => { pause(); seek(0); });
     on('studio-export', () => exportFile('render'));
@@ -1296,7 +1371,7 @@
             if (project?.id !== target) await showProject(target);
             if (project?.id !== target) throw new Error('Open the target project and try again.');
             const previous = new Set(project.clips.map(clip => clip.id));
-            const updated = await changeDialogueProject(`${location()}/dialogue`, payload,
+            const updated = await changeSavedProject(`${location()}/dialogue`, payload,
                 revised => revised.clips.find(clip => !previous.has(clip.id))?.id);
             if (project.id !== updated.id) return updated.id;
             window.aemStudioLayout.openPanel('inspector', true);
@@ -1310,7 +1385,10 @@
     };
     function activateStudio() {
         if (panel.classList.contains('active')) perform(() => loadStudio());
-        else dialogue.pause();
+        else {
+            dialogue.pause();
+            effects.pause();
+        }
     }
     new MutationObserver(activateStudio).observe(panel, {attributes:true, attributeFilter:['class']});
     activateStudio();

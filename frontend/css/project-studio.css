@@ -558,3 +558,32 @@ body:has(#project-studio-panel.active) .main-content {
 #studio-dialogue-clip [hidden] {
     display: none;
 }
+
+#studio-effect-dialog :is(.studio-fields, .studio-action-list) {
+    margin-block-start: 10px;
+}
+
+#studio-effect-dialog,
+#studio-scene-dialog {
+    margin: auto;
+}
+
+#studio-effect-dialog audio,
+#studio-effect-comparison-audio {
+    width: 100%;
+    margin-block: 8px;
+}
+
+#studio-effect-clip code {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+#studio-effect-comparison .studio-button[aria-pressed="true"] {
+    border-color: var(--studio-accent);
+}
+
+#studio-effect-comparison[hidden],
+#studio-effect-preview-audio[hidden] {
+    display: none;
+}

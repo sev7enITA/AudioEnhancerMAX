@@ -17,10 +17,11 @@ from pydantic import Field
 
 from app.config import UPLOAD_DIR
 from app.models.studio_dialogue import ApplyTurn, DialogueImport, PreviewTurn
+from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_signer_trust
-from app.services import studio_dialogue
+from app.services import studio_dialogue, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
 
@@ -72,7 +73,7 @@ class NavigateRequest(studio.StudioModel):
     direction: Literal["undo", "redo"]
 
 
-class ReviewDialogueRequest(studio.StudioModel):
+class ReviewClipRequest(studio.StudioModel):
     revision: int = Field(ge=1)
 
 
@@ -100,9 +101,11 @@ class WorkspaceSource(studio.StudioModel):
 
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
-    kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate"]
+    kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
+                  "effect-comparison"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
+    scene_start: studio.SECONDS = 0
 
 
 @router.get("/projects")
@@ -181,9 +184,38 @@ def apply_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studi
 
 
 @router.post("/projects/{project_id}/dialogue/{clip_id}/review")
-def review_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ReviewDialogueRequest):
+def review_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ReviewClipRequest):
     require_local(request)
     return operation(studio_dialogue.review_turn, project_id, clip_id, body.revision)
+
+
+@router.post("/projects/{project_id}/effects/preview")
+def preview_sound_effect(request: Request, project_id: studio.IDENTITY, body: EffectPreview):
+    require_local(request)
+    from app.main import APP_BUILD as running_build
+
+    return operation(studio_effects.preview_effect, project_id, body, APP_VERSION, running_build)
+
+
+@router.get("/projects/{project_id}/effects/{preview_id}/preview")
+def sound_effect_preview_file(request: Request, project_id: studio.IDENTITY, preview_id: studio.IDENTITY):
+    require_local(request)
+    path = studio_effects.preview_path(project_id, preview_id) / "preview.wav"
+    if not path.is_file():
+        raise HTTPException(404, "Sound effect preview not found.")
+    return FileResponse(path, media_type="audio/wav", headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/projects/{project_id}/effects/apply")
+def apply_sound_effect(request: Request, project_id: studio.IDENTITY, body: EffectApply):
+    require_local(request)
+    return operation(studio_effects.apply_effect, project_id, body)
+
+
+@router.post("/projects/{project_id}/effects/{clip_id}/review")
+def review_sound_effect(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ReviewClipRequest):
+    require_local(request)
+    return operation(studio_effects.review_effect, project_id, clip_id, body.revision)
 
 
 @router.post("/projects/{project_id}/file-identities")
@@ -364,11 +396,18 @@ def execute_job(identity: str, project: dict, body: StudioJob):
                     "source_sha256": {key: asset_hashes[key] for key in
                                       dict.fromkeys(clip["asset_id"] for clip in project["clips"])},
                     "dialogue": studio_dialogue.dialogue_evidence(project),
+                    "sound_effects": studio_effects.effect_evidence(project),
                 })
                 outcome["report_url"] = f"{url}?report=true"
                 audible = {track["id"] for track in project["tracks"] if not track["muted"]}
                 studio.record_delivery(project, "Rendered audio", f"{extension}:{outcome['sha256']}",
                                        {clip["asset_id"] for clip in project["clips"] if clip["track_id"] in audible})
+        elif body.kind == "effect-comparison":
+            outcome = studio_effects.compare_effects(project, body.scene_start, root, identity, update)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(
+                with_url=f"{url}?variant=with", without_url=f"{url}?variant=without", report_url=f"{url}?report=true",
+            )
         elif body.kind == "silences":
             outcome = studio.detect_silences(project_id, body.asset_id, update)
         elif body.kind == "isolate":
@@ -424,18 +463,22 @@ def status(request: Request, project_id: studio.IDENTITY, identity: studio.IDENT
 
 
 @router.get("/projects/{project_id}/jobs/{identity}/file")
-def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY, report: bool = False):
+def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY, report: bool = False,
+         variant: Literal["with", "without"] | None = None):
     require_local(request)
     info = job_info(project_id, identity)
     result = info.get("result", {})
     extension = result.get("extension")
     if info["status"] != "complete" or not extension or (report and not result.get("report_url")):
         raise HTTPException(404, "Studio output is unavailable.")
+    if not report and ((info["kind"] == "effect-comparison") != (variant is not None)):
+        raise HTTPException(404, "Select an available Studio output.")
     if report:
         extension = "json"
-    path = studio.project_path(project_id) / "output" / f"{identity}.{extension}"
+    suffix = f"-{variant}" if variant and not report else ""
+    path = studio.project_path(project_id) / "output" / f"{identity}{suffix}.{extension}"
     if not path.is_file():
         raise HTTPException(404, "The exported file was removed.")
-    filename = None if info["kind"] == "preview" else f"AudioEnhancerMAX-Project-r{info['revision']}.{extension}"
+    filename = None if info["kind"] == "preview" else f"AudioEnhancerMAX-Project-r{info['revision']}{suffix}.{extension}"
     mimetype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     return FileResponse(path, media_type=mimetype, filename=filename, headers={"X-Content-Type-Options": "nosniff"})
