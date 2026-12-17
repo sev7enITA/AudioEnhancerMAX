@@ -35,7 +35,7 @@ from app.config import (
 from app.models.schemas import (
     ProcessingOptions, ProcessingRequest,
     TranscriptionRequest, TranscriptFormat,
-    TTSRequest, TTSRewriteRequest, FileInfo, ContentType, SmartProfile,
+    DialogueRequest, TTSRequest, TTSRewriteRequest, FileInfo, ContentType, SmartProfile,
     VoiceProfileEnrollRequest, VoiceProfileUpdateRequest,
     SpeechEditorAnalyzeRequest, SpeechEditorUpdateRequest, SpeechEditorRenderRequest,
     SpeechEditorManualEditRequest, RevisionRequest, RuntimePrivacySettingsRequest,
@@ -1973,6 +1973,24 @@ async def synthesize(request: TTSRequest):
     except Exception as exc:
         logger.error("Unexpected speech synthesis failure: %s", type(exc).__name__)
         raise HTTPException(500, "Local speech synthesis failed.") from exc
+
+
+@app.post("/api/tts/dialogue")
+async def synthesize_dialogue(request: DialogueRequest):
+    from app.services.dialogue import render_dialogue
+    from app.services.tts import LocalSpeechUnavailable
+
+    if APP_STORE_MODE and any(turn.voice_profile_id for turn in request.turns):
+        raise HTTPException(422, "Select a system voice in this build.")
+    try:
+        return await asyncio.to_thread(render_dialogue, request, version=APP_VERSION, build=APP_BUILD)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except LocalSpeechUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except (OSError, RuntimeError) as exc:
+        logger.warning("Local dialogue render failed: %s", type(exc).__name__)
+        raise HTTPException(503, "Local dialogue render could not complete.") from exc
 
 
 @app.post("/api/tts/rewrite")

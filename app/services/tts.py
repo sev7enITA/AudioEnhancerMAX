@@ -239,6 +239,7 @@ def _synthesize_passage(
     voice_profile_id: Optional[str] = None,
     expressive: bool = False,
     engine: str = "auto",
+    apply_style_tempo: bool = True,
 ) -> tuple:
     """Generate speech with an installed on-device voice."""
     if engine not in ("auto", "macos", "voice-clone", expressive_voice.ENGINE):
@@ -258,7 +259,8 @@ def _synthesize_passage(
     if rewritten_text is not None:
         text = rewritten_text
 
-    delivery_speed = max(0.5, min(2.0, speed * {"energetic": 1.10, "calm": 0.90, "expressive": 1.05}.get(style, 1.0)))
+    style_tempo = {"energetic": 1.10, "calm": 0.90, "expressive": 1.05}.get(style, 1.0)
+    delivery_speed = max(0.5, min(2.0, speed * (style_tempo if apply_style_tempo else 1.0)))
     clone_metadata = {}
     if is_voice_clone:
         from app.services.voice_profiles import synthesize_voice_profile

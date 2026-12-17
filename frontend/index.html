@@ -1479,7 +1479,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <div class="speech-studio">
             <header class="speech-header">
                 <h1><img src="/static/img/icons/tts.svg" alt="" aria-hidden="true">Text to Speech</h1>
-                <p>Write a script, choose a voice, and listen to the recording.</p>
+                <p>Record a narration or build a dialogue with multiple local voices.</p>
             </header>
 
             <div class="speech-workbench">
@@ -1555,6 +1555,58 @@ Start with a description. Refine styles, instruments and arrangement as needed."
             </div>
 
             <div class="speech-tools">
+                <details class="speech-tool" id="dialogue-tool">
+                    <summary><img src="/static/img/icons/speakers.svg" alt="" aria-hidden="true">Dialogue</summary>
+                    <div class="speech-tool-content">
+                        <form id="dialogue-form">
+                            <fieldset id="dialogue-controls" aria-describedby="dialogue-directions">
+                                <legend class="sr-only">Dialogue script</legend>
+                                <p id="dialogue-directions">Choose a voice for each turn. Use
+                                    <code>[pause]</code> or <code>[long pause]</code> for silence.
+                                    <code>[calm]</code>, <code>[energetic]</code>, <code>[expressive]</code> and
+                                    <code>[neutral]</code> change the delivery of the following text.
+                                    The effect depends on the voice.</p>
+                                <div id="dialogue-turns"></div>
+                                <button type="button" class="btn btn-secondary" id="dialogue-add">Add turn</button>
+                                <details class="dialogue-pronunciation">
+                                    <summary>Pronunciation dictionary</summary>
+                                    <label for="dialogue-pronunciation">One case-sensitive replacement per line</label>
+                                    <textarea id="dialogue-pronunciation" rows="3" maxlength="4000" placeholder="OAuth = oh auth"></textarea>
+                                </details>
+                                <div class="dialogue-actions">
+                                    <button type="submit" class="btn btn-primary" id="dialogue-render">Render dialogue</button>
+                                    <button type="button" class="btn btn-secondary" id="dialogue-restart" hidden>Render from scratch</button>
+                                </div>
+                            </fieldset>
+                        </form>
+                        <p id="dialogue-status" class="speech-voice-status" role="status"></p>
+                        <section id="dialogue-preview" hidden aria-labelledby="dialogue-preview-label">
+                            <h3 id="dialogue-preview-label">Turn preview</h3>
+                            <audio controls aria-labelledby="dialogue-preview-label"></audio>
+                        </section>
+                        <section id="dialogue-result" hidden aria-labelledby="dialogue-result-label">
+                            <h3 id="dialogue-result-label">Dialogue mix</h3>
+                            <audio controls aria-labelledby="dialogue-result-label"></audio>
+                            <div class="dialogue-actions">
+                                <a class="btn btn-secondary" id="dialogue-wav" download>Download WAV</a>
+                                <a class="btn btn-secondary" id="dialogue-evidence" download>Download render report</a>
+                            </div>
+                        </section>
+                    </div>
+                    <template id="dialogue-turn-template">
+                        <fieldset class="dialogue-turn">
+                            <legend></legend>
+                            <label class="dialogue-voice">Voice<select required></select></label>
+                            <label class="dialogue-line">Line<textarea rows="2" maxlength="2000" required></textarea></label>
+                            <div class="dialogue-actions">
+                                <button type="button" class="btn btn-secondary" data-turn-action="preview">Preview turn</button>
+                                <button type="button" class="btn btn-secondary" data-turn-action="regenerate" hidden>Regenerate turn</button>
+                                <button type="button" class="btn btn-ghost" data-turn-action="remove">Remove turn</button>
+                            </div>
+                        </fieldset>
+                    </template>
+                </details>
+
                 <details class="speech-tool">
                     <summary><img src="/static/img/icons/enhance.svg" alt="" aria-hidden="true">Expressive rewrite</summary>
                     <div class="speech-tool-content expressive-mode-control">
@@ -2193,6 +2245,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <!-- --- Application Scripts --- -->
 <script src="/static/js/context-tips.js"></script>
 <script src="/static/js/app.js"></script>
+<script src="/static/js/dialogue.js"></script>
 <script src="/static/js/workspace.js"></script>
 <script src="/static/js/saved-workspaces.js"></script>
 <script src="/static/js/studio-layout.js"></script>

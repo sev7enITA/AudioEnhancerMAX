@@ -220,6 +220,22 @@ class TTSRequest(BaseModel):
     engine: str = "auto"  # "macos", "qwen3-voice-design", "voice-clone", or "auto"
 
 
+class DialogueTurn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    voice_id: str = Field(min_length=1, max_length=100)
+    language: str = Field(default="en", min_length=2, max_length=16)
+    voice_profile_id: str | None = Field(default=None, max_length=100)
+
+
+class DialogueRequest(BaseModel):
+    turns: list[DialogueTurn] = Field(min_length=1, max_length=24)
+    pronunciation: str = Field(default="", max_length=4000)
+    previous_render_id: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{8}-[a-f0-9]{3}$",
+    )
+    regenerate_turn: int | None = Field(default=None, ge=0, lt=24)
+
+
 class VoiceProfileSettings(BaseModel):
     language: str = Field(default="it", min_length=2, max_length=16)
     style: Literal["neutral", "expressive", "calm", "energetic"] = "neutral"

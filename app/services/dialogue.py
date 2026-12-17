@@ -1,0 +1,257 @@
+"""Render independently editable dialogue turns with installed local voices."""
+from __future__ import annotations
+
+from contextlib import ExitStack
+from datetime import datetime, timezone
+from pathlib import Path
+import hashlib
+import json
+import re
+import tempfile
+
+import numpy as np
+import soundfile as sf
+
+from app.models.schemas import DialogueRequest, DialogueTurn
+from app.services.tts import LocalSpeechUnavailable, _synthesize_passage
+from app.utils.audio_io import generate_file_id, get_output_path
+from app.utils.signal_processing import resample_audio
+
+RATE = 24_000
+BETWEEN_TURNS_MS = 180
+MAX_FRAMES = 15 * 60 * RATE
+_PAUSES = {"pause": 350, "long pause": 850}
+_STYLES = {"neutral", "calm", "energetic", "expressive"}
+_TAG = re.compile(r"\[([^\[\]\r\n]*)\]|[\[\]]")
+_MANIFEST = "aemax.dialogue.v1"
+
+
+def _pronunciation_rules(source: str) -> tuple[re.Pattern | None, dict[str, str]]:
+    rules: dict[str, str] = {}
+    for number, line in enumerate(source.splitlines(), 1):
+        if not line.strip():
+            continue
+        term, operator, spoken = (part.strip() for part in line.partition("="))
+        if not operator or not term or not spoken or "=" in spoken or "[" in spoken or "]" in spoken:
+            raise ValueError(f"Pronunciation line {number} requires Word = Spoken form.")
+        if term in rules:
+            raise ValueError(f"Pronunciation line {number} repeats a term.")
+        rules[term] = spoken
+    if not rules:
+        return None, rules
+    alternatives = "|".join(re.escape(term) for term in sorted(rules, key=len, reverse=True))
+    return re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)"), rules
+
+
+def _directions(
+    text: str, pattern: re.Pattern | None, rules: dict[str, str],
+) -> tuple[list[tuple[str, str | int]], list[str]]:
+    steps: list[tuple[str, str | int]] = []
+    tags: list[str] = []
+    style, start = "neutral", 0
+    controls = list(_TAG.finditer(text))
+    if len(controls) > 12:
+        raise ValueError("Use up to 12 directions in a single turn.")
+    for control in [*controls, None]:
+        passage = text[start:control.start() if control else len(text)].strip()
+        if passage:
+            spoken = pattern.sub(lambda match: rules[match.group()], passage) if pattern else passage
+            if len(spoken) > 2000:
+                raise ValueError("Shorten the turn after applying pronunciation rules.")
+            steps.append((style, spoken))
+        if control is None:
+            break
+        tag = " ".join((control.group(1) or "").lower().split())
+        if tag in _PAUSES:
+            steps.append(("pause", _PAUSES[tag]))
+        elif tag in _STYLES:
+            style = tag
+        else:
+            raise ValueError("Use [pause], [long pause], [neutral], [calm], [energetic] or [expressive].")
+        tags.append(tag)
+        start = control.end()
+    if not any(isinstance(value, str) for _, value in steps):
+        raise ValueError("Enter text for the speaker to read.")
+    return steps, tags
+
+
+def _steps_hash(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> str:
+    synthesis_input = [turn.voice_id, turn.language, turn.voice_profile_id, steps]
+    encoded = json.dumps(synthesis_input, ensure_ascii=False, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def _pcm_sha256(frames: np.ndarray) -> str:
+    return hashlib.sha256(frames.astype("<i2", copy=False).tobytes()).hexdigest()
+
+
+def _silence(milliseconds: int) -> np.ndarray:
+    return np.zeros(round(milliseconds * RATE / 1000), dtype=np.int16)
+
+
+def _pcm(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    mono = np.asarray(audio, dtype=np.float32)
+    if mono.ndim == 2:
+        mono = mono.mean(axis=1)
+    if mono.ndim != 1 or len(mono) < 2 or not np.isfinite(mono).all():
+        raise LocalSpeechUnavailable("The selected voice produced invalid audio.")
+    audible = np.flatnonzero(np.abs(mono) >= (1 / 32768))
+    if not audible.size:
+        raise LocalSpeechUnavailable("The selected voice produced silence.")
+    mono = mono[audible[0]:audible[-1] + 1]
+    if len(mono) < 2:
+        raise LocalSpeechUnavailable("The selected voice produced a clip that was too short.")
+    normalized = resample_audio(mono, sample_rate, RATE)
+    fade_frames = min(RATE // 200, len(normalized) // 2)
+    if fade_frames:
+        ramp = np.linspace(0, 1, fade_frames, dtype=np.float32)
+        normalized[:fade_frames] *= ramp
+        normalized[-fade_frames:] *= ramp[::-1]
+    return np.rint(np.clip(normalized * 32768, -32768, 32767)).astype(np.int16)
+
+
+def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> tuple[np.ndarray, dict]:
+    parts = []
+    voice = {}
+    sample_count = 0
+    for style, value in steps:
+        if isinstance(value, int):
+            frames = _silence(value)
+        else:
+            audio, rate, metadata = _synthesize_passage(
+                value, language=turn.language, voice_id=turn.voice_id, style=style,
+                voice_profile_id=turn.voice_profile_id, apply_style_tempo=False,
+            )
+            frames = _pcm(audio, rate)
+            voice = {
+                "voice_id": metadata.get("voice_id") or turn.voice_id,
+                "voice_name": metadata.get("voice_profile_name") or metadata.get("voice_name"),
+                "voice_profile_id": metadata.get("voice_profile_id"),
+                "engine": metadata["engine"],
+                "engine_version": metadata.get("engine_version"),
+                "model": metadata.get("model"),
+                "execution": metadata["execution"],
+                "language": metadata.get("language", turn.language),
+            }
+        sample_count += len(frames)
+        if sample_count > MAX_FRAMES:
+            raise ValueError("The rendered dialogue exceeds 15 minutes.")
+        parts.append(frames)
+    return np.concatenate(parts), voice
+
+
+def _load_previous(stack: ExitStack, render_id: str, build: str) -> tuple[sf.SoundFile, list[dict]]:
+    try:
+        evidence = json.loads(get_output_path(render_id, "_dialogue", ".json").read_text(encoding="utf-8"))
+        path = get_output_path(render_id, "_dialogue")
+        source = stack.enter_context(path.open("rb"))
+        if (
+            evidence["schema"] != _MANIFEST or evidence["render_id"] != render_id
+            or evidence["build"] != build
+            or hashlib.file_digest(source, "sha256").hexdigest() != evidence["audio_sha256"]
+        ):
+            raise ValueError("Previous render failed verification.")
+        source.seek(0)
+        audio = stack.enter_context(sf.SoundFile(source))
+        if audio.samplerate != RATE or audio.channels != 1 or audio.subtype != "PCM_16":
+            raise ValueError("Previous render uses a different audio format.")
+        return audio, evidence["turns"]
+    except (OSError, KeyError, ValueError, RuntimeError) as exc:
+        raise ValueError("The previous mix is unavailable or has changed. Use Render from scratch.") from exc
+
+
+def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> dict:
+    if request.regenerate_turn is not None and (
+        not request.previous_render_id or request.regenerate_turn >= len(request.turns)
+    ):
+        raise ValueError("Select a turn in an existing mix to regenerate it.")
+    if sum(len(turn.text) for turn in request.turns) > 12_000:
+        raise ValueError("Use up to 12,000 script characters in a render.")
+
+    pattern, rules = _pronunciation_rules(request.pronunciation)
+    plans = []
+    for index, turn in enumerate(request.turns, 1):
+        try:
+            plans.append(_directions(turn.text, pattern, rules))
+        except ValueError as exc:
+            raise ValueError(f"Turn {index}. {exc}") from exc
+    if sum(len(value) for steps, _ in plans for _, value in steps if isinstance(value, str)) > 12_000:
+        raise ValueError("Use up to 12,000 script characters after applying pronunciation rules.")
+
+    render_id = generate_file_id()
+    destination = get_output_path(render_id, "_dialogue")
+    report_path = get_output_path(render_id, "_dialogue", ".json")
+    pause = _silence(BETWEEN_TURNS_MS)
+    records = []
+
+    with ExitStack() as stack:
+        previous_audio, previous_turns = (
+            _load_previous(stack, request.previous_render_id, build)
+            if request.previous_render_id else (None, [])
+        )
+        temporary = Path(stack.enter_context(tempfile.TemporaryDirectory(
+            prefix=".dialogue-", dir=destination.parent,
+        )))
+        staged_audio, staged_report = temporary / "mix.wav", temporary / "report.json"
+        with sf.SoundFile(staged_audio, "w", samplerate=RATE, channels=1, subtype="PCM_16") as mix:
+            position = 0
+            for index, (turn, (steps, tags)) in enumerate(zip(request.turns, plans)):
+                input_hash = _steps_hash(turn, steps)
+                prior = previous_turns[index] if index < len(previous_turns) else None
+                reused = index != request.regenerate_turn and bool(prior and prior["input_sha256"] == input_hash)
+                if reused:
+                    start, end = prior["start_frame"], prior["end_frame"]
+                    if not 0 <= start < end <= len(previous_audio):
+                        raise ValueError("The previous mix is incomplete. Use Render from scratch.")
+                    previous_audio.seek(start)
+                    length = end - start
+                    frames = previous_audio.read(length, dtype="int16")
+                    if len(frames) != length or _pcm_sha256(frames) != prior["pcm_sha256"]:
+                        raise ValueError("The previous mix has changed. Use Render from scratch.")
+                    voice = prior["voice"]
+                else:
+                    try:
+                        frames, voice = _synthesize_turn(turn, steps)
+                    except (ValueError, LocalSpeechUnavailable) as exc:
+                        raise type(exc)(f"Turn {index + 1}. {exc}") from exc
+                if position + len(frames) + (len(pause) if index else 0) > MAX_FRAMES:
+                    raise ValueError("The rendered dialogue exceeds 15 minutes.")
+                if index:
+                    mix.write(pause)
+                    position += len(pause)
+                mix.write(frames)
+                end = position + len(frames)
+                records.append({
+                    "turn": index + 1, "voice": voice, "directions": tags,
+                    "input_sha256": input_hash, "reused": reused,
+                    "start_frame": position, "end_frame": end,
+                    "pcm_sha256": _pcm_sha256(frames),
+                })
+                position = end
+
+        report = {
+            "schema": _MANIFEST, "render_id": render_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "version": version, "build": build, "sample_rate": RATE,
+            "between_turns_ms": BETWEEN_TURNS_MS, "frame_count": position,
+            "audio_sha256": _file_sha256(staged_audio), "turns": records,
+            "previous_render_id": request.previous_render_id,
+        }
+        staged_report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        staged_audio.replace(destination)
+        try:
+            staged_report.replace(report_path)
+        except OSError:
+            destination.unlink(missing_ok=True)
+            raise
+
+    return {
+        "render_id": render_id, "audio_url": f"/outputs/{destination.name}",
+        "report_url": f"/outputs/{report_path.name}", "duration": round(position / RATE, 2),
+        "reused_turns": sum(record["reused"] for record in records),
+    }
