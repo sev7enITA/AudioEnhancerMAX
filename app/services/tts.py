@@ -343,7 +343,7 @@ def _apply_warmth(audio: np.ndarray, sr: int, warmth: float = 0.5, style: str = 
         elif style == "calm":
             effects.extend([
                 pb.Compressor(threshold_db=-25, ratio=1.5, attack_ms=20, release_ms=200),
-                pb.LowpassFilter(cutoff_frequency_hz=12000),
+                pb.LowpassFilter(cutoff_frequency_hz=min(12000, sr * 0.45)),
             ])
 
         if effects:

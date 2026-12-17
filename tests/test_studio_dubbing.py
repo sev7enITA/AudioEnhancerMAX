@@ -11,6 +11,14 @@ from app.services import dialogue, project_studio as studio, studio_dubbing, tts
 from test_project_studio import complete
 
 
+def test_calm_voice_filter_is_stable_at_the_macos_compact_voice_rate():
+    rate = 22050
+    speech_band = (0.12 * np.sin(2 * np.pi * 440 * np.arange(rate) / rate)).astype(np.float32)
+    filtered = tts._apply_warmth(speech_band, rate, style="calm")
+    assert 0.03 < np.std(filtered) < 0.1
+    assert np.max(np.abs(filtered)) < 0.2
+
+
 def test_dubbing_keeps_slots_effects_and_revision_evidence(tmp_path, monkeypatch):
     monkeypatch.setattr(studio, "DATA_DIR", tmp_path)
     monkeypatch.setattr(dialogue, "get_output_path",
