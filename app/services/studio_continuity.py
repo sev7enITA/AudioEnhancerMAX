@@ -26,8 +26,9 @@ def scene_at(markers: list[dict], position: float) -> SceneContext:
 
 
 def script_plan(draft: TurnDraft) -> tuple[list, str, str]:
-    pattern, rules = dialogue._pronunciation_rules(draft.pronunciation)
-    steps, _ = dialogue._directions(draft.turn.text, pattern, rules)
+    steps, _ = dialogue.draft_plan(draft.turn, draft.pronunciation, draft.pronunciation_ipa)
+    if any(isinstance(value, dict) for _, value in steps):
+        raise ValueError("This voice-continuity mode accepts text and spoken aliases. Choose an IPA voice for phonetic rules.")
     spoken = [(style, text) for style, text in steps if isinstance(text, str)]
     styles = {style for style, _ in spoken}
     if len(styles) != 1:

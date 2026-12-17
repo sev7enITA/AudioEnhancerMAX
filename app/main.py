@@ -1872,12 +1872,13 @@ async def update_voice_profile_endpoint(profile_id: str, request: VoiceProfileUp
 @app.get("/api/tts/voices")
 async def get_voices():
     from app.services.tts import get_available_voices
-
     from app.services.expressive_voice import available_voices as expressive_voices
+    from app.services.ipa_voice import available_voices as ipa_voices
 
-    macos = await asyncio.to_thread(get_available_voices)
+    macos, phonetic = await asyncio.gather(asyncio.to_thread(get_available_voices), asyncio.to_thread(ipa_voices))
     natural = expressive_voices()
-    return {"voices": natural + macos, "installed_engines": {"macos": bool(macos), "qwen3": bool(natural), "kokoro": False, "edge": False}}
+    return {"voices": natural + macos, "ipa_voices": phonetic,
+            "installed_engines": {"macos": bool(macos), "qwen3": bool(natural), "kokoro": False, "edge": False}}
 
 
 class VoicePackSetupRequest(BaseModel):

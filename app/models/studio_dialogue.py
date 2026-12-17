@@ -15,6 +15,7 @@ class TurnDraft(BaseModel):
     model_config = ConfigDict(extra="forbid")
     turn: DialogueTurn
     pronunciation: str = Field(default="", max_length=4000)
+    pronunciation_ipa: str = Field(default="", max_length=4000)
 
 
 class DialogueImport(BaseModel):
@@ -23,6 +24,7 @@ class DialogueImport(BaseModel):
     render_id: RenderId
     turns: list[DialogueTurn] = Field(min_length=1, max_length=24)
     pronunciation: str = Field(default="", max_length=4000)
+    pronunciation_ipa: str = Field(default="", max_length=4000)
 
 
 class ContinuityChoice(BaseModel):
@@ -84,6 +86,21 @@ class ContinuityEvidence(BaseModel):
     conditioning_text_sha256: Digest
 
 
+class IPARuleEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    locale: str = Field(pattern=r"^(?:(?:it|en)(?:-[a-z]{2})?)?$")
+    term_sha256: Digest
+    ipa_sha256: Digest
+    matches: int = Field(ge=1)
+
+
+class IPAEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    method: Literal["avfaudio-ipa-v1"]
+    matches: int = Field(ge=1)
+    rules: list[IPARuleEvidence] = Field(min_length=1, max_length=1000)
+
+
 class TakeEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid")
     render_id: RenderId
@@ -98,6 +115,7 @@ class TakeEvidence(BaseModel):
     previous_source_sha256: Digest | None = None
     origin: Literal["local_render", "project_package"] = "local_render"
     continuity: ContinuityEvidence | None = None
+    pronunciation: IPAEvidence | None = None
 
 
 class DialogueSource(BaseModel):

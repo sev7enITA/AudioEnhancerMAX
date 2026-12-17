@@ -4,6 +4,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     const voice = field('voice');
     const line = field('line');
     const glossary = field('pronunciation');
+    const ipa = field('ipa');
     const audio = field('audio');
     const currentAudio = field('current');
     const status = field('status');
@@ -38,11 +39,11 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
 
     function draftChanged() {
         return stored && ((voice.value && voice.value !== stored.turn.voice_id) || line.value !== stored.turn.text
-            || glossary.value !== stored.pronunciation);
+            || glossary.value !== stored.pronunciation || ipa.value !== (stored.pronunciation_ipa || ''));
     }
 
     function adjustControls() {
-        voice.disabled = line.disabled = glossary.disabled = running;
+        voice.disabled = line.disabled = glossary.disabled = ipa.disabled = running;
         field('preview').disabled = running || pending || !voice.value || !line.value.trim();
         field('apply').disabled = running || pending || !audition;
         field('review').disabled = running || pending || reviewed || muted || Boolean(draftChanged());
@@ -117,12 +118,14 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
                 pane.open = true;
                 line.value = stored.turn.text;
                 glossary.value = stored.pronunciation;
+                ipa.value = stored.pronunciation_ipa || '';
                 window.aemDialogue.refreshVoiceOptions(voice, stored.turn.voice_id);
                 const take = source.take;
                 field('origin').textContent = [
                     take.origin === 'project_package' ? 'Project package provenance' : 'Generated locally',
                     take.voice.voice_name || take.voice.voice_id, take.voice.engine, take.voice.language,
                     take.previous_source_sha256 ? 'Replacement take' : 'Original take',
+                    ...(take.pronunciation ? [`IPA matches ${take.pronunciation.matches}`] : []),
                 ].join(' · ');
                 field('hash').textContent = 'Source SHA-256 ' + asset.sha256;
                 currentAudio.src = '/api/studio/projects/' + project.id + '/assets/' + asset.id + '/media?original=true';
@@ -146,7 +149,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         adjustControls();
     }
 
-    for (const element of [voice, line, glossary, reference, follow]) {
+    for (const element of [voice, line, glossary, ipa, reference, follow]) {
         element.addEventListener('input', () => {
             discardPreview();
             if (element === voice) update(snapshot());
@@ -186,13 +189,16 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
             turn:{text:line.value, voice_id:option.value, language:option.dataset.language || 'en',
                 voice_profile_id:option.dataset.profileId || null},
             pronunciation:glossary.value,
+            pronunciation_ipa:ipa.value,
             continuity,
         });
         if (active !== key || revision !== requestedRevision || pending) return;
         audition = {render_id:result.render_id, revision:requestedRevision};
         audio.src = result.audio_url;
         audio.hidden = false;
-        status.textContent = result.continuity?.prior_turn ? 'Preview ready. Used the reference and an earlier take in this scene.'
+        status.textContent = result.ipa_matches ? `Preview ready. Applied IPA to ${result.ipa_matches} ${result.ipa_matches === 1 ? 'match' : 'matches'}.`
+            : ipa.value.trim() ? 'Preview ready. No IPA entry matched this turn.'
+            : result.continuity?.prior_turn ? 'Preview ready. Used the reference and an earlier take in this scene.'
             : result.continuity ? 'Preview ready. Used the fixed voice reference.'
             : 'Preview ready. Listen before replacing this clip.';
     }));

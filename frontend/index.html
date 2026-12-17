@@ -1066,7 +1066,9 @@
                                         <label class="studio-range">Line and direction <textarea id="studio-dialogue-line" maxlength="2000" rows="3"></textarea></label>
                                         <details class="studio-inspector-details">
                                             <summary>Pronunciation dictionary</summary>
-                                            <label class="studio-range">One replacement per line <textarea id="studio-dialogue-pronunciation" maxlength="4000" rows="2"></textarea></label>
+                                            <label class="studio-range">Spoken aliases <textarea id="studio-dialogue-pronunciation" maxlength="4000" rows="2" placeholder="OAuth = oh auth"></textarea></label>
+                                            <label class="studio-range">IPA entries <textarea id="studio-dialogue-ipa" maxlength="4000" rows="2" aria-describedby="studio-dialogue-ipa-help" placeholder="it-IT | pesca = /ˈpɛska/"></textarea></label>
+                                            <p class="studio-panel-description" id="studio-dialogue-ipa-help">Choose a macOS IPA voice. Enter <code>word = /IPA/</code> or prefix a language such as <code>it-IT |</code>.</p>
                                         </details>
                                         <details class="studio-inspector-details" id="studio-dialogue-continuity">
                                             <summary>Voice continuity</summary>
@@ -1671,8 +1673,11 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 <button type="button" class="btn btn-secondary" id="dialogue-add">Add turn</button>
                                 <details class="dialogue-pronunciation">
                                     <summary>Pronunciation dictionary</summary>
-                                    <label for="dialogue-pronunciation">One case-sensitive replacement per line</label>
+                                    <label for="dialogue-pronunciation">Spoken aliases</label>
                                     <textarea id="dialogue-pronunciation" rows="3" maxlength="4000" placeholder="OAuth = oh auth"></textarea>
+                                    <label for="dialogue-ipa">IPA entries</label>
+                                    <textarea id="dialogue-ipa" rows="3" maxlength="4000" aria-describedby="dialogue-ipa-help" placeholder="it-IT | pesca = /ˈpɛska/"></textarea>
+                                    <p id="dialogue-ipa-help">Choose a macOS IPA voice for matching turns. Enter <code>word = /IPA/</code> or prefix a language such as <code>it-IT |</code>. Terms are case-sensitive.</p>
                                 </details>
                                 <div class="dialogue-actions">
                                     <button type="submit" class="btn btn-primary" id="dialogue-render">Render dialogue</button>

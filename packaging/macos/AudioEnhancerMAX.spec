@@ -2,6 +2,7 @@
 
 import os
 import runpy
+import subprocess
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules, copy_metadata
@@ -42,6 +43,7 @@ if missing_model_files:
     raise SystemExit("Set AEMAX_WHISPER_MODEL_DIR to the local Whisper Medium snapshot. Missing: "
                      + ", ".join(missing_model_files))
 datas.append((str(WHISPER_MODEL_DIR), "models/faster-whisper-medium"))
+binaries = collect_dynamic_libs("c2pa")
 if DISTRIBUTION == "direct":
     datas.extend([
         (str(ROOT / "app" / "resources" / "expressive" / "assets.json"), "app/resources/expressive"),
@@ -50,6 +52,12 @@ if DISTRIBUTION == "direct":
     ])
     datas.extend(copy_metadata("asn1crypto"))
     datas.extend(copy_metadata("qrcode"))
+    ipa_helper = Path(workpath) / "AudioEnhancerMAX-IPASpeech"
+    subprocess.run([
+        "/usr/bin/xcrun", "swiftc", "-O", "-target", "arm64-apple-macos13.0",
+        str(ROOT / "packaging" / "macos" / "speech" / "IPASpeech.swift"), "-o", str(ipa_helper),
+    ], check=True)
+    binaries.append((str(ipa_helper), "app/resources/speech"))
 
 if DISTRIBUTION == "app-store":
     required_licenses = {
@@ -81,7 +89,7 @@ if DISTRIBUTION == "app-store":
 a = Analysis(
     [str(ROOT / "desktop" / "launcher.py")],
     pathex=[str(ROOT)],
-    binaries=collect_dynamic_libs("c2pa"),
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

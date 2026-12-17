@@ -2491,8 +2491,9 @@ async function loadTTSEngines() {
     try {
         const response = await fetch('/api/tts/voices', {cache: 'no-store'});
         if (!response.ok) throw new Error('Voice availability unavailable');
-        const {voices} = await response.json();
+        const {voices, ipa_voices} = await response.json();
         if (!Array.isArray(voices)) throw new Error('Voice availability not reported');
+        state.dialogueIpaVoices = Array.isArray(ipa_voices) ? ipa_voices : [];
         const selected = voiceSelect.value;
         for (const [group, engine] of [[expressive, 'qwen3-voice-design'], [system, 'macos']]) {
             const options = voices.filter(voice => voice.engine === engine).map(voice => {
@@ -2508,6 +2509,7 @@ async function loadTTSEngines() {
         voiceSelect.value = selected;
         state.ttsEngines = true;
     } catch (_) {
+        state.dialogueIpaVoices = [];
         system.replaceChildren();
         expressive.replaceChildren();
         expressive.hidden = true;

@@ -33,6 +33,7 @@ BLOCK = 65536
 PEAK_FRAMES = 4096
 MAX_SECONDS = 7200
 MAX_HISTORY = 75
+MAX_PORTABLE_MANIFEST_BYTES = 20 * 1024**2
 MEDIA_EXTENSIONS = STUDIO_MEDIA_EXTENSIONS
 IDENTITY = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 SECONDS = Annotated[float, Field(ge=0, le=MAX_SECONDS, allow_inf_nan=False)]
@@ -892,11 +893,14 @@ def consolidate(project: dict, destination: Path, progress) -> dict:
         | ({"sound_effect": media[identity]["sound_effect"]} if media[identity].get("sound_effect") else {})
         for identity, path in files
     ]
+    manifest = json.dumps(portable, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if len(manifest) > MAX_PORTABLE_MANIFEST_BYTES:
+        raise ValueError("The project manifest exceeds 20 MB.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f".{uuid4().hex}.zip")
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_STORED) as archive:
-            archive.writestr("AudioEnhancerMAX Project/Project.json", json.dumps(portable, separators=(",", ":"), ensure_ascii=False))
+            archive.writestr("AudioEnhancerMAX Project/Project.json", manifest)
             for index, (identity, path) in enumerate(files):
                 if sha256_file(path) != media[identity]["sha256"]:
                     raise MissingStudioMedia(f"Relink the changed source: {media[identity]['name']}")
@@ -1035,11 +1039,10 @@ def reopen_portable(upload) -> dict:
     try:
         with zipfile.ZipFile(upload) as archive:
             index = archive.getinfo(root + "Project.json")
-            manifest_limit = studio_captions.MAX_CAPTION_BYTES + 3 * 1024 * 1024
-            if index.file_size > manifest_limit:
-                raise ValueError("The project manifest exceeds 7 MB.")
+            if index.file_size > MAX_PORTABLE_MANIFEST_BYTES:
+                raise ValueError("The project manifest exceeds 20 MB.")
             with archive.open(index) as stream:
-                data = json.loads(stream.read(manifest_limit + 1))
+                data = json.loads(stream.read(MAX_PORTABLE_MANIFEST_BYTES + 1))
             if not isinstance(data, dict) or data.get("schema_version") != 1:
                 raise ValueError("This archive is not a supported Studio project.")
             document = StudioDocument.model_validate({key: data[key] for key in StudioDocument.model_fields if key in data})

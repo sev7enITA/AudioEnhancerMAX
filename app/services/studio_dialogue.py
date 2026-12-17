@@ -10,7 +10,7 @@ import soundfile as sf
 from app.config import APP_STORE_MODE
 from app.models.schemas import DialogueRequest
 from app.models.studio_dialogue import ApplyTurn, DialogueImport, DialogueSource, PreviewTurn, TurnDraft
-from app.services import dialogue, project_studio as studio, studio_continuity
+from app.services import dialogue, dialogue_pronunciation, ipa_voice, project_studio as studio, studio_continuity
 from app.services.artifact_store import atomic_json, sha256_file
 
 
@@ -56,6 +56,7 @@ def stage_turn(directory, draft, record, report, frames, name, previous=None):
             "input_sha256": record["input_sha256"], "pcm_sha256": record["pcm_sha256"],
             "render_sha256": report["audio_sha256"], "previous_source_sha256": previous,
             "continuity": record.get("continuity"),
+            "pronunciation": record.get("pronunciation"),
         },
     })
     item = {
@@ -68,14 +69,17 @@ def stage_turn(directory, draft, record, report, frames, name, previous=None):
 
 def check_packaged_source(original: Path, source: DialogueSource):
     draft, take = source.draft, source.take
-    pattern, rules = dialogue._pronunciation_rules(draft.pronunciation)
-    steps, tags = dialogue._directions(draft.turn.text, pattern, rules)
+    steps, tags = dialogue.draft_plan(draft.turn, draft.pronunciation, draft.pronunciation_ipa)
+    expected_ipa = dialogue_pronunciation.evidence(steps)
+    reported_ipa = take.pronunciation.model_dump() if take.pronunciation is not None else None
     with sf.SoundFile(original) as audio:
         if (
             audio.samplerate != dialogue.RATE or audio.channels != 1 or audio.subtype != "PCM_16"
             or len(audio) > dialogue.MAX_FRAMES
             or dialogue._pcm_sha256(audio.read(dtype="int16")) != take.pcm_sha256
             or dialogue._steps_hash(draft.turn, steps) != take.input_sha256 or tags != take.directions
+            or expected_ipa != reported_ipa
+            or (expected_ipa and take.voice.engine != ipa_voice.ENGINE)
         ):
             raise ValueError("The package dialogue script or take does not match its evidence.")
 
@@ -93,11 +97,13 @@ def add_dialogue(project_id: str, request: DialogueImport) -> dict:
     with ExitStack() as stack:
         directory = media_staging(stack, project_id)
         staged = []
-        rendered = dialogue.verified_render_turns(stack, request.render_id, request.turns, request.pronunciation)
+        rendered = dialogue.verified_render_turns(
+            stack, request.render_id, request.turns, request.pronunciation, request.pronunciation_ipa,
+        )
         for turn, (record, report, frames) in zip(request.turns, rendered, strict=True):
             voice_name = record["voice"].get("voice_name") or record["voice"]["voice_id"]
             name = f"Turn {record['turn']} · {voice_name}"[:150] + ".wav"
-            draft = TurnDraft(turn=turn, pronunciation=request.pronunciation)
+            draft = TurnDraft(turn=turn, pronunciation=request.pronunciation, pronunciation_ipa=request.pronunciation_ipa)
             item = stage_turn(directory, draft, record, report, frames, name)
             staged.append(item)
             asset = item[0]
@@ -118,8 +124,10 @@ def preview_turn(project_id: str, clip_id: str, request: PreviewTurn, version: s
     clip, asset = source_for(project, clip_id)
     if APP_STORE_MODE and request.turn.voice_profile_id:
         raise ValueError("Choose an installed voice available in this build.")
-    draft = TurnDraft(turn=request.turn, pronunciation=request.pronunciation)
-    render_request = DialogueRequest(turns=[draft.turn], pronunciation=draft.pronunciation)
+    draft = TurnDraft(turn=request.turn, pronunciation=request.pronunciation, pronunciation_ipa=request.pronunciation_ipa)
+    render_request = DialogueRequest(
+        turns=[draft.turn], pronunciation=draft.pronunciation, pronunciation_ipa=draft.pronunciation_ipa,
+    )
     if request.continuity:
         rendered, continuity = studio_continuity.preview(
             project, clip, draft, request.continuity, render_request, version, build,
@@ -173,7 +181,7 @@ def apply_turn(project_id: str, clip_id: str, request: ApplyTurn) -> dict:
     with ExitStack() as stack:
         directory = media_staging(stack, project_id)
         record, report, frames = next(dialogue.verified_render_turns(
-            stack, request.render_id, [draft.turn], draft.pronunciation,
+            stack, request.render_id, [draft.turn], draft.pronunciation, draft.pronunciation_ipa,
         ))
         if record.get("continuity") != claim.get("continuity"):
             raise ValueError("The continuity report has changed. Preview the take again.")

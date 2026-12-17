@@ -230,6 +230,7 @@ class DialogueTurn(BaseModel):
 class DialogueRequest(BaseModel):
     turns: list[DialogueTurn] = Field(min_length=1, max_length=24)
     pronunciation: str = Field(default="", max_length=4000)
+    pronunciation_ipa: str = Field(default="", max_length=4000)
     previous_render_id: str | None = Field(
         default=None, pattern=r"^[a-f0-9]{8}-[a-f0-9]{3}$",
     )

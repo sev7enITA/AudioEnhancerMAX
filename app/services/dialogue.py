@@ -13,6 +13,7 @@ import numpy as np
 import soundfile as sf
 
 from app.models.schemas import DialogueRequest, DialogueTurn
+from app.services import dialogue_pronunciation as pronunciation, ipa_voice
 from app.services.tts import LocalSpeechUnavailable, _synthesize_passage
 from app.utils.audio_io import generate_file_id, get_output_path
 from app.utils.signal_processing import resample_audio
@@ -24,6 +25,7 @@ _PAUSES = {"pause": 350, "long pause": 850}
 _STYLES = {"neutral", "calm", "energetic", "expressive"}
 _TAG = re.compile(r"\[([^\[\]\r\n]*)\]|[\[\]]")
 _MANIFEST = "aemax.dialogue.v1"
+SpeechStep = tuple[str, str | int | pronunciation.AttributedSpeech]
 
 
 def _pronunciation_rules(source: str) -> tuple[re.Pattern | None, dict[str, str]]:
@@ -37,16 +39,14 @@ def _pronunciation_rules(source: str) -> tuple[re.Pattern | None, dict[str, str]
         if term in rules:
             raise ValueError(f"Pronunciation line {number} repeats a term.")
         rules[term] = spoken
-    if not rules:
-        return None, rules
-    alternatives = "|".join(re.escape(term) for term in sorted(rules, key=len, reverse=True))
-    return re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)"), rules
+    return pronunciation.term_pattern(rules), rules
 
 
 def _directions(
     text: str, pattern: re.Pattern | None, rules: dict[str, str],
-) -> tuple[list[tuple[str, str | int]], list[str]]:
-    steps: list[tuple[str, str | int]] = []
+    ipa_rules: dict[str, tuple[str, str]] | None = None,
+) -> tuple[list[SpeechStep], list[str]]:
+    steps: list[SpeechStep] = []
     tags: list[str] = []
     style, start = "neutral", 0
     controls = list(_TAG.finditer(text))
@@ -55,8 +55,8 @@ def _directions(
     for control in [*controls, None]:
         passage = text[start:control.start() if control else len(text)].strip()
         if passage:
-            spoken = pattern.sub(lambda match: rules[match.group()], passage) if pattern else passage
-            if len(spoken) > 2000:
+            spoken = pronunciation.attribute(passage, pattern, rules, ipa_rules or {})
+            if len(spoken["text"] if isinstance(spoken, dict) else spoken) > 2000:
                 raise ValueError("Shorten the turn after applying pronunciation rules.")
             steps.append((style, spoken))
         if control is None:
@@ -70,15 +70,32 @@ def _directions(
             raise ValueError("Use [pause], [long pause], [neutral], [calm], [energetic] or [expressive].")
         tags.append(tag)
         start = control.end()
-    if not any(isinstance(value, str) for _, value in steps):
+    if not any(not isinstance(value, int) for _, value in steps):
         raise ValueError("Enter text for the speaker to read.")
     return steps, tags
 
 
-def _steps_hash(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> str:
+def _steps_hash(turn: DialogueTurn, steps: list[SpeechStep]) -> str:
     synthesis_input = [turn.voice_id, turn.language, turn.voice_profile_id, steps]
     encoded = json.dumps(synthesis_input, ensure_ascii=False, separators=(",", ":")).encode()
     return hashlib.sha256(encoded).hexdigest()
+
+
+def plan_turn(turn: DialogueTurn, pattern, aliases, ipa_scopes) -> tuple[list[SpeechStep], list[str]]:
+    language = ipa_voice.language_for(turn.voice_id, turn.language)
+    entries = pronunciation.for_language(ipa_scopes, language)
+    steps, tags = _directions(turn.text, pattern, aliases, entries)
+    is_ipa = ipa_voice.is_ipa_voice(turn.voice_id)
+    if is_ipa and turn.voice_profile_id:
+        raise ValueError("Select the installed IPA voice without a personal voice profile.")
+    if not is_ipa and any(isinstance(value, dict) for _, value in steps):
+        raise ValueError("Choose a local macOS IPA voice for this turn to apply the matched IPA rule.")
+    return steps, tags
+
+
+def draft_plan(turn: DialogueTurn, aliases: str, ipa: str) -> tuple[list[SpeechStep], list[str]]:
+    pattern, rules = _pronunciation_rules(aliases)
+    return plan_turn(turn, pattern, rules, pronunciation.parse(ipa))
 
 
 def _file_sha256(path: Path) -> str:
@@ -115,7 +132,7 @@ def _pcm(audio: np.ndarray, sample_rate: int) -> np.ndarray:
     return np.rint(np.clip(normalized * 32768, -32768, 32767)).astype(np.int16)
 
 
-def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]], synthesize=None) -> tuple[np.ndarray, dict]:
+def _synthesize_turn(turn: DialogueTurn, steps: list[SpeechStep], synthesize=None) -> tuple[np.ndarray, dict]:
     synthesize = synthesize or _synthesize_passage
     parts = []
     voice = {}
@@ -124,10 +141,13 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]], syn
         if isinstance(value, int):
             frames = _silence(value)
         else:
-            audio, rate, metadata = synthesize(
-                value, language=turn.language, voice_id=turn.voice_id, style=style,
-                voice_profile_id=turn.voice_profile_id, apply_style_tempo=False,
-            )
+            if ipa_voice.is_ipa_voice(turn.voice_id):
+                audio, rate, metadata = ipa_voice.synthesize(value, turn.voice_id, style)
+            else:
+                audio, rate, metadata = synthesize(
+                    value, language=turn.language, voice_id=turn.voice_id, style=style,
+                    voice_profile_id=turn.voice_profile_id, apply_style_tempo=False,
+                )
             frames = _pcm(audio, rate)
             voice = {
                 "voice_id": metadata.get("voice_id") or turn.voice_id,
@@ -179,14 +199,18 @@ def read_turn_frames(audio: sf.SoundFile, prior: dict) -> np.ndarray:
     return frames
 
 
-def verified_render_turns(stack: ExitStack, render_id: str, turns: list[DialogueTurn], pronunciation: str):
+def verified_render_turns(stack: ExitStack, render_id: str, turns: list[DialogueTurn], aliases: str,
+                          pronunciation_ipa: str = ""):
     audio, report = open_dialogue_render(stack, render_id)
     if len(report["turns"]) != len(turns):
         raise ValueError("The script no longer matches the number of rendered turns.")
-    pattern, rules = _pronunciation_rules(pronunciation)
+    pattern, rules = _pronunciation_rules(aliases)
+    ipa_scopes = pronunciation.parse(pronunciation_ipa)
     for index, (turn, record) in enumerate(zip(turns, report["turns"]), 1):
-        steps, tags = _directions(turn.text, pattern, rules)
-        if record["turn"] != index or record["input_sha256"] != _steps_hash(turn, steps) or record["directions"] != tags:
+        steps, tags = plan_turn(turn, pattern, rules, ipa_scopes)
+        if (record["turn"] != index or record["input_sha256"] != _steps_hash(turn, steps)
+                or record["directions"] != tags or record.get("pronunciation") != pronunciation.evidence(steps)
+                or (ipa_voice.is_ipa_voice(turn.voice_id) and record["voice"].get("engine") != ipa_voice.ENGINE)):
             raise ValueError(f"Turn {index} no longer matches its rendered script. Render it again.")
         yield record, report, read_turn_frames(audio, record)
 
@@ -204,13 +228,15 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
         raise ValueError("Use up to 12,000 script characters in a render.")
 
     pattern, rules = _pronunciation_rules(request.pronunciation)
+    ipa_scopes = pronunciation.parse(request.pronunciation_ipa)
     plans = []
     for index, turn in enumerate(request.turns, 1):
         try:
-            plans.append(_directions(turn.text, pattern, rules))
+            plans.append(plan_turn(turn, pattern, rules, ipa_scopes))
         except ValueError as exc:
             raise ValueError(f"Turn {index}. {exc}") from exc
-    if sum(len(value) for steps, _ in plans for _, value in steps if isinstance(value, str)) > 12_000:
+    if sum(len(value["text"] if isinstance(value, dict) else value)
+           for steps, _ in plans for _, value in steps if not isinstance(value, int)) > 12_000:
         raise ValueError("Use up to 12,000 script characters after applying pronunciation rules.")
 
     render_id = generate_file_id()
@@ -260,6 +286,9 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
                 })
                 if continuity is not None:
                     records[-1]["continuity"] = continuity
+                applied = pronunciation.evidence(steps)
+                if applied:
+                    records[-1]["pronunciation"] = applied
                 position = end
 
         report = {
@@ -282,4 +311,5 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
         "render_id": render_id, "audio_url": f"/outputs/{destination.name}",
         "report_url": f"/outputs/{report_path.name}", "duration": round(position / RATE, 2),
         "reused_turns": sum(record["reused"] for record in records),
+        "ipa_matches": sum(record.get("pronunciation", {}).get("matches", 0) for record in records),
     }

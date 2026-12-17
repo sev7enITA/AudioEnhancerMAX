@@ -8,6 +8,7 @@
     const template = document.getElementById('dialogue-turn-template');
     const voiceList = document.getElementById('tts-voice');
     const glossary = document.getElementById('dialogue-pronunciation');
+    const ipa = document.getElementById('dialogue-ipa');
     const add = document.getElementById('dialogue-add');
     const restart = document.getElementById('dialogue-restart');
     const status = document.getElementById('dialogue-status');
@@ -36,6 +37,18 @@
                 .forEach(option => clone.append(option.cloneNode(true)));
             return clone;
         }).filter(group => group.children.length);
+        const ipaVoices = state.dialogueIpaVoices || [];
+        if (ipaVoices.length) {
+            const group = document.createElement('optgroup');
+            group.label = 'macOS IPA voices';
+            for (const voice of ipaVoices) {
+                const option = new Option(`${voice.name} (${voice.language}, IPA)`, voice.id);
+                option.dataset.language = voice.language;
+                option.dataset.engine = voice.engine;
+                group.append(option);
+            }
+            groups.push(group);
+        }
         select.replaceChildren(placeholder, ...groups);
         select.value = [...select.options].some(option => option.value === selected) ? selected : '';
     }
@@ -94,6 +107,7 @@
         const payload = {
             turns: rows.map(turnPayload),
             pronunciation: glossary.value,
+            pronunciation_ipa: ipa.value,
         };
         if (previewIndex === undefined && previousRender && !fromScratch) {
             payload.previous_render_id = previousRender;
@@ -119,19 +133,23 @@
             const playback = previewIndex === undefined ? result : preview;
             playback.querySelector('audio').src = data.audio_url;
             playback.hidden = false;
+            const ipaStatus = !payload.pronunciation_ipa.trim() ? ''
+                : data.ipa_matches ? ` Applied IPA to ${data.ipa_matches} ${data.ipa_matches === 1 ? 'match' : 'matches'}.`
+                : ' No IPA entry matched.';
             if (previewIndex !== undefined) {
                 document.getElementById('dialogue-preview-label').textContent = `Turn ${previewIndex + 1} preview`;
-                status.textContent = 'Turn preview ready.';
+                status.textContent = 'Turn preview ready.' + ipaStatus;
                 return;
             }
 
             previousRender = data.render_id;
-            renderedScript = {render_id: data.render_id, turns: payload.turns, pronunciation: payload.pronunciation};
+            renderedScript = {render_id: data.render_id, turns: payload.turns, pronunciation: payload.pronunciation,
+                pronunciation_ipa: payload.pronunciation_ipa};
             document.getElementById('dialogue-wav').href = data.audio_url;
             document.getElementById('dialogue-evidence').href = data.report_url;
-            status.textContent = data.reused_turns
+            status.textContent = (data.reused_turns
                 ? `Mix ready. Kept the audio for ${data.reused_turns} of ${rows.length} turns.`
-                : `Mix ready. Rendered ${rows.length === 1 ? '1 turn' : `${rows.length} turns`}.`;
+                : `Mix ready. Rendered ${rows.length === 1 ? '1 turn' : `${rows.length} turns`}.`) + ipaStatus;
             updateTurns();
         } catch (error) {
             status.textContent = error.message || 'Dialogue rendering failed.';
@@ -145,6 +163,7 @@
 
     function scriptMatchesRender() {
         return glossary.value === renderedScript.pronunciation
+            && ipa.value === renderedScript.pronunciation_ipa
             && [...turns.children].every(row => row.querySelector('select').value)
             && JSON.stringify([...turns.children].map(turnPayload)) === JSON.stringify(renderedScript.turns);
     }
@@ -224,11 +243,12 @@
         if (tool.open && !turns.children.length) addTurn(false);
     });
     new MutationObserver(() => {
-        const missing = [...turns.querySelectorAll('select')].some(select => {
+        let missing = false;
+        turns.querySelectorAll('select').forEach(select => {
             const selected = select.value;
-            return selected && ![...voiceList.options].some(option => option.value === selected && !option.disabled);
+            refreshVoiceOptions(select, selected);
+            if (selected && !select.value) missing = true;
         });
-        turns.querySelectorAll('select').forEach(select => refreshVoiceOptions(select, select.value));
         if (missing && !controls.disabled) markChanged();
     }).observe(voiceList, {childList: true, subtree: true});
 
