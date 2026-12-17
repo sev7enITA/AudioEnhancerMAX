@@ -101,6 +101,29 @@ class IPAEvidence(BaseModel):
     rules: list[IPARuleEvidence] = Field(min_length=1, max_length=1000)
 
 
+class DubbingEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    method: Literal["natural-rate-pad-v1"] = "natural-rate-pad-v1"
+    comparison_id: ClipId
+    project_revision: int = Field(ge=1)
+    scene: SceneContext
+    source_clip_id: ClipId
+    source_sha256: Digest
+    source_input_sha256: Digest
+    source_language: str = Field(max_length=32)
+    target_language: str = Field(max_length=32)
+    script_origin: Literal["editor_supplied", "local_translation", "edited_local_translation"]
+    suggested_text_sha256: Digest | None = None
+    translation_engine: Literal["apple-translation-installed"] | None = None
+    translation_engine_version: str | None = Field(default=None, max_length=32)
+    start_frame: int = Field(ge=0)
+    end_frame: int = Field(gt=0)
+    source_offset_frames: int = Field(ge=0)
+    padding_frames: int = Field(ge=0)
+    spoken_frames: int = Field(gt=0)
+    spoken_pcm_sha256: Digest
+
+
 class TakeEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid")
     render_id: RenderId
@@ -116,6 +139,7 @@ class TakeEvidence(BaseModel):
     origin: Literal["local_render", "project_package"] = "local_render"
     continuity: ContinuityEvidence | None = None
     pronunciation: IPAEvidence | None = None
+    dubbing: DubbingEvidence | None = None
 
 
 class DialogueSource(BaseModel):

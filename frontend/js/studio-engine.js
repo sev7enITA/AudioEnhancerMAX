@@ -81,6 +81,17 @@
         review:reviewSoundEffect,
         compare:compareSceneEffects,
     });
+    const dubbing = window.aemStudioDubbing({
+        snapshot:effectSnapshot,
+        planScene:async scene => {
+            await flush();
+            return request(`${location()}/dubbing?revision=${project.revision}&scene_start=${encodeURIComponent(scene)}`);
+        },
+        suggest:body => request(`${location()}/dubbing/translate`, body),
+        compare:(scene_start, draft) => runJob('dubbing-comparison', null, 'wav', {scene_start, dubbing:draft}),
+        apply:(preview_id, revision) => changeSavedProject(`${location()}/dubbing/apply`,
+            {preview_id, revision}, () => selected),
+    });
 
     async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
         if (!/^\/api\/studio\/(?:projects|trusted-signers)(?:\/[A-Za-z0-9_-]+)*(?:\?[A-Za-z0-9_=&%-]+)?$/.test(url)) {
@@ -164,6 +175,7 @@
                     captions.refresh();
                     dialogue.update(dialogueSnapshot());
                     effects.update(effectSnapshot());
+                    dubbing.update(effectSnapshot());
                     refreshNavigation();
                     tell(`Saved · revision ${saved.revision}`);
                 }
@@ -265,6 +277,7 @@
         renderInspector();
         dialogue.update(dialogueSnapshot());
         effects.update(effectSnapshot());
+        dubbing.update(effectSnapshot());
         el('studio-dialogue-package-note').hidden = !project.assets.some(asset => asset.dialogue);
         renderVideo();
         captions.refresh();
@@ -652,6 +665,7 @@
             preview:'Preparing mix preview…', render:'Rendering audio…', consolidate:'Collecting original sources…',
             transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…',
             'effect-comparison':'Rendering both versions of the scene…',
+            'dubbing-comparison':'Generating and aligning local dialogue…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -876,6 +890,7 @@
                 tellsConflict();
                 dialogue.update(dialogueSnapshot());
                 effects.update(effectSnapshot());
+                dubbing.update(effectSnapshot());
             }
             throw error;
         } finally {
@@ -1160,6 +1175,7 @@
     on('studio-add-track', addTrack);
     on('studio-compose-dialogue', () => window.aemDialogue.compose(project?.id));
     on('studio-generate-effect', effects.open);
+    on('studio-dub-open', dubbing.open);
     on('studio-add-marker', addMarker);
     on('studio-add-scene', () => {
         if (!project) return;
@@ -1388,6 +1404,7 @@
         else {
             dialogue.pause();
             effects.pause();
+            dubbing.pause();
         }
     }
     new MutationObserver(activateStudio).observe(panel, {attributes:true, attributeFilter:['class']});

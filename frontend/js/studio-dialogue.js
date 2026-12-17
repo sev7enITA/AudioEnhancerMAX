@@ -124,7 +124,8 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
                 field('origin').textContent = [
                     take.origin === 'project_package' ? 'Project package provenance' : 'Generated locally',
                     take.voice.voice_name || take.voice.voice_id, take.voice.engine, take.voice.language,
-                    take.previous_source_sha256 ? 'Replacement take' : 'Original take',
+                    take.dubbing ? `Dubbed for ${take.dubbing.scene.label} · source r${take.dubbing.project_revision}`
+                        : take.previous_source_sha256 ? 'Replacement take' : 'Original take',
                     ...(take.pronunciation ? [`IPA matches ${take.pronunciation.matches}`] : []),
                 ].join(' · ');
                 field('hash').textContent = 'Source SHA-256 ' + asset.sha256;

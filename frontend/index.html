@@ -874,6 +874,7 @@
                     <button type="button" class="studio-button" id="studio-import">Import media</button>
                     <button type="button" class="studio-button" id="studio-use-current">Use open file</button>
                     <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
+                    <button type="button" class="studio-button" id="studio-dub-open" disabled>Dub scene</button>
                     <button type="button" class="studio-button" id="studio-generate-effect">Generate effect</button>
                 </div>
                 <div class="studio-footer">
@@ -1280,6 +1281,36 @@
                 </form>
             </dialog>
 
+            <dialog id="studio-dub-dialog" class="studio-dialog" aria-labelledby="studio-dub-title">
+                <h2 id="studio-dub-title">Dub scene</h2>
+                <form id="studio-dub-form">
+                    <div class="studio-inline studio-dub-controls">
+                        <label>Scene <select id="studio-dub-scene"></select></label>
+                        <label>Target language <select id="studio-dub-language"></select></label>
+                        <button type="button" class="studio-button" id="studio-dub-translate">Suggest translation</button>
+                    </div>
+                    <p class="studio-panel-description">Each line keeps its original time slot. Shorten lines that exceed the slot at the voice's natural speed.</p>
+                    <div id="studio-dub-turns"></div>
+                    <p class="studio-panel-description" id="studio-dub-status" role="status"></p>
+                    <div id="studio-dub-result" hidden>
+                        <div class="studio-action-list" aria-label="Scene playback version">
+                            <button type="button" class="studio-button" id="studio-dub-original" aria-pressed="true">Original</button>
+                            <button type="button" class="studio-button" id="studio-dub-dubbed" aria-pressed="false">Dubbed</button>
+                        </div>
+                        <audio id="studio-dub-audio" controls aria-label="Dubbing comparison"></audio>
+                        <div class="studio-action-list">
+                            <a id="studio-dub-original-file" class="studio-button" download>Original WAV</a>
+                            <a id="studio-dub-dubbed-file" class="studio-button" download>Dubbed WAV</a>
+                            <a id="studio-dub-report" class="studio-button" download>Timing and provenance report</a>
+                        </div>
+                    </div>
+                    <div class="studio-inline">
+                        <button type="submit" class="studio-button" id="studio-dub-render">Compare scene versions</button>
+                        <button type="button" class="studio-button studio-primary" id="studio-dub-apply" disabled>Apply dubbed takes</button>
+                        <button type="button" class="studio-button" id="studio-dub-close">Close</button>
+                    </div>
+                </form>
+            </dialog>
             <dialog id="studio-effect-dialog" class="studio-dialog" aria-labelledby="studio-effect-title">
                 <h2 id="studio-effect-title">Generate a sound effect</h2>
                 <form id="studio-effect-form">
@@ -2374,6 +2405,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-captions.js"></script>
 <script src="/static/js/studio-dialogue.js"></script>
 <script src="/static/js/studio-effects.js"></script>
+<script src="/static/js/studio-dubbing.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/companion.js"></script>

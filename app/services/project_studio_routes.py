@@ -21,7 +21,7 @@ from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_signer_trust
-from app.services import studio_dialogue, studio_effects
+from app.services import studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
 
@@ -102,10 +102,11 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison"]
+                  "effect-comparison", "dubbing-comparison"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
+    dubbing: studio_dubbing.DubbingDraft | None = None
 
 
 @router.get("/projects")
@@ -187,6 +188,24 @@ def apply_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studi
 def review_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ReviewClipRequest):
     require_local(request)
     return operation(studio_dialogue.review_turn, project_id, clip_id, body.revision)
+
+
+@router.get("/projects/{project_id}/dubbing")
+def dubbing_scene(request: Request, project_id: studio.IDENTITY, revision: int, scene_start: studio.SECONDS = 0):
+    require_local(request)
+    return operation(studio_dubbing.scene_plan, project_id, revision, scene_start)
+
+
+@router.post("/projects/{project_id}/dubbing/translate")
+def translate_dubbing(request: Request, project_id: studio.IDENTITY, body: studio_dubbing.TranslateScene):
+    require_local(request)
+    return operation(studio_dubbing.suggest, project_id, body)
+
+
+@router.post("/projects/{project_id}/dubbing/apply")
+def apply_dubbing(request: Request, project_id: studio.IDENTITY, body: studio_dubbing.ApplyDubbing):
+    require_local(request)
+    return operation(studio_dubbing.apply, project_id, body)
 
 
 @router.post("/projects/{project_id}/effects/preview")
@@ -408,6 +427,14 @@ def execute_job(identity: str, project: dict, body: StudioJob):
             outcome.update(
                 with_url=f"{url}?variant=with", without_url=f"{url}?variant=without", report_url=f"{url}?report=true",
             )
+        elif body.kind == "dubbing-comparison":
+            from app.main import APP_BUILD as running_build
+
+            outcome = studio_dubbing.compare(project, body.scene_start, body.dubbing, identity, root,
+                                             update, APP_VERSION, running_build)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(original_url=f"{url}?variant=original", dubbed_url=f"{url}?variant=dubbed",
+                           report_url=f"{url}?report=true")
         elif body.kind == "silences":
             outcome = studio.detect_silences(project_id, body.asset_id, update)
         elif body.kind == "isolate":
@@ -418,7 +445,7 @@ def execute_job(identity: str, project: dict, body: StudioJob):
             outcome = studio.generate_captions(project_id, body.asset_id, update)
         else:
             outcome = studio.studio_transcript(project_id, body.asset_id, update)
-    except (ValueError, FileNotFoundError) as error:
+    except (ValueError, FileNotFoundError, LocalSpeechUnavailable) as error:
         with jobs_lock:
             jobs[identity].update(status="error", error=str(error))
     except Exception:
@@ -433,7 +460,12 @@ def execute_job(identity: str, project: dict, body: StudioJob):
 @router.post("/projects/{project_id}/jobs", status_code=202)
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
-    project = operation(studio.get_project, project_id, body.revision)
+    if body.kind == "dubbing-comparison":
+        if body.dubbing is None:
+            raise HTTPException(422, "Enter the localized dialogue for this scene.")
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+    else:
+        project = operation(studio.get_project, project_id, body.revision)
     if body.kind in {"transcribe", "silences", "subtitles", "captions", "isolate"}:
         if body.asset_id is None:
             raise HTTPException(422, "Select a clip first.")
@@ -464,14 +496,15 @@ def status(request: Request, project_id: studio.IDENTITY, identity: studio.IDENT
 
 @router.get("/projects/{project_id}/jobs/{identity}/file")
 def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY, report: bool = False,
-         variant: Literal["with", "without"] | None = None):
+         variant: Literal["with", "without", "original", "dubbed"] | None = None):
     require_local(request)
     info = job_info(project_id, identity)
     result = info.get("result", {})
     extension = result.get("extension")
     if info["status"] != "complete" or not extension or (report and not result.get("report_url")):
         raise HTTPException(404, "Studio output is unavailable.")
-    if not report and ((info["kind"] == "effect-comparison") != (variant is not None)):
+    variants = {"effect-comparison": {"with", "without"}, "dubbing-comparison": {"original", "dubbed"}}
+    if not report and variant not in variants.get(info["kind"], {None}):
         raise HTTPException(404, "Select an available Studio output.")
     if report:
         extension = "json"

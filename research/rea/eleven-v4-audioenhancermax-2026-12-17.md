@@ -41,6 +41,7 @@ La pagina pubblica indica 10.000 caratteri per generazione. La guida prodotto ne
 1. Portare le battute in Project Studio come clip con identità del render. Disponibile dalla build di sviluppo 4.2.9 (4.2.10). Vedi [Dialogue in Project Studio](../../docs/studio-dialogue.md).
 2. Continuità locale tra battute e scene disponibile dalla build di sviluppo 4.2.10 (4.2.11). Il confronto A/B usa copioni identici in italiano e inglese. Vedi [Continuità espressiva in Project Studio](../../docs/studio-dialogue-continuity.md).
 3. La build di sviluppo 4.2.11 (4.2.12) aggiunge sei ricette di sintesi procedurale locale, clip con provenienza e confronto di scena A/B. Vedi [Effetti sonori generativi in Project Studio](../../docs/studio-effects.md). La build 4.2.12 (4.2.13) integra anche il [dizionario IPA locale in Dialogue e Studio](../../docs/studio-pronunciation-ipa.md). Sintesi neurale di effetti da testo libero e streaming restano linee di ricerca distinte.
+4. La build di sviluppo 4.2.13 (4.2.14) aggiunge il doppiaggio locale di scene Studio, con testo localizzato modificabile, timing in campioni e confronto di due mix che condividono gli effetti. Vedi [Doppiaggio locale in Project Studio](../../docs/studio-dubbing.md).
 
 ## Verifica della build di sviluppo
 

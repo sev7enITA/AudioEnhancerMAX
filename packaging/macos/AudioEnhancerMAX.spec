@@ -52,12 +52,14 @@ if DISTRIBUTION == "direct":
     ])
     datas.extend(copy_metadata("asn1crypto"))
     datas.extend(copy_metadata("qrcode"))
-    ipa_helper = Path(workpath) / "AudioEnhancerMAX-IPASpeech"
-    subprocess.run([
-        "/usr/bin/xcrun", "swiftc", "-O", "-target", "arm64-apple-macos13.0",
-        str(ROOT / "packaging" / "macos" / "speech" / "IPASpeech.swift"), "-o", str(ipa_helper),
-    ], check=True)
-    binaries.append((str(ipa_helper), "app/resources/speech"))
+    for program in ("IPASpeech", "SceneTranslation"):
+        executable = Path(workpath) / f"AudioEnhancerMAX-{program}"
+        swift_flags = ["-parse-as-library"] if program == "SceneTranslation" else []
+        subprocess.run([
+            "/usr/bin/xcrun", "swiftc", *swift_flags, "-O", "-target", "arm64-apple-macos13.0",
+            str(ROOT / "packaging" / "macos" / "speech" / f"{program}.swift"), "-o", str(executable),
+        ], check=True)
+        binaries.append((str(executable), "app/resources/speech"))
 
 if DISTRIBUTION == "app-store":
     required_licenses = {

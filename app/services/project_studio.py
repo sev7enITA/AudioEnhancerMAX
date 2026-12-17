@@ -835,7 +835,8 @@ class ClipRender:
 
 
 def render_audio(project: dict, destination: Path, fmt: str, progress, *,
-                 window: tuple[int, int] | None = None, bypass_effects: bool = False) -> dict:
+                 window: tuple[int, int] | None = None, bypass_effects: bool = False,
+                 prepared_pcm: dict[str, Path] | None = None) -> dict:
     """Mix into a private temporary path without holding the complete project in RAM."""
     from contextlib import ExitStack
 
@@ -857,8 +858,12 @@ def render_audio(project: dict, destination: Path, fmt: str, progress, *,
     try:
         with ExitStack() as stack:
             fades = crossfades(clips)
-            paths = {asset_id: checked_pcm(project["id"], assets[asset_id]) for asset_id in
-                     {clip["asset_id"] for clip in audible_clips}}
+            paths = {}
+            for asset_id in {clip["asset_id"] for clip in audible_clips}:
+                prepared = (prepared_pcm or {}).get(asset_id)
+                if prepared is not None and sha256_file(prepared) != assets[asset_id]["pcm_sha256"]:
+                    raise ValueError("A prepared Studio source no longer matches its audio evidence.")
+                paths[asset_id] = prepared if prepared is not None else checked_pcm(project["id"], assets[asset_id])
             streams = {key: stack.enter_context(sf.SoundFile(path)) for key, path in paths.items()}
             renderers = [ClipRender(clip, streams[clip["asset_id"]], fades[clip["id"]]) for clip in audible_clips]
             output = stack.enter_context(sf.SoundFile(temporary, "w", RATE, 2, format=fmt.upper(), subtype="PCM_24"))
@@ -1094,7 +1099,9 @@ def reopen_portable(upload) -> dict:
                 if cue.asset_id:
                     cue.asset_id = imported[cue.asset_id]
             from app.services.studio_continuity import verify_portable_lineage
+            from app.services.studio_dubbing import verify_portable_lineage as verify_dubbing_lineage
             verify_portable_lineage(project_id, imported_assets)
+            verify_dubbing_lineage(imported_assets)
             restored = save_project(project_id, created["revision"], document, "Opened consolidated project",
                                     preserve_review_history=True)
             success = True

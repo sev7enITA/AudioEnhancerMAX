@@ -65,7 +65,7 @@ def _resolve_macos_voice(voice_id: str, language: str) -> dict:
     return next((voice for voice in matching if voice["name"].split(" (")[0] == preferred), matching[0])
 
 
-def _synthesize_macos(text: str, voice: str, speed: float) -> tuple:
+def _synthesize_macos(text: str, voice: str, speed: float, *, offline: bool = False) -> tuple:
     with tempfile.TemporaryDirectory(prefix="aemax-speech-") as directory:
         source = Path(directory) / "script.txt"
         output = Path(directory) / "speech.wav"
@@ -74,6 +74,9 @@ def _synthesize_macos(text: str, voice: str, speed: float) -> tuple:
             str(_SAY), "-v", voice, "-r", str(round(175 * speed)), "-f", str(source),
             "--file-format=WAVE", "--data-format=LEI16@22050", "-o", str(output),
         ]
+        if offline:
+            from app.services.ipa_voice import _SANDBOX
+            command = [*_SANDBOX, *command]
         try:
             subprocess.run(command, check=True, timeout=180, capture_output=True)
             return sf.read(output, dtype="float32")
@@ -240,6 +243,7 @@ def _synthesize_passage(
     expressive: bool = False,
     engine: str = "auto",
     apply_style_tempo: bool = True,
+    offline: bool = False,
 ) -> tuple:
     """Generate speech with an installed on-device voice."""
     if engine not in ("auto", "macos", "voice-clone", expressive_voice.ENGINE):
@@ -274,7 +278,8 @@ def _synthesize_passage(
         audio, sr, clone_metadata = expressive_voice.synthesize(text, voice_id or "", style, speed)
         engine_used = expressive_voice.ENGINE
     else:
-        audio, sr = _synthesize_macos(text, voice["name"], delivery_speed)
+        audio, sr = (_synthesize_macos(text, voice["name"], delivery_speed, offline=True)
+                     if offline else _synthesize_macos(text, voice["name"], delivery_speed))
         engine_used = "macos"
         voice_id = voice["id"]
     audio = _apply_pitch(audio, sr, pitch)

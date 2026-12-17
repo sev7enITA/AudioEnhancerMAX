@@ -41,7 +41,7 @@ def media_staging(stack: ExitStack, project_id: str) -> Path:
     return Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=".dialogue-", dir=media)))
 
 
-def stage_turn(directory, draft, record, report, frames, name, previous=None):
+def stage_turn(directory, draft, record, report, frames, name, previous=None, *, dubbing=None):
     identity = uuid4().hex
     original = directory / (identity + ".wav")
     pcm = directory / (identity + "-pcm.wav")
@@ -53,10 +53,12 @@ def stage_turn(directory, draft, record, report, frames, name, previous=None):
             "render_id": report["render_id"], "render_version": report["version"],
             "render_build": report["build"], "rendered_at": report["created_at"],
             "voice": record["voice"], "directions": record["directions"],
-            "input_sha256": record["input_sha256"], "pcm_sha256": record["pcm_sha256"],
+            "input_sha256": record["input_sha256"],
+            "pcm_sha256": dialogue._pcm_sha256(frames) if dubbing else record["pcm_sha256"],
             "render_sha256": report["audio_sha256"], "previous_source_sha256": previous,
             "continuity": record.get("continuity"),
             "pronunciation": record.get("pronunciation"),
+            "dubbing": dubbing,
         },
     })
     item = {
@@ -76,12 +78,17 @@ def check_packaged_source(original: Path, source: DialogueSource):
         if (
             audio.samplerate != dialogue.RATE or audio.channels != 1 or audio.subtype != "PCM_16"
             or len(audio) > dialogue.MAX_FRAMES
-            or dialogue._pcm_sha256(audio.read(dtype="int16")) != take.pcm_sha256
             or dialogue._steps_hash(draft.turn, steps) != take.input_sha256 or tags != take.directions
             or expected_ipa != reported_ipa
             or (expected_ipa and take.voice.engine != ipa_voice.ENGINE)
         ):
             raise ValueError("The package dialogue script or take does not match its evidence.")
+        pcm = audio.read(dtype="int16")
+    if dialogue._pcm_sha256(pcm) != take.pcm_sha256:
+        raise ValueError("The package dialogue samples do not match the take.")
+    if take.dubbing:
+        from app.services.studio_dubbing import check_fitted_take
+        check_fitted_take(source, pcm)
 
 
 def add_dialogue(project_id: str, request: DialogueImport) -> dict:

@@ -433,6 +433,15 @@ body:has(#project-studio-panel.active) {
 .studio-dialog::backdrop { background: #121214b8; }
 .studio-dialog h2 { font-size: 1.25rem !important; margin-bottom: 12px !important; }
 .studio-dialog .studio-inline { justify-content: end; margin-top: 13px; }
+#studio-dub-dialog { width: min(660px, calc(100vw - 28px)); }
+#studio-dub-dialog .studio-inline { flex-wrap: wrap; }
+#studio-dub-dialog .studio-dub-controls { justify-content: start; align-items: end; }
+#studio-dub-dialog label { display: grid; gap: 4px; }
+#studio-dub-dialog select, #studio-dub-dialog textarea { max-width: 100%; }
+#studio-dub-turns { display: grid; gap: 9px; }
+.studio-dub-turn { display: grid; gap: 8px; padding: 9px; border: 1px solid var(--studio-line); }
+.studio-dub-turn p { margin: 0; overflow-wrap: anywhere; }
+#studio-dub-audio { width: 100%; margin-block: 8px; }
 #studio-shortcuts-fields { display: grid; gap: 7px; }
 .studio-floating-layer { position: relative; }
 .studio-tool-panel.is-floating {

@@ -26,12 +26,16 @@ _CATALOG = {
 
 
 def helper() -> Path | None:
+    return offline_helper(_HELPER_NAME)
+
+
+def offline_helper(name: str) -> Path | None:
     if sys.platform != "darwin" or APP_STORE_MODE or not os.access(_SANDBOX[0], os.X_OK):
         return None
     if getattr(sys, "frozen", False):
-        path = RESOURCE_DIR / "app" / "resources" / "speech" / _HELPER_NAME
+        path = RESOURCE_DIR / "app" / "resources" / "speech" / name
     else:
-        path = RESOURCE_DIR / "build" / "macos-ipa" / _HELPER_NAME
+        path = RESOURCE_DIR / "build" / "macos-ipa" / name
     return path if path.is_file() and os.access(path, os.X_OK) else None
 
 
