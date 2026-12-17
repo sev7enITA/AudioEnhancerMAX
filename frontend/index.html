@@ -1059,6 +1059,16 @@
                                             <summary>Pronunciation dictionary</summary>
                                             <label class="studio-range">One replacement per line <textarea id="studio-dialogue-pronunciation" maxlength="4000" rows="2"></textarea></label>
                                         </details>
+                                        <details class="studio-inspector-details" id="studio-dialogue-continuity">
+                                            <summary>Voice continuity</summary>
+                                            <p class="studio-panel-description" id="studio-dialogue-scene"></p>
+                                            <label class="studio-range">Scene name <input id="studio-dialogue-scene-name" maxlength="72" autocomplete="off"></label>
+                                            <button type="button" class="studio-button" id="studio-dialogue-scene-start">Set scene start at this clip</button>
+                                            <label class="studio-range">Voice reference <select id="studio-dialogue-reference" aria-describedby="studio-dialogue-continuity-help"></select></label>
+                                            <label class="studio-inline"><input type="checkbox" id="studio-dialogue-follow" checked> Carry delivery from the latest matching take in this scene</label>
+                                            <p class="studio-panel-description" id="studio-dialogue-continuity-help"></p>
+                                            <p class="studio-panel-description" id="studio-dialogue-context-evidence" hidden></p>
+                                        </details>
                                         <div class="studio-action-list">
                                             <button type="button" class="studio-button" id="studio-dialogue-preview">Preview new take</button>
                                             <button type="button" class="studio-button" id="studio-dialogue-apply" disabled>Replace this clip</button>

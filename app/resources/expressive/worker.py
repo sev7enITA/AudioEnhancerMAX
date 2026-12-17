@@ -27,14 +27,14 @@ def _write_audio(results, output, rate, max_tokens):
     sf.write(output, audio, rate, subtype="FLOAT")
 
 
-def _read_reference_passages(model, request, reference_dir):
+def _read_reference_passages(model, request, reference_dir, language, seed):
     reference_text = (reference_dir / "reference.txt").read_text(encoding="utf-8").strip()
     for index, passage in enumerate(json.loads(request.read_text(encoding="utf-8"))):
-        mx.random.seed(665063 + index)
+        mx.random.seed(seed + index)
         max_tokens = 4096
         results = model.generate(
             text=passage, ref_audio=str(reference_dir / "reference.wav"), ref_text=reference_text,
-            lang_code="Italian", temperature=0.68, top_p=0.92, top_k=35, max_tokens=max_tokens,
+            lang_code=language, temperature=0.68, top_p=0.92, top_k=35, max_tokens=max_tokens,
             repetition_penalty=1.05, verbose=False, stream=False,
         )
         _write_audio(results, request.parent / f"{index}.wav", int(model.sample_rate), max_tokens)
@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--reference-request", type=Path)
     parser.add_argument("--reference-dir", type=Path)
+    parser.add_argument("--seed", type=int, default=665063)
     args = parser.parse_args()
 
     if not mx.metal.is_available():
@@ -61,7 +62,7 @@ def main():
 
     model = load_model(str(args.model), strict=True)
     if args.reference_request:
-        _read_reference_passages(model, args.reference_request, args.reference_dir)
+        _read_reference_passages(model, args.reference_request, args.reference_dir, args.language, args.seed)
         return
 
     max_tokens = 4096

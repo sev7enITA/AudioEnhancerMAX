@@ -8,6 +8,7 @@ from app.models.schemas import DialogueTurn
 
 Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 RenderId = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{8}-[a-f0-9]{3}$")]
+ClipId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 
 
 class TurnDraft(BaseModel):
@@ -24,8 +25,15 @@ class DialogueImport(BaseModel):
     pronunciation: str = Field(default="", max_length=4000)
 
 
+class ContinuityChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reference_clip_id: ClipId
+    follow_scene: bool = True
+
+
 class PreviewTurn(TurnDraft):
     revision: int = Field(ge=1)
+    continuity: ContinuityChoice | None = None
 
 
 class ApplyTurn(BaseModel):
@@ -41,8 +49,39 @@ class VoiceEvidence(BaseModel):
     engine: str = Field(max_length=100)
     engine_version: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=200)
+    model_revision: str | None = Field(default=None, max_length=100)
     execution: str = Field(max_length=100)
     language: str = Field(max_length=32)
+
+
+class SceneContext(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(max_length=80)
+    start: float = Field(ge=0, le=7200, allow_inf_nan=False)
+
+
+class ContinuityReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    clip_id: ClipId
+    source_sha256: Digest
+    pcm_sha256: Digest
+    spoken_sha256: Digest
+    scene: SceneContext
+    reviewed_revision: int | None = Field(default=None, ge=1)
+
+
+class ContinuityEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    method: Literal["qwen3-icl-v1"]
+    project_revision: int = Field(ge=1)
+    reference: ContinuityReference
+    prior_turn: ContinuityReference | None = None
+    scene: SceneContext
+    follow_scene: bool
+    style: Literal["neutral", "calm", "energetic", "expressive"]
+    seed: int = Field(ge=0, le=2**31 - 1)
+    conditioning_pcm_sha256: Digest
+    conditioning_text_sha256: Digest
 
 
 class TakeEvidence(BaseModel):
@@ -58,6 +97,7 @@ class TakeEvidence(BaseModel):
     render_sha256: Digest
     previous_source_sha256: Digest | None = None
     origin: Literal["local_render", "project_package"] = "local_render"
+    continuity: ContinuityEvidence | None = None
 
 
 class DialogueSource(BaseModel):

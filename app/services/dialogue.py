@@ -115,7 +115,8 @@ def _pcm(audio: np.ndarray, sample_rate: int) -> np.ndarray:
     return np.rint(np.clip(normalized * 32768, -32768, 32767)).astype(np.int16)
 
 
-def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> tuple[np.ndarray, dict]:
+def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]], synthesize=None) -> tuple[np.ndarray, dict]:
+    synthesize = synthesize or _synthesize_passage
     parts = []
     voice = {}
     sample_count = 0
@@ -123,7 +124,7 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> 
         if isinstance(value, int):
             frames = _silence(value)
         else:
-            audio, rate, metadata = _synthesize_passage(
+            audio, rate, metadata = synthesize(
                 value, language=turn.language, voice_id=turn.voice_id, style=style,
                 voice_profile_id=turn.voice_profile_id, apply_style_tempo=False,
             )
@@ -135,6 +136,7 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[tuple[str, str | int]]) -> 
                 "engine": metadata["engine"],
                 "engine_version": metadata.get("engine_version"),
                 "model": metadata.get("model"),
+                "model_revision": metadata.get("model_revision"),
                 "execution": metadata["execution"],
                 "language": metadata.get("language", turn.language),
             }
@@ -189,7 +191,11 @@ def verified_render_turns(stack: ExitStack, render_id: str, turns: list[Dialogue
         yield record, report, read_turn_frames(audio, record)
 
 
-def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> dict:
+def render_dialogue(request: DialogueRequest, *, version: str, build: str,
+                    render_turn=None, continuity: dict | None = None) -> dict:
+    if continuity is not None and (len(request.turns) != 1 or request.previous_render_id or render_turn is None):
+        raise ValueError("Preview one Studio turn at a time with continuity.")
+    render_turn = render_turn or _synthesize_turn
     if request.regenerate_turn is not None and (
         not request.previous_render_id or request.regenerate_turn >= len(request.turns)
     ):
@@ -236,7 +242,7 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> di
                     voice = prior["voice"]
                 else:
                     try:
-                        frames, voice = _synthesize_turn(turn, steps)
+                        frames, voice = render_turn(turn, steps)
                     except (ValueError, LocalSpeechUnavailable) as exc:
                         raise type(exc)(f"Turn {index + 1}. {exc}") from exc
                 if position + len(frames) + (len(pause) if index else 0) > MAX_FRAMES:
@@ -252,6 +258,8 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str) -> di
                     "start_frame": position, "end_frame": end,
                     "pcm_sha256": _pcm_sha256(frames),
                 })
+                if continuity is not None:
+                    records[-1]["continuity"] = continuity
                 position = end
 
         report = {

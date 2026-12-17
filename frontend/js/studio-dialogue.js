@@ -1,4 +1,4 @@
-window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
+window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     const field = name => document.getElementById('studio-dialogue-' + name);
     const pane = field('clip');
     const voice = field('voice');
@@ -8,6 +8,12 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
     const currentAudio = field('current');
     const status = field('status');
     const reviewStatus = field('review-status');
+    const reference = field('reference');
+    const follow = field('follow');
+    const sceneName = field('scene-name');
+    const sceneStart = field('scene-start');
+    const continuityHelp = field('continuity-help');
+    const scenePrefix = 'Scene · ';
     let active = '';
     let revision = 0;
     let pending = false;
@@ -40,6 +46,60 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
         field('preview').disabled = running || pending || !voice.value || !line.value.trim();
         field('apply').disabled = running || pending || !audition;
         field('review').disabled = running || pending || reviewed || muted || Boolean(draftChanged());
+        reference.disabled = running || pending || reference.options.length <= 1;
+        follow.disabled = running || !reference.value;
+        sceneName.disabled = running;
+        sceneStart.disabled = running || pending || !sceneName.value.trim();
+    }
+
+    function sceneAt(project, position) {
+        return project.markers.filter(marker => marker.label.startsWith(scenePrefix) && marker.time <= position)
+            .sort((a, b) => b.time - a.time)[0]?.label.slice(scenePrefix.length) ?? 'Opening scene';
+    }
+
+    function describeContinuity(project, clip, asset, fresh) {
+        const scene = sceneAt(project, clip.start);
+        const take = asset.dialogue.take.continuity;
+        field('scene').textContent = 'Timeline scene · ' + scene;
+        const evidence = field('context-evidence');
+        evidence.hidden = !take;
+        if (take) {
+            const anchor = take.reference.source_sha256.slice(0, 12);
+            const recent = take.prior_turn ? ' plus a matching turn in the scene' : '';
+            evidence.textContent = `Rendered for ${take.scene.label} in r${take.project_revision} using reference ${anchor}${recent}.`;
+        }
+        const voiceOption = voice.selectedOptions[0];
+        const usable = voiceOption?.dataset.continuity === 'true';
+        const assets = new Map(project.assets.map(item => [item.id, item]));
+        const options = [new Option('Independent delivery', '')];
+        if (usable) {
+            const candidates = project.clips.filter(item => item.start < clip.start).sort((a, b) => a.start - b.start);
+            for (const candidate of candidates) {
+                const source = assets.get(candidate.asset_id);
+                const original = source?.dialogue;
+                if (!source?.available || original?.take.origin !== 'local_render' || original.take.continuity
+                        || original.take.voice.engine !== 'qwen3-voice-design'
+                        || original.draft.turn.voice_id !== voiceOption.value
+                        || original.draft.turn.language !== voiceOption.dataset.language
+                        || source.duration < 2.5 || source.duration > 15) continue;
+                const choice = new Option(`${sceneAt(project, candidate.start)} · ${candidate.start.toFixed(2)} s`, candidate.id);
+                choice.dataset.sourceHash = source.sha256;
+                options.push(choice);
+            }
+        }
+        const selected = fresh ? options.find(item => item.value === take?.reference.clip_id
+            && item.dataset.sourceHash === take.reference.source_sha256)?.value : reference.value;
+        reference.replaceChildren(...options);
+        reference.value = options.some(item => item.value === selected) ? selected : '';
+        if (fresh) {
+            sceneName.value = project.markers.find(marker => marker.time === clip.start && marker.label.startsWith(scenePrefix))
+                ?.label.slice(scenePrefix.length) || '';
+            follow.checked = take?.follow_scene ?? true;
+            field('continuity').open = Boolean(take);
+        }
+        continuityHelp.textContent = !usable ? 'Available with the local Qwen3 Base checkpoint and an Italian or English VoiceDesign voice.'
+            : options.length === 1 ? 'Generate an earlier original take with the same voice and language to use as a reference.'
+            : 'Choose an earlier take with the same delivery style. Reuse it across scenes to carry the voice forward.';
     }
 
     function update({project, clip, asset, unsaved} = {}) {
@@ -47,7 +107,8 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
         const source = asset?.dialogue;
         pane.hidden = !source;
         const key = source ? [project.id, clip.id, asset.id].join('/') : '';
-        if (key !== active) {
+        const fresh = key !== active;
+        if (fresh) {
             active = key;
             discardPreview();
             clearAudio(currentAudio);
@@ -69,6 +130,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
             }
         }
         if (!source) return;
+        describeContinuity(project, clip, asset, fresh);
         if (audition && (audition.revision !== project.revision || unsaved)) {
             discardPreview('Studio changed. Preview the current revision before replacing this clip.');
         }
@@ -84,16 +146,18 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
         adjustControls();
     }
 
-    for (const element of [voice, line, glossary]) {
+    for (const element of [voice, line, glossary, reference, follow]) {
         element.addEventListener('input', () => {
             discardPreview();
+            if (element === voice) update(snapshot());
             adjustControls();
         });
     }
+    sceneName.addEventListener('input', adjustControls);
     new MutationObserver(() => {
         if (!stored) return;
         window.aemDialogue.refreshVoiceOptions(voice, voice.value || stored.turn.voice_id);
-        adjustControls();
+        update(snapshot());
     }).observe(document.getElementById('tts-voice'), {childList:true, subtree:true});
 
     async function run(task) {
@@ -114,19 +178,23 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
     field('preview').addEventListener('click', () => run(async key => {
         const {clip} = snapshot();
         const option = voice.selectedOptions[0];
-        discardPreview('Synthesizing this turn locally…');
+        const continuity = reference.value ? {reference_clip_id:reference.value, follow_scene:follow.checked} : null;
+        discardPreview(continuity ? 'Synthesizing with the verified reference…' : 'Synthesizing this turn locally…');
         currentAudio.pause();
         const requestedRevision = revision;
         const result = await prepare(clip.id, {
             turn:{text:line.value, voice_id:option.value, language:option.dataset.language || 'en',
                 voice_profile_id:option.dataset.profileId || null},
             pronunciation:glossary.value,
+            continuity,
         });
         if (active !== key || revision !== requestedRevision || pending) return;
         audition = {render_id:result.render_id, revision:requestedRevision};
         audio.src = result.audio_url;
         audio.hidden = false;
-        status.textContent = 'Preview ready. Listen before replacing this clip.';
+        status.textContent = result.continuity?.prior_turn ? 'Preview ready. Used the reference and an earlier take in this scene.'
+            : result.continuity ? 'Preview ready. Used the fixed voice reference.'
+            : 'Preview ready. Listen before replacing this clip.';
     }));
     field('apply').addEventListener('click', () => run(async () => {
         const {project, clip} = snapshot();
@@ -136,6 +204,10 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate}) {
     }));
     field('review').addEventListener('click', () => run(async () => {
         await mutate(snapshot().clip.id, 'review', {revision});
+    }));
+    sceneStart.addEventListener('click', () => run(async () => {
+        await markScene(snapshot().clip.id, sceneName.value);
+        status.textContent = 'Scene start saved.';
     }));
 
     return {update, pause: () => {audio.pause(); currentAudio.pause();}};

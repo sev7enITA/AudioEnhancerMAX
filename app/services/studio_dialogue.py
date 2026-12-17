@@ -10,7 +10,7 @@ import soundfile as sf
 from app.config import APP_STORE_MODE
 from app.models.schemas import DialogueRequest
 from app.models.studio_dialogue import ApplyTurn, DialogueImport, DialogueSource, PreviewTurn, TurnDraft
-from app.services import dialogue, project_studio as studio
+from app.services import dialogue, project_studio as studio, studio_continuity
 from app.services.artifact_store import atomic_json, sha256_file
 
 
@@ -55,6 +55,7 @@ def stage_turn(directory, draft, record, report, frames, name, previous=None):
             "voice": record["voice"], "directions": record["directions"],
             "input_sha256": record["input_sha256"], "pcm_sha256": record["pcm_sha256"],
             "render_sha256": report["audio_sha256"], "previous_source_sha256": previous,
+            "continuity": record.get("continuity"),
         },
     })
     item = {
@@ -114,20 +115,26 @@ def preview_path(project_id: str, clip_id: str) -> Path:
 
 def preview_turn(project_id: str, clip_id: str, request: PreviewTurn, version: str, build: str) -> dict:
     project = current_project(project_id, request.revision)
-    _, asset = source_for(project, clip_id)
+    clip, asset = source_for(project, clip_id)
     if APP_STORE_MODE and request.turn.voice_profile_id:
         raise ValueError("Choose an installed voice available in this build.")
-    rendered = dialogue.render_dialogue(
-        DialogueRequest(turns=[request.turn], pronunciation=request.pronunciation), version=version, build=build,
-    )
+    draft = TurnDraft(turn=request.turn, pronunciation=request.pronunciation)
+    render_request = DialogueRequest(turns=[draft.turn], pronunciation=draft.pronunciation)
+    if request.continuity:
+        rendered, continuity = studio_continuity.preview(
+            project, clip, draft, request.continuity, render_request, version, build,
+        )
+    else:
+        rendered = dialogue.render_dialogue(render_request, version=version, build=build)
+        continuity = None
     current_project(project_id, request.revision)
     path = preview_path(project_id, clip_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json(path, {
         "preview": rendered["render_id"], "revision": request.revision, "source_sha256": asset["sha256"],
-        "draft": request.model_dump(exclude={"revision"}),
+        "draft": draft.model_dump(), "continuity": continuity,
     })
-    return rendered
+    return {**rendered, "continuity": continuity}
 
 
 def planned_replacement(project: dict, clip: dict, old: dict, new: dict) -> dict:
@@ -168,6 +175,8 @@ def apply_turn(project_id: str, clip_id: str, request: ApplyTurn) -> dict:
         record, report, frames = next(dialogue.verified_render_turns(
             stack, request.render_id, [draft.turn], draft.pronunciation,
         ))
+        if record.get("continuity") != claim.get("continuity"):
+            raise ValueError("The continuity report has changed. Preview the take again.")
         new = stage_turn(directory, draft, record, report, frames, old["name"], previous=old["sha256"])
         updated = planned_replacement(project, clip, old, new[0])
         document = document_for({**project, "clips": [updated if item["id"] == clip_id else item
@@ -190,6 +199,7 @@ def dialogue_evidence(project: dict) -> list[dict]:
         {"clip_id": clip["id"], "source_sha256": assets[clip["asset_id"]]["sha256"],
          "studio_pcm_sha256": assets[clip["asset_id"]]["pcm_sha256"],
          "included_in_mix": clip["track_id"] not in muted,
+         "timeline_scene": studio_continuity.scene_at(project["markers"], clip["start"]).model_dump(),
          "take": assets[clip["asset_id"]]["dialogue"]["take"], "review": clip["dialogue_review"]}
         for clip in project["clips"] if clip["asset_id"] in assets
     ]

@@ -109,9 +109,18 @@ def is_available(voice_id: str = "") -> bool:
     return all(matches_size(model_asset_path(asset), asset) for asset in manifest()["weights"])
 
 
-def available_voices() -> list[dict[str, str]]:
+def continuity_voice(voice_id: str) -> bool:
+    return voice_id in _VOICES
+
+
+def continuity_available() -> bool:
+    return _runtime_available() and paola_model_dir() is not None
+
+
+def available_voices() -> list[dict]:
+    continuity = continuity_available()
     voices = [
-        {"id": key, "name": name, "language": locale, "engine": ENGINE}
+        {"id": key, "name": name, "language": locale, "engine": ENGINE, "continuity": continuity}
         for key, (name, locale, _, _) in _VOICES.items()
     ] if is_available() else []
     if is_available(PAOLA_ID):
@@ -203,6 +212,32 @@ def _synthesize_paola(text: str, speed: float) -> tuple:
                          "model_revision": PAOLA_REVISION, "execution": "local-metal"}
 
 
+def context_passages(passages: list[str], voice_id: str, folder: Path, seed: int) -> tuple[list[tuple], dict]:
+    """Generate passages from one verified, local synthetic reference prompt."""
+    from app.services.tts import LocalSpeechUnavailable
+
+    if not continuity_voice(voice_id):
+        raise ValueError("Choose an Italian or English Qwen3 VoiceDesign voice for continuity.")
+    model = paola_model_dir()
+    if not _runtime_available() or model is None:
+        raise LocalSpeechUnavailable("Studio continuity needs the local Qwen3 Base checkpoint and voice runtime.")
+    name, locale, language, _ = _VOICES[voice_id]
+    request = folder / "request.json"
+    request.write_text(json.dumps(passages, ensure_ascii=False), encoding="utf-8")
+    try:
+        run_offline(runtime_python(), [
+            str(WORKER), "--model", str(model), "--language", language, "--seed", str(seed),
+            "--reference-request", str(request), "--reference-dir", str(folder),
+        ], timeout=300)
+        audio = [sf.read(folder / f"{index}.wav", dtype="float32") for index in range(len(passages))]
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        raise LocalSpeechUnavailable("The local Qwen3 continuation could not generate a complete take.") from exc
+    return audio, {
+        "voice_id": voice_id, "voice_name": name, "language": locale, "engine": "qwen3-base-icl",
+        "model": PAOLA_MODEL, "model_revision": PAOLA_REVISION, "execution": "local-metal",
+    }
+
+
 def synthesize(text: str, voice_id: str, style: str, speed: float) -> tuple:
     if voice_id == PAOLA_ID:
         return _synthesize_paola(text, speed)
@@ -231,4 +266,5 @@ def synthesize(text: str, voice_id: str, style: str, speed: float) -> tuple:
             audio, rate = sf.read(output, dtype="float32")
         except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
             raise RuntimeError("Qwen3 could not synthesize this script locally.") from exc
-    return audio, rate, {"voice_name": name, "language": locale, "model": manifest()["model"], "execution": "local-metal"}
+    return audio, rate, {"voice_name": name, "language": locale, "model": manifest()["model"],
+                         "model_revision": manifest()["revision"], "execution": "local-metal"}

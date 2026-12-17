@@ -2499,6 +2499,7 @@ async function loadTTSEngines() {
                 const option = new Option(voice.name, voice.id);
                 option.dataset.language = voice.language;
                 option.dataset.engine = engine;
+                if (voice.continuity) option.dataset.continuity = 'true';
                 return option;
             });
             group.replaceChildren(...options);

@@ -330,10 +330,14 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
 
 
 def refresh_dialogue_reviews(document, previous_document, assets, review_clip, stamp, revision, restore):
+    from app.services.studio_continuity import scene_at
+
     previous = {clip.id: clip for clip in previous_document.clips}
     old_muted = {track.id: track.muted for track in previous_document.tracks}
     muted = {track.id: track.muted for track in document.tracks}
     generated = {item["id"]: item for item in assets if item.get("dialogue")}
+    markers = [marker.model_dump() for marker in document.markers]
+    old_markers = [marker.model_dump() for marker in previous_document.markers]
     for clip in document.clips:
         asset = generated.get(clip.asset_id)
         old = previous.get(clip.id)
@@ -348,6 +352,8 @@ def refresh_dialogue_reviews(document, previous_document, assets, review_clip, s
         elif not restore:
             intact = (old and old_muted[old.track_id] == muted[clip.track_id]
                       and old.model_dump(exclude={"dialogue_review"}) == clip.model_dump(exclude={"dialogue_review"}))
+            if intact and asset["dialogue"]["take"].get("continuity"):
+                intact = scene_at(old_markers, old.start) == scene_at(markers, clip.start)
             clip.dialogue_review = old.dialogue_review if intact else None
 
 
@@ -1040,6 +1046,7 @@ def reopen_portable(upload) -> dict:
             created = create_project(document.name)
             project_id = created["id"]
             imported = {}
+            imported_assets = []
             for identity, entry in sources.items():
                 source = DialogueSource.model_validate(entry["dialogue"]) if "dialogue" in entry else None
                 if source:
@@ -1050,12 +1057,15 @@ def reopen_portable(upload) -> dict:
                 if item["sha256"] != entry["sha256"]:
                     raise ValueError("A source differs from the SHA-256 recorded in the project.")
                 imported[identity] = item["id"]
+                imported_assets.append(item)
             for clip in document.clips:
                 clip.asset_id = imported[clip.asset_id]
                 clip.dialogue_review = None
             for cue in document.captions:
                 if cue.asset_id:
                     cue.asset_id = imported[cue.asset_id]
+            from app.services.studio_continuity import verify_portable_lineage
+            verify_portable_lineage(project_id, imported_assets)
             restored = save_project(project_id, created["revision"], document, "Opened consolidated project",
                                     preserve_review_history=True)
             success = True

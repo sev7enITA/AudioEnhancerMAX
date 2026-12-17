@@ -70,6 +70,7 @@
         snapshot:dialogueSnapshot,
         prepare:prepareDialogueTake,
         mutate:mutateDialogueTake,
+        markScene:markDialogueScene,
     });
 
     async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
@@ -821,6 +822,17 @@
         await flush();
         if (project.id !== id || selected !== clipId) throw new Error('Select the dialogue clip again.');
         return request(`${location()}/dialogue/${studioId(clipId)}/preview`, {revision:project.revision, ...draft});
+    }
+
+    async function markDialogueScene(clipId, name) {
+        await flush();
+        const clip = selectedClip();
+        if (clip?.id !== clipId || !name.trim()) throw new Error('Select a clip and enter a scene name.');
+        const atStart = marker => marker.label.startsWith('Scene · ') && marker.time === clip.start;
+        const markers = project.markers.filter(marker => !atStart(marker));
+        if (markers.length >= 128) throw new Error('This project already has 128 markers.');
+        change({...project, markers:[...markers, {time:clip.start, label:`Scene · ${name.trim()}`}]}, 'Set dialogue scene', false);
+        await flush();
     }
 
     async function changeDialogueProject(url, body, selectedAfter) {
