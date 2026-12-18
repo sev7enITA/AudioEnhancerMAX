@@ -8,6 +8,7 @@ from typing import BinaryIO
 import numpy as np
 
 from app.release import APP_BUILD, APP_VERSION
+from app.services import wave_structure
 from app.services.content_credentials import CredentialsError, CredentialsUnavailable, MEDIA_TYPES, inspect_stream
 
 SCHEMA = "audioenhancermax.media-verification.v1"
@@ -143,6 +144,8 @@ def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int, au
         "credentials": credentials,
         "audio": audio,
     }
+    if suffix == ".wav":
+        report["structure"] = wave_structure.inspect(stream, size_bytes)
     if audioseal:
         from app.services.audioseal_detector import evaluate
 

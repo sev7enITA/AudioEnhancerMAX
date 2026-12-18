@@ -786,7 +786,7 @@
         <details class="card studio-verifier" id="credentials-inspector" hidden>
             <summary><img class="icon-img inline-icon" src="/static/img/icons/content-credentials.svg" alt=""> Close C2PA verification</summary>
             <h2>Verify C2PA</h2>
-            <p class="text-sm text-muted">Check C2PA and audio measurements for the file received. Supports WAV, MP3, FLAC, M4A, MP4 and MOV. Verification runs on this Mac.</p>
+            <p class="text-sm text-muted">Check C2PA, audio measurements and WAV structure for the file received. Supports WAV, MP3, FLAC, M4A, MP4 and MOV. Verification runs on this Mac.</p>
             <div class="studio-verifier-source">
                 <label for="credentials-file">Media to verify</label>
                 <input type="file" id="credentials-file" accept=".wav,.mp3,.flac,.m4a,.mp4,.mov">
@@ -813,6 +813,16 @@
                 </div>
                 <p id="media-verification-declared-processing" class="text-sm" hidden></p>
                 <p id="media-verification-audio" class="text-sm"></p>
+                <details id="media-wave-structure" class="media-verification-comparison" hidden>
+                    <summary>WAV structure</summary>
+                    <p id="media-wave-structure-status" class="text-sm"></p>
+                    <ul id="media-wave-structure-findings" class="text-sm"></ul>
+                    <ol id="media-wave-structure-chunks" class="text-sm"></ol>
+                    <label for="media-wave-baseline">Compare with a saved WAV verification report</label>
+                    <input id="media-wave-baseline" type="file" accept=".json,application/json">
+                    <p id="media-wave-baseline-status" class="text-sm" role="status"></p>
+                    <ul id="media-wave-baseline-changes" class="text-sm"></ul>
+                </details>
                 <p id="media-verification-watermark" class="text-sm" hidden></p>
                 <svg id="media-verification-waveform" viewBox="0 0 256 48" class="text-muted" width="256" height="48" role="img" aria-label="Peak envelope of the analyzed audio"></svg>
                 <p class="text-sm text-muted">Use these signals to guide a review. The downloaded summary contains the received file’s fingerprint and is unsigned.</p>

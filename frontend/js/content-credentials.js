@@ -146,6 +146,136 @@
         }
     });
 
+    const wavePanel = document.getElementById('media-wave-structure');
+    const waveStatus = document.getElementById('media-wave-structure-status');
+    const waveFindings = document.getElementById('media-wave-structure-findings');
+    const waveChunks = document.getElementById('media-wave-structure-chunks');
+    const waveBaseline = document.getElementById('media-wave-baseline');
+    const waveBaselineStatus = document.getElementById('media-wave-baseline-status');
+    const waveBaselineChanges = document.getElementById('media-wave-baseline-changes');
+    let waveComparison = null;
+    let waveRequest = 0;
+    const waveFields = ['tag','channels','sample_rate_hz','byte_rate','block_align','bits_per_sample'];
+    const waveMessages = {
+        'short-header':'The file ends before the RIFF header.',
+        'unsupported-container':'This container is outside the RIFF/WAVE structure check.',
+        'invalid-riff-size':'The declared RIFF size ends inside the header.',
+        'truncated-riff':'The declared RIFF extent continues beyond the file.',
+        'outside-riff':'Bytes follow the declared RIFF extent.',
+        'short-chunk-header':'A chunk header is incomplete.',
+        'chunk-past-boundary':'A declared chunk continues beyond the inspected extent.',
+        'missing-padding':'An odd-sized chunk lacks its alignment byte.',
+        'short-format':'The format chunk cannot hold the base WAVE structure.',
+        'short-broadcast-extension':'The broadcast extension is shorter than its fixed header.',
+        'chunk-limit-reached':'The inspection stopped at its 256-chunk limit.',
+        'missing-format':'The format chunk was not found.',
+        'multiple-format':'More than one format chunk was found.',
+        'missing-audio-data':'A top-level audio data chunk was not found.',
+        'multiple-audio-data':'More than one top-level audio data chunk was found.',
+        'inconsistent-pcm-format':'The declared PCM geometry is inconsistent.',
+        'partial-pcm-frame':'A data chunk ends inside a PCM frame.',
+    };
+    const number = value => Number.isSafeInteger(value) && value >= 0;
+    const chunkGeometry = chunk => [chunk.header_offset, chunk.declared_bytes];
+    const chunkValid = chunk => chunk && typeof chunk.id === 'string' && chunk.id.length <= 12
+        && chunkGeometry(chunk).every(number);
+    function addLine(parent, content) {
+        const row = document.createElement('li');
+        row.textContent = content;
+        parent.appendChild(row);
+    }
+
+    function showWaveStructure(structure) {
+        wavePanel.hidden = !structure;
+        wavePanel.open = false;
+        waveFindings.replaceChildren();
+        waveChunks.replaceChildren();
+        waveBaselineStatus.textContent = '';
+        waveBaselineChanges.replaceChildren();
+        waveBaseline.disabled = !structure || !['mapped','findings'].includes(structure.status);
+        if (!structure) return;
+        const summaries = {
+            'mapped':'The top-level RIFF/WAVE structure was mapped.',
+            'findings':'The structure was mapped with findings.',
+            'incomplete':'Only part of the structure could be mapped.',
+            'not-covered':'The RIFF/WAVE structure check does not cover this header.',
+        };
+        waveStatus.textContent = summaries[structure.status];
+        const facts = [];
+        const format = structure.wave_format;
+        if (format) facts.push(`${format.channels} channel(s), ${format.sample_rate_hz} Hz, ${format.bits_per_sample} bits`);
+        if (structure.broadcast_extension_version !== null) {
+            facts.push(`Broadcast extension version ${structure.broadcast_extension_version}`);
+        }
+        if (structure.outside_riff_bytes) facts.push(`${structure.outside_riff_bytes} byte(s) outside RIFF`);
+        if (facts.length) waveStatus.textContent += ' ' + facts.join(' · ') + '.';
+        for (const finding of structure.findings) {
+            const message = waveMessages[finding.code] || finding.code;
+            addLine(waveFindings, message + (finding.offset === null ? '' : ` Byte ${finding.offset}.`));
+        }
+        for (const chunk of structure.chunks) {
+            addLine(waveChunks, `${chunk.id.trim()} · header byte ${chunk.header_offset} · ${chunk.declared_bytes} payload bytes`);
+        }
+    }
+
+    function structureChanges(baseline, latest) {
+        const fields = [...waveFields.map(name=>[name,baseline.wave_format?.[name],latest.wave_format?.[name]]),
+            ['Broadcast extension version',baseline.broadcast_extension_version,latest.broadcast_extension_version],
+            ['Bytes outside RIFF',baseline.outside_riff_bytes,latest.outside_riff_bytes]];
+        const changes = fields.filter(([,a,b])=>a!==b).map(([field,from,to])=>({
+            field, before:from??null, after:to??null,
+        }));
+        const keyByOccurrence = (structure) => {
+            const counts = new Map(), chunks = new Map();
+            for (const chunk of structure.chunks) {
+                const sequence = (counts.get(chunk.id) ?? 0) + 1;
+                counts.set(chunk.id, sequence);
+                chunks.set(`${chunk.id.trim()} #${sequence}`,chunkGeometry(chunk));
+            }
+            return chunks;
+        };
+        const before = keyByOccurrence(baseline), after = keyByOccurrence(latest);
+        for (const field of new Set([...before.keys(),...after.keys()])) {
+            const a = before.get(field) ?? null, b = after.get(field) ?? null;
+            if (JSON.stringify(a)!==JSON.stringify(b)) changes.push({field,before:a,after:b});
+        }
+        return changes;
+    }
+
+    waveBaseline.addEventListener('change', async () => {
+        const file = waveBaseline.files[0];
+        const latest = currentReport;
+        if (!file || !latest?.structure) return;
+        const request = ++waveRequest;
+        waveComparison = null;
+        waveBaseline.value = '';
+        waveBaselineStatus.textContent = 'Reading the baseline report locally…';
+        waveBaselineChanges.replaceChildren();
+        try {
+            if (file.size < 1 || file.size > 256 * 1024) throw new Error('Choose a WAV verification report up to 256 KiB.');
+            const previous = JSON.parse(await file.text());
+            if (request !== waveRequest || latest !== currentReport) return;
+            const source = normalizeFingerprint(previous?.asset?.sha256);
+            const baseline = previous?.structure;
+            if (!source || baseline?.schema !== 'audioenhancermax.wave-structure/v1'
+                || !['mapped','findings'].includes(baseline.status)
+                || !Array.isArray(baseline.chunks) || baseline.chunks.length > 256 || !baseline.chunks.every(chunkValid)
+                || !waveFields.every(key => baseline.wave_format == null || number(baseline.wave_format[key]))
+                || !number(baseline.outside_riff_bytes)
+                || !(baseline.broadcast_extension_version === null || number(baseline.broadcast_extension_version))) {
+                throw new Error('Choose a report with a complete top-level RIFF/WAVE map.');
+            }
+            const changes = structureChanges(baseline,latest.structure);
+            waveComparison = {baseline_sha256:source, changes};
+            waveBaselineStatus.textContent = `${changes.length} structural change(s). Chunk values are [header offset, payload bytes].`;
+            for (const {field,before,after} of changes) {
+                addLine(waveBaselineChanges,`${field}: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+            }
+        } catch (error) {
+            if (request === waveRequest) waveBaselineStatus.textContent = error.message;
+        }
+    });
+
     fileInput.addEventListener('change', async () => {
         const file = fileInput.files[0];
         if (!file) return;
@@ -158,6 +288,9 @@
         linkedReportStatus.textContent = '';
         linkedReportCheck.hidden = true;
         evidence.hidden = true;
+        waveRequest += 1;
+        waveComparison = null;
+        showWaveStructure(null);
         fileInput.disabled = true;
         inspectionStatus.textContent = 'Verifying the received file…';
         try {
@@ -210,6 +343,7 @@
             }
             delete report.audio.waveform_peak;
             currentReport = report;
+            showWaveStructure(report.structure);
             evidence.hidden = false;
         } catch (error) {
             inspectionStatus.textContent = error.message;
@@ -225,6 +359,7 @@
         const report = {...currentReport};
         if (expected) report.fingerprint_comparison = compareFingerprint(expected, currentReport.asset.sha256);
         if (linkedComparison) report.linked_report_comparison = linkedComparison;
+        if (waveComparison) report.structure_comparison = waveComparison;
         const json = new Blob([JSON.stringify(report, null, 2) + '\n'], {type: 'application/json'});
         const url = URL.createObjectURL(json);
         const anchor = document.createElement('a');
