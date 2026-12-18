@@ -4105,6 +4105,177 @@
         "it": "L’app firmata ha eseguito 12 casi su catene e CSR con la rete bloccata. Ha distinto pin confermato e non confermato e rifiutato errori di chiave, validità, finalità e firme degli emittenti."
       },
       "dataSHA256": "c8492f3137e3076b97917b3f141d71c090ccdefc18e907c6cca19b82154cbd56"
+    },
+    {
+      "@id": "#macos-direct-4-2-35-4-2-36",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.35",
+      "buildNumber": "4.2.36",
+      "revision": "f11dc71",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f18",
+      "@type": "Proposal",
+      "name": {
+        "en": "Offline research speech screening",
+        "it": "Analisi sperimentale offline del parlato"
+      },
+      "identifier": "F18",
+      "priority": "Research",
+      "motivates": {
+        "@id": "#f18-feature"
+      },
+      "localMilestone": {
+        "@id": "#f18-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f18"
+    },
+    {
+      "@id": "#f18-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Offline research speech screening",
+        "it": "Analisi sperimentale offline del parlato"
+      },
+      "description": {
+        "en": "Run a pinned local Nes2Net model on English research speech segments. Report model output, analyzed windows and abstentions without a classification threshold.",
+        "it": "Esegue un modello Nes2Net fissato su segmenti di parlato inglese per ricerca. Registra output del modello, finestre e astensioni senza soglia di classificazione."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f18"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f18"
+      },
+      "exposedIn": {
+        "@id": "#f18-surface"
+      },
+      "governedBy": [
+        {
+          "@id": "#f18-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f18-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f18-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f18-macos-direct"
+      }
+    },
+    {
+      "@id": "#f18-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Speech-screening command in the signed Mac app",
+        "it": "Comando di analisi del parlato nell’app Mac firmata"
+      },
+      "command": "AudioEnhancerMAX --speech-screening",
+      "description": {
+        "en": "Run a pinned local Nes2Net model on English research speech segments. Report model output, analyzed windows and abstentions without a classification threshold.",
+        "it": "Esegue un modello Nes2Net fissato su segmenti di parlato inglese per ricerca. Registra output del modello, finestre e astensioni senza soglia di classificazione."
+      }
+    },
+    {
+      "@id": "#f18-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Unsigned screening research report",
+        "it": "Report non firmato di analisi sperimentale"
+      },
+      "description": {
+        "en": "Contains original audio SHA-256, model and voice-activity hashes, runtime, local analysis scope, scores and abstention reasons.",
+        "it": "Contiene SHA-256 dell’audio originale, impronte del modello e del VAD, runtime, perimetro locale, punteggi e motivi delle astensioni."
+      }
+    },
+    {
+      "@id": "#f18-control",
+      "@type": "Control",
+      "name": {
+        "en": "Pinned model and withheld screening verdict",
+        "it": "Modello vincolato e giudizio di screening sospeso"
+      },
+      "description": {
+        "en": "The CLI abstains outside declared language and signal scope. Human adjudication and calibrated thresholds require an independently labelled corpus.",
+        "it": "La CLI si astiene fuori perimetro di lingua e segnale. Giudizio umano e soglie calibrate richiedono un corpus etichettato indipendente."
+      }
+    },
+    {
+      "@id": "#f18-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent language and codec validation",
+        "it": "Validazione indipendente per lingua e codec"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Run a held-out corpus per language and codec with false positive, false negative and abstention rates and validate the model before operational use.",
+        "it": "Usa un corpus indipendente per lingua e codec e misura falsi positivi, falsi negativi e astensioni prima dell’uso operativo."
+      }
+    },
+    {
+      "@id": "#f18-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F18 · Offline research speech screening",
+        "it": "F18 · Analisi sperimentale offline del parlato"
+      },
+      "feature": {
+        "@id": "#f18-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f18"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-35-4-2-36"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f18-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f18-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f18"
+    },
+    {
+      "@id": "#f18-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed offline speech screening cases",
+        "it": "Casi di analisi del parlato da app firmata offline"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-35-4-2-36"
+      },
+      "verifies": {
+        "@id": "#f18-control"
+      },
+      "observedOn": {
+        "@id": "#f18-surface"
+      },
+      "description": {
+        "en": "Two English speech samples produced raw scores. Italian, silence and wrong model bytes produced three distinct abstentions. These checks cover operation and evidence binding; error rates remain unmeasured.",
+        "it": "Due campioni inglesi hanno prodotto punteggi grezzi. Italiano, silenzio e byte errati del modello hanno prodotto tre astensioni distinte. Le prove coprono funzionamento e collegamento alle evidenze. I tassi di errore restano da misurare."
+      },
+      "dataSHA256": "12fc31ba75963f89d55bfb054836205ac0504fd3b24357fdf24688e6f8cda3b9"
     }
   ]
 }

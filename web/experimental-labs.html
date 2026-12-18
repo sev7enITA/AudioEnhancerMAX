@@ -295,6 +295,15 @@
 <details class="card" data-effort="5" data-phase="Ricerca" data-score="52" id="f18">
 <summary><span class="card-title">F18 · Deepfake screening with abstention</span>
 <span class="card-meta"><span class="card-phase">Exploratory research</span><span>52/100</span><span>5–10 person-weeks</span></span></summary>
+<!-- feature-atlas-f18:start -->
+<div class="card-body" aria-label="F18 · Offline research speech screening">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.35 build 4.2.36</p>
+<p>Run a pinned local Nes2Net model on English research speech segments. Report model output, analyzed windows and abstentions without a classification threshold.</p>
+<p><strong>Next gate</strong> · Independent language and codec validation. Run a held-out corpus per language and codec with false positive, false negative and abstention rates and validate the model before operational use.</p>
+<p><a href="feature-atlas.html#f18">Feature Atlas</a> · <a href="feature-graph.html#f18-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f18" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f18:end -->
 <div class="card-body"><p>Use a local model with verified weights. Report risk by language and codec, mark affected intervals and identify cases that cannot be assessed. Review the unprocessed recording as received.</p><dl><dt>Source</dt><dd>Protocol SIFT, ASVspoof, audio authentication studies</dd><dt>Acceptance criteria</dt><dd>Measure false-positive and false-negative rates, coverage and abstention for Italian and English subgroups. Set a publication threshold only after determining acceptable risk and obtaining independent test results.</dd><dt>Finder, CLI and other apps</dt><dd>Use Studio or an experimental CLI. Finder can import an existing report and avoids presenting a pass/fail authenticity badge on the file.</dd><dt>Comparison</dt><dd><a href="https://elevenlabs.io/docs/eleven-creative/audio-tools/audio-detector">ElevenLabs Audio Detector</a> focuses on watermarks and its own models. Comparison on the same corpus before declaring advantages.</dd></dl><a class="card-anchor" href="#f18">Link to proposal F18</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="Ricerca" data-score="71" id="f19">
