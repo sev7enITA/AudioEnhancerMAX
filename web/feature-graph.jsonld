@@ -1526,6 +1526,9 @@
         },
         {
           "@id": "#f05-signed-reviewer-receipt"
+        },
+        {
+          "@id": "#f05-reviewer-response"
         }
       ],
       "supportsFormat": {
@@ -1549,8 +1552,8 @@
         }
       ],
       "description": {
-        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command.",
-        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline."
+        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command. An independently signed response can return per-clip listening decisions to the sender for the exact handoff.",
+        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline. Una risposta con firma indipendente restituisce al mittente le decisioni di ascolto per clip sul passaggio esatto."
       },
       "supportedBy": {
         "@id": "#f05-signed-handoff-qa"
@@ -1723,7 +1726,30 @@
       "version": "4.2.23",
       "buildNumber": "4.2.24",
       "revision": "c1b1a19",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f05-dialogue-qa"
+        },
+        {
+          "@id": "#f05-studio-qa"
+        },
+        {
+          "@id": "#f05-privacy-qa"
+        },
+        {
+          "@id": "#f05-conversation-qa"
+        },
+        {
+          "@id": "#f05-system-voice-rights"
+        },
+        {
+          "@id": "#f05-local-review-handoff"
+        },
+        {
+          "@id": "#f05-review-boundary"
+        }
+      ]
     },
     {
       "@id": "#f05-voice-rights-pilot",
@@ -1774,7 +1800,7 @@
         "@id": "#proposal-f05"
       },
       "build": {
-        "@id": "#macos-direct-4-2-23-4-2-24"
+        "@id": "#macos-direct-4-2-49-4-2-50"
       },
       "stage": "local-pilot",
       "nextGate": {
@@ -1782,30 +1808,12 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f05-dialogue-qa"
-        },
-        {
-          "@id": "#f05-studio-qa"
-        },
-        {
-          "@id": "#f05-privacy-qa"
-        },
-        {
-          "@id": "#f05-conversation-qa"
-        },
-        {
-          "@id": "#f05-system-voice-rights"
-        },
-        {
-          "@id": "#f05-local-review-handoff"
-        },
-        {
-          "@id": "#f05-review-boundary"
+          "@id": "#f05-peer-response-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f05",
       "pilot": {
-        "@id": "#f05-voice-rights-pilot"
+        "@id": "#f05-review-return-pilot"
       }
     },
     {
@@ -5363,6 +5371,104 @@
         "it": "Studio a 375 e 1.440 pixel ha esportato i WAV di originale, revisione e residuo, il report e la decisione firmata per 426.282 frame allineati. Un comando locale con rete disabilitata ha verificato i quattro hash firmati, la firma Ed25519 e l’impronta chiave fornita a parte. La revisione salvata è rimasta inalterata."
       },
       "dataSHA256": "1013c1856dafef993942a1fd004b3474ead10c002f719f8140826af4791b5606"
+    },
+    {
+      "@id": "#macos-direct-4-2-49-4-2-50",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.49",
+      "buildNumber": "4.2.50",
+      "revision": "115263d",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-reviewer-response",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Independent Studio clip review response",
+        "it": "Risposta indipendente di revisione delle clip Studio"
+      },
+      "description": {
+        "en": "A separately signed response binds individual listening decisions and source hashes to the exact handoff ZIP and receipt. It carries a recipient reference digest and a self-declared reviewer identity.",
+        "it": "Una risposta con firma distinta lega le singole decisioni di ascolto e gli hash delle sorgenti allo ZIP e alla ricevuta esatti. Registra il digest del riferimento al destinatario e l’autodichiarazione del revisore."
+      }
+    },
+    {
+      "@id": "#f05-peer-response-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed response from a second isolated Studio profile",
+        "it": "Risposta firmata da un secondo profilo Studio isolato"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-49-4-2-50"
+      },
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-bound-decisions"
+        },
+        {
+          "@id": "#local-execution"
+        },
+        {
+          "@id": "#f05-reviewer-response"
+        }
+      ],
+      "reuses": {
+        "@id": "#f05-signed-handoff-qa"
+      },
+      "description": {
+        "en": "A second local Studio profile used a distinct signing key to return one listening decision on an exact two-clip handoff. The signed offline command matched the original ZIP and delivery receipt and both independently supplied keys. One clip remained awaiting review. No raw recipient reference, script or audio was embedded in the response.",
+        "it": "Un secondo profilo Studio locale ha usato una chiave distinta per restituire una decisione di ascolto su un passaggio esatto di due clip. Il comando offline firmato ha verificato ZIP, ricevuta e le due chiavi fornite separatamente. Una clip è rimasta in attesa. Il riferimento al destinatario, il testo e l’audio non sono inclusi nella risposta."
+      },
+      "dataSHA256": "aade33b8bd4dd87ed3497d8283c1dc052928c0fc99775514a2f96eb94008d2fb"
+    },
+    {
+      "@id": "#f05-review-return-pilot",
+      "@type": "Milestone",
+      "name": {
+        "en": "Local signed return and rights pilot",
+        "it": "Pilota locale di restituzione firmata e diritti vocali"
+      },
+      "result": "partial",
+      "description": {
+        "en": "The isolated receiving profile returned one signed decision while a second clip remained unreviewed. The previous synthetic voice rights and handoff tests retain their original evidence. The named human pilot remains open.",
+        "it": "Il profilo ricevente isolato ha restituito una decisione firmata e una seconda clip è rimasta in attesa. I collaudi precedenti sui diritti e sul passaggio delle voci sintetiche conservano le proprie evidenze. Resta aperto il pilota con una persona identificata."
+      },
+      "stage": "local-pilot",
+      "feature": {
+        "@id": "#dialogue-studio-ai-governance"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-49-4-2-50"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f05-peer-response-qa"
+        }
+      ],
+      "nextGate": {
+        "@id": "#f05-assigned-reviewer"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html#f05",
+      "pilot": {
+        "@id": "#f05-voice-rights-pilot"
+      }
     }
   ]
 }
