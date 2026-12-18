@@ -1752,6 +1752,23 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 <button type="button" class="btn btn-secondary" id="dialogue-to-studio">Add to Studio</button>
                             </div>
                         </section>
+                        <details class="dialogue-pronunciation" id="dialogue-conversation">
+                            <summary>Voice conversation</summary>
+                            <label for="dialogue-conversation-language">Language</label>
+                            <select id="dialogue-conversation-language">
+                                <option value="it">Italiano</option>
+                                <option value="en">English</option>
+                            </select>
+                            <label for="dialogue-conversation-context">Session context (optional)</label>
+                            <textarea id="dialogue-conversation-context" rows="2" maxlength="1200"></textarea>
+                            <p id="dialogue-conversation-status" class="speech-voice-status" role="status">Speak after starting. Microphone audio and conversation text stay in session memory.</p>
+                            <div class="dialogue-actions">
+                                <button type="button" class="btn btn-primary" id="dialogue-conversation-start">Start voice conversation</button>
+                                <button type="button" class="btn btn-secondary" id="dialogue-conversation-end" hidden>End conversation</button>
+                                <a class="btn btn-secondary" id="dialogue-conversation-report" hidden>Conversation evidence</a>
+                            </div>
+                            <ol id="dialogue-conversation-transcript" aria-label="Conversation transcript" hidden></ol>
+                        </details>
                     </div>
                     <template id="dialogue-turn-template">
                         <fieldset class="dialogue-turn">
@@ -2421,6 +2438,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/app.js"></script>
 <script src="/static/js/audio-preview.js"></script>
 <script src="/static/js/dialogue-live.js"></script>
+<script src="/static/js/dialogue-conversation.js"></script>
 <script src="/static/js/dialogue.js"></script>
 <script src="/static/js/workspace.js"></script>
 <script src="/static/js/saved-workspaces.js"></script>

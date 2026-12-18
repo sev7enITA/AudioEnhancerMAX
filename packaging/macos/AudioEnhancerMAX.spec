@@ -45,6 +45,16 @@ if missing_model_files:
 datas.append((str(WHISPER_MODEL_DIR), "models/faster-whisper-medium"))
 binaries = collect_dynamic_libs("c2pa")
 if DISTRIBUTION == "direct":
+    conversation_root = Path(os.getenv("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+    conversation_snapshot = (conversation_root / "huggingface" / "hub" /
+                             "models--Systran--faster-whisper-base" / "snapshots" /
+                             "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66")
+    conversation_dir = Path(os.getenv("AEMAX_CONVERSATION_MODEL_DIR", str(conversation_snapshot)))
+    missing_conversation_files = sorted(name for name in required_model_files if not (conversation_dir / name).is_file())
+    if missing_conversation_files:
+        raise SystemExit("Set AEMAX_CONVERSATION_MODEL_DIR to the local Dialogue Whisper Base snapshot. Missing: "
+                         + ", ".join(missing_conversation_files))
+    datas.append((str(conversation_dir), "models/faster-whisper-base"))
     datas.extend([
         (str(ROOT / "app" / "resources" / "expressive" / "assets.json"), "app/resources/expressive"),
         (str(ROOT / "app" / "resources" / "expressive" / "worker.py"), "app/resources/expressive"),
@@ -52,9 +62,9 @@ if DISTRIBUTION == "direct":
     ])
     datas.extend(copy_metadata("asn1crypto"))
     datas.extend(copy_metadata("qrcode"))
-    for program in ("IPASpeech", "SceneTranslation"):
+    for program in ("IPASpeech", "SceneTranslation", "DialogueConversation"):
         executable = Path(workpath) / f"AudioEnhancerMAX-{program}"
-        swift_flags = ["-parse-as-library"] if program == "SceneTranslation" else []
+        swift_flags = ["-parse-as-library"] if program != "IPASpeech" else []
         subprocess.run([
             "/usr/bin/xcrun", "swiftc", *swift_flags, "-O", "-target", "arm64-apple-macos13.0",
             str(ROOT / "packaging" / "macos" / "speech" / f"{program}.swift"), "-o", str(executable),
@@ -142,7 +152,7 @@ app = BUNDLE(
         "LSApplicationCategoryType": "public.app-category.music",
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
-        "NSMicrophoneUsageDescription": "AudioEnhancerMAX uses your microphone when you start a Studio recording or enable voice interruption in Dialogue. Dialogue analyzes speech activity locally.",
+        "NSMicrophoneUsageDescription": "AudioEnhancerMAX uses your microphone when you start a Studio recording, enable voice interruption, or start a voice conversation. Dialogue processes microphone audio locally.",
         "NSLocalNetworkUsageDescription": "AudioEnhancerMAX uses the local network for the companion devices and trusted audio workers you choose to connect.",
         "NSBonjourServices": ["_aemax-pair._tcp", "_aemax-phone._udp"],
         "NSHumanReadableCopyright": "Copyright (c) 2026 Fabrizio Degni",

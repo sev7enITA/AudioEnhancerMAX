@@ -19,15 +19,18 @@ AudioEnhancerMAX does not prevent replacement or reverse engineering of these
 libraries for the purpose of debugging modifications, as permitted by the
 applicable license.
 
-## Faster-Whisper and bundled Whisper Medium model
+## Faster-Whisper and bundled Whisper models
 
 The Faster-Whisper software and the `Systran/faster-whisper-medium` model are
 distributed under the MIT license. The model is a CTranslate2 conversion of
 OpenAI's Whisper Medium model and is stored entirely inside each macOS build.
-Studio subtitle generation loads the model locally at runtime.
+Studio subtitle generation loads the model locally at runtime. The direct Mac build
+also bundles the MIT-licensed CTranslate2 conversion of Whisper Base for
+Dialogue voice conversation.
 
 - Faster-Whisper: https://github.com/SYSTRAN/faster-whisper
-- Model card: https://huggingface.co/Systran/faster-whisper-medium
+- Whisper Medium model card: https://huggingface.co/Systran/faster-whisper-medium
+- Whisper Base model card: https://huggingface.co/Systran/faster-whisper-base
 - Original Whisper project: https://github.com/openai/whisper
 
 Additional Python package license metadata is preserved in the bundled

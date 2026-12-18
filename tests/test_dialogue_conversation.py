@@ -1,0 +1,152 @@
+from base64 import b64decode
+from hashlib import sha256
+import json
+
+from fastapi.testclient import TestClient
+import pytest
+from starlette.websockets import WebSocketDisconnect
+
+from app.main import app
+from app.services import dialogue_conversation as conversation, dialogue_live
+from app.services import dialogue_voice_activity as vad
+
+
+ORIGIN = "http://127.0.0.1"
+PATH = "/api/tts/dialogue/conversation"
+NOTES = "A private session note."
+QUESTIONS = ["I travel to Turin tomorrow.", "Which city?"]
+ANSWERS = ["Have a safe trip.", "You are travelling to Turin tomorrow."]
+
+
+@pytest.fixture
+def local(tmp_path, monkeypatch):
+    context = []
+    questions = iter(QUESTIONS)
+
+    class Detector:
+        blocks = echo_blocks = 0
+        speaking = False
+        policy = {"engine": "test-detector"}
+
+        def detect(self, packet):
+            frame, _ = vad.HEADER.unpack_from(packet)
+            self.blocks += 1
+            self.speaking = not self.speaking
+            return {"edge": "speech_start" if self.speaking else "speech_end",
+                    "candidate_graph_frame": frame, "detected_graph_frame": frame}
+
+    async def sentences(language, prompt):
+        assert language == "en"
+        context.append(json.loads(prompt))
+        yield ANSWERS[len(context) - 1]
+
+    monkeypatch.setattr(vad, "VoiceActivity", Detector)
+    monkeypatch.setattr(conversation.engine, "prepare", lambda _: {"asr": {"engine": "test"}})
+    monkeypatch.setattr(conversation.engine, "recognize", lambda *_: next(questions))
+    monkeypatch.setattr(conversation.engine, "response_sentences", sentences)
+    monkeypatch.setattr(conversation.engine, "speak", lambda *_: (b"\x20\x00" * 3200, {"engine": "test"}))
+    monkeypatch.setattr(conversation, "get_output_path",
+                        lambda identity, suffix, ext: tmp_path / (identity + suffix + ext))
+    return TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 14011)), context
+
+
+def connect(client, origin=ORIGIN):
+    return client.websocket_connect("ws://127.0.0.1" + PATH, headers={"Origin": origin},
+                                    subprotocols=[dialogue_live.PROTOCOL])
+
+
+def start(wire):
+    wire.send_json({"type": "start", "language": "en", "context": NOTES})
+    assert wire.receive_json()["type"] == "preparing"
+    assert wire.receive_json()["type"] == "start"
+
+
+def mic(wire, frame):
+    wire.send_bytes(vad.HEADER.pack(frame, 0) + bytes(vad.BLOCK * 2))
+
+
+def turn_begin(wire, turn, frame):
+    mic(wire, frame)
+    assert wire.receive_json() == {"type": "listening", "turn": turn}
+    mic(wire, frame + vad.BLOCK)
+    assert wire.receive_json() == {"type": "working", "turn": turn}
+    assert wire.receive_json() == {"type": "transcript", "turn": turn, "text": QUESTIONS[turn - 1], "final": True}
+    assert wire.receive_json() == {"type": "reply", "turn": turn}
+    assert wire.receive_json() == {"type": "answer", "turn": turn, "text": ANSWERS[turn - 1]}
+
+
+def played(wire, turn, graph_frame):
+    pcm = bytearray()
+    while (packet := wire.receive_json())["type"] == "audio":
+        assert packet["offset"] == len(pcm) // 2
+        if not pcm:
+            wire.send_json({"type": "first_audio", "turn": turn, "graph_frame": graph_frame})
+        pcm.extend(b64decode(packet["pcm"]))
+        wire.send_json({"type": "played", "turn": turn, "frame": len(pcm) // 2})
+    assert packet == {"type": "reply_end", "turn": turn, "frames": len(pcm) // 2}
+    wire.send_json({"type": "finished", "turn": turn, "frame": len(pcm) // 2})
+    assert wire.receive_json() == {"type": "ready", "turn": turn}
+    return sha256(pcm).hexdigest()
+
+
+def test_context_and_playback_evidence(local, tmp_path):
+    client, context = local
+    with connect(client) as wire:
+        start(wire)
+        turn_begin(wire, 1, 0)
+        first = played(wire, 1, 24000)
+        turn_begin(wire, 2, 48000)
+        second = played(wire, 2, 72000)
+        wire.send_json({"type": "stop"})
+        receipt = wire.receive_json()
+
+    assert context[1]["conversation"] == [{"role": "user", "text": QUESTIONS[0]},
+                                         {"role": "assistant", "text": ANSWERS[0]},
+                                         {"role": "user", "text": QUESTIONS[1]}]
+    report = receipt["report"]
+    assert report["status"] == "stopped"
+    assert report["notes_sha256"] == sha256(NOTES.encode()).hexdigest()
+    assert report["models"]["activity"]["engine"] == "test-detector"
+    assert [turn["pcm_sha256"] for turn in report["turns"]] == [first, second]
+    assert [turn["quiet_to_first_audio_ms"] for turn in report["turns"]] == [968, 968]
+    assert all(turn["status"] == "complete" for turn in report["turns"])
+    assert report["microphone"]["raw_audio_saved"] is False
+    assert report["microphone"]["conversation_text_saved"] is False
+    saved = tmp_path / receipt["report_url"].rsplit("/", 1)[-1]
+    assert json.loads(saved.read_bytes()) == report
+    assert all(secret not in saved.read_text() for secret in [NOTES, *QUESTIONS, *ANSWERS])
+
+
+def test_speech_interrupts_unplayed_reply_and_excludes_it_from_context(local):
+    client, context = local
+    with connect(client) as wire:
+        start(wire)
+        turn_begin(wire, 1, 0)
+        assert wire.receive_json()["type"] == "audio"
+        mic(wire, 48000)
+        while (item := wire.receive_json())["type"] in {"audio", "reply_end"}:
+            pass
+        assert item == {"type": "discard", "turn": 1}
+        assert wire.receive_json() == {"type": "listening", "turn": 2}
+        wire.send_json({"type": "finished", "turn": 1, "frame": 3200})
+        mic(wire, 48000 + vad.BLOCK)
+        assert wire.receive_json() == {"type": "working", "turn": 2}
+        assert wire.receive_json()["type"] == "transcript"
+        assert wire.receive_json() == {"type": "reply", "turn": 2}
+        assert wire.receive_json()["type"] == "answer"
+        played(wire, 2, 72000)
+        wire.send_json({"type": "stop"})
+        report = wire.receive_json()["report"]
+
+    assert [turn["status"] for turn in report["turns"]] == ["interrupted", "complete"]
+    assert report["turns"][0]["played_frames"] == 0
+    assert context[1]["conversation"] == [{"role": "user", "text": question} for question in QUESTIONS]
+
+
+def test_requires_loopback_and_same_origin(local):
+    client, _ = local
+    with pytest.raises(WebSocketDisconnect), connect(client, "https://example.net"):
+        pass
+    remote = TestClient(app, base_url=ORIGIN, client=("192.0.2.1", 14011))
+    with pytest.raises(WebSocketDisconnect), connect(remote):
+        pass

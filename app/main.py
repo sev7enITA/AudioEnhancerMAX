@@ -2015,6 +2015,21 @@ async def live_dialogue(socket: WebSocket):
     await serve(socket, APP_VERSION, APP_BUILD)
 
 
+@app.get("/api/tts/dialogue/conversation")
+def voice_conversation_status(request: Request):
+    from app.services.conversation_engine import availability
+
+    _require_local_credentials_request(request, "Voice conversation")
+    return JSONResponse(availability(), headers={"Cache-Control": "no-store"})
+
+
+@app.websocket("/api/tts/dialogue/conversation")
+async def voice_conversation(socket: WebSocket):
+    from app.services.dialogue_conversation import serve
+
+    await serve(socket, APP_VERSION, APP_BUILD)
+
+
 @app.post("/api/tts/rewrite")
 async def rewrite_text(request: TTSRewriteRequest):
     """Preview Gemma's expressive rewrite of the input text."""

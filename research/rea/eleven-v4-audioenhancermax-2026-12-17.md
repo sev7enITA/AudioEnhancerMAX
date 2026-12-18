@@ -46,6 +46,8 @@ La pagina pubblica indica 10.000 caratteri per generazione. La guida prodotto ne
 6. La build di sviluppo 4.2.15 (4.2.16) aggiunge il canale bidirezionale di Dialogue. Il player interrompe e riprende allo stesso frame, con misure distinte per il motore audio e il server. Vedi [Dialogue in streaming bidirezionale](../../docs/dialogue-live-stream.md).
 7. La build di sviluppo 4.2.16 (4.2.17) aggiunge il rilevamento locale della voce in Dialogue, con interruzione automatica e ripresa al silenzio. Vedi [Interruzione vocale automatica in Dialogue](../../docs/dialogue-voice-interruption.md).
 
+8. La build di sviluppo 4.2.17 (4.2.18) aggiunge la conversazione vocale locale con trascrizione, risposte contestuali in italiano e inglese, interruzione vocale e report per sessione. Vedi [Conversazione vocale locale in Dialogue](../../docs/dialogue-voice-conversation.md).
+
 ## Verifica della build di sviluppo
 
 Bundle macOS 4.2.8 build 4.2.9 con identificativo `com.fabriziodegni.audioenhancermax`, firmato ad hoc per il collaudo locale. L'interfaccia e l'API di stato hanno mostrato la stessa versione e build.
