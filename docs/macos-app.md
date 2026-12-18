@@ -48,3 +48,18 @@ AEMAX_NOTARY_PROFILE="AudioEnhancerMAX-notary" \
 The notary profile must already be stored in macOS Keychain. The script signs nested code and the app with hardened runtime, signs the DMG, submits it to Apple, waits for acceptance, staples and validates the ticket, checks Gatekeeper and then writes the final SHA-256 sidecar. Without the profile, the artifact is signed but not notarized and must not be described as notarized.
 
 Default outputs are `dist/macos/AudioEnhancerMAX-v3.9.0-build-3.9.2-macOS-arm64.dmg` and its `.sha256` file. The unpackaged `.app` is an intermediate artifact; validate the signed app inside the final disk image.
+
+## Finder verified copy
+
+The direct macOS build includes **Create Verified Copy** in Finder Quick Actions. Select one locally stored audio file, open the action, then confirm **Create in Downloads**. The action creates a new `Verified Copy <UUID>` directory in Downloads containing the copied audio and `Receipt.json`. The Finder result shows the SHA-256 and offers to copy the signing key fingerprint. Share that fingerprint over a channel the recipient can authenticate independently of the files.
+
+The source is opened read-only. The action copies its data fork, hashes the bytes, reopens and checks the copy, and checks whether the selected source's identity, size or modification metadata changed before committing. The receipt binds the hashes, size, source basename, build and three linked acquisition events to an Ed25519 signature. The Finder extension keeps a separate local key in the macOS login keychain. The receipt uses the Mac's clock and carries no absolute source or destination paths. The selected filename remains visible in the receipt. The action publishes the completed directory with an exclusive rename on the same volume; ordinary failures and cancellation clean up incomplete output. After forced termination there may be an abandoned hidden `.aemax-<UUID>.partial` directory. Keep it separate from verified material, and remove it once you have confirmed the acquisition is no longer running.
+
+The portable verifier shipped in `Contents/MacOS/aem-verify-copy` accepts the directory and an optional expected signer fingerprint.
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/aem-verify-copy \
+  '/path/to/Verified Copy <UUID>' --expect-signer '<independently obtained SHA-256>'
+```
+
+A successful check covers the data fork, the signed receipt and its three events. `expected-key-matched` means the independently supplied fingerprint matches the signing key. Without a fingerprint the verifier reports `unconfirmed` even when the signature and the bytes check out. The receipt describes this local acquisition. System clock accuracy, human identity, original recording authenticity, resource forks, extended attributes and later transfers are outside that verification scope.

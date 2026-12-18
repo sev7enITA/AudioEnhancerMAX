@@ -6,6 +6,10 @@ final class FinderActionController: NSViewController {
     private let titleLabel = NSTextField(labelWithString: "")
     private let detailLabel = NSTextField(wrappingLabelWithString: "")
     private lazy var copyButton = NSButton(title: "Copy", target: self, action: #selector(copyResult))
+    private lazy var destinationButton = NSButton(title: "Create in Downloads", target: self,
+                                                   action: #selector(createInDownloads))
+    private var selectedSource: URL?
+    private var retainedSourceScope: URL?
     private var request: NSExtensionContext?
     private var task: Task<Void, Never>?
     private var result: String?
@@ -17,7 +21,8 @@ final class FinderActionController: NSViewController {
         copyButton.isEnabled = false
         let done = NSButton(title: "Done", target: self, action: #selector(finish))
         done.keyEquivalent = "\r"
-        let buttons = NSStackView(views: [copyButton, done])
+        destinationButton.isHidden = true
+        let buttons = NSStackView(views: [destinationButton, copyButton, done])
         let content = NSStackView(views: [titleLabel, detailLabel, buttons])
         content.orientation = .vertical
         content.alignment = .leading
@@ -36,10 +41,18 @@ final class FinderActionController: NSViewController {
     private func start(_ context: NSExtensionContext) {
         request = context
         _ = view
-        let fingerprint = Bundle.main.object(forInfoDictionaryKey: "AEMAXFinderAction") as? String == "fingerprint"
+        let action = Bundle.main.object(forInfoDictionaryKey: "AEMAXFinderAction") as? String
+        let createsCopy = action == "verified-copy"
+        let fingerprint = action == "fingerprint"
         titleLabel.stringValue = fingerprint ? "Audio SHA-256" : "Audio file details"
         detailLabel.stringValue = "Reading audio locally…"
         copyButton.title = fingerprint ? "Copy SHA-256" : "Copy JSON"
+        if createsCopy {
+            titleLabel.stringValue = "Create Verified Copy"
+            copyButton.title = "Copy Signing Key Fingerprint"
+            preferredContentSize = NSSize(width: 510, height: 233)
+            detailLabel.preferredMaxLayoutWidth = 474
+        }
 
         guard let items = context.inputItems as? [NSExtensionItem],
               items.count == 1, let providers = items[0].attachments,
@@ -51,7 +64,31 @@ final class FinderActionController: NSViewController {
         if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { [weak self] item, _ in
                 let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
-                DispatchQueue.main.async { self?.read(url, fingerprint: fingerprint) }
+                DispatchQueue.main.async {
+                    if createsCopy { self?.prepareCopy(url) }
+                    else { self?.read(url, fingerprint: fingerprint) }
+                }
+            }
+        } else if createsCopy {
+            let audioType = provider.registeredTypeIdentifiers.first { identifier in
+                UTType(identifier)?.conforms(to: .audio) == true
+            } ?? UTType.audio.identifier
+            provider.loadInPlaceFileRepresentation(forTypeIdentifier: audioType) { [weak self] url, inPlace, _ in
+                guard inPlace, let url else {
+                    DispatchQueue.main.async {
+                        self?.detailLabel.stringValue = "Finder must provide the original local file for a verified copy."
+                    }
+                    return
+                }
+                let scoped = url.startAccessingSecurityScopedResource()
+                DispatchQueue.main.async {
+                    guard let self, !self.closed else {
+                        if scoped { url.stopAccessingSecurityScopedResource() }
+                        return
+                    }
+                    if scoped { self.retainedSourceScope = url }
+                    self.prepareCopy(url)
+                }
             }
         } else {
             // Some hosts advertise the media type and return a scoped file URL.
@@ -65,6 +102,58 @@ final class FinderActionController: NSViewController {
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 let output = Result { try Self.output(for: url, fingerprint: fingerprint) }
                 DispatchQueue.main.async { self?.show(output) }
+            }
+        }
+    }
+
+    private func prepareCopy(_ url: URL?) {
+        guard !closed else { return }
+        guard let url, url.isFileURL else { showUnavailable(); return }
+        selectedSource = url
+        destinationButton.isHidden = false
+        detailLabel.stringValue = "\(url.lastPathComponent)\n\nCreate the verified audio copy and signed receipt in Downloads. AudioEnhancerMAX opens the selected source read-only."
+    }
+
+    @objc private func createInDownloads() {
+        guard let source = selectedSource, !closed else { return }
+        guard let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
+            detailLabel.stringValue = "macOS did not provide a Downloads folder."
+            return
+        }
+        createCopy(from: source, in: downloads.resolvingSymlinksInPath())
+    }
+
+    private func createCopy(from source: URL, in destination: URL) {
+        destinationButton.isEnabled = false
+        detailLabel.stringValue = "Copying, verifying SHA-256 and signing the receipt locally…"
+        let service = Bundle.main.bundleIdentifier ?? "com.fabriziodegni.audioenhancermax.finder.verified-copy"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+        let work = Task.detached {
+            let sourceScope = source.startAccessingSecurityScopedResource()
+            let destinationScope = destination.startAccessingSecurityScopedResource()
+            defer {
+                if sourceScope { source.stopAccessingSecurityScopedResource() }
+                if destinationScope { destination.stopAccessingSecurityScopedResource() }
+            }
+            return Result {
+                try VerifiedCopy.create(from: source, in: destination, version: version, build: build) {
+                    try CustodySigningKey.load(service: service)
+                }
+            }
+        }
+        task = Task { [weak self] in
+            let output = await withTaskCancellationHandler(operation: { await work.value }, onCancel: { work.cancel() })
+            guard let self, !self.closed else { return }
+            switch output {
+            case .success(let copy):
+                self.destinationButton.isHidden = true
+                self.detailLabel.stringValue = "Saved in \(destination.lastPathComponent):\n\(copy.directory.lastPathComponent)\n\nSHA-256 \(copy.receipt.copy.sha256)\n\nReceipt signed. Share the signing key fingerprint separately so recipients can confirm the signer."
+                self.result = copy.signerSHA256
+                self.copyButton.isEnabled = true
+            case .failure(let error):
+                self.destinationButton.isEnabled = true
+                self.detailLabel.stringValue = error.localizedDescription
             }
         }
     }
@@ -125,8 +214,9 @@ final class FinderActionController: NSViewController {
         guard !closed else { return }
         closed = true
         task?.cancel()
-        // These are inspectors. Cancel the host's edit session without returning
-        // replacement items, including after the user copies a result.
+        retainedSourceScope?.stopAccessingSecurityScopedResource()
+        retainedSourceScope = nil
+        // Close Finder’s session without replacement items. Verified copies are saved separately.
         request?.cancelRequest(withError: CocoaError(.userCancelled))
         request = nil
     }

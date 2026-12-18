@@ -18,7 +18,7 @@ enum AudioFacts {
         let modifiedAt: Date
     }
 
-    private static func state(of url: URL) throws -> FileState {
+    static func requireLocalAudio(_ url: URL) throws {
         guard url.isFileURL,
               !url.pathExtension.isEmpty,
               let type = UTType(filenameExtension: url.pathExtension),
@@ -28,7 +28,7 @@ enum AudioFacts {
             ])
         }
         let values = try url.resourceValues(forKeys: [
-            .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey,
+            .isRegularFileKey, .isSymbolicLinkKey,
             .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey,
         ])
         if values.isUbiquitousItem == true,
@@ -38,8 +38,17 @@ enum AudioFacts {
                 NSLocalizedDescriptionKey: "This audio file is not available locally."
             ])
         }
-        guard values.isRegularFile == true, values.isSymbolicLink != true,
-              let size = values.fileSize, let modified = values.contentModificationDate else {
+        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+            throw CocoaError(.fileReadUnsupportedScheme, userInfo: [
+                NSLocalizedDescriptionKey: "Select an audio file stored on this Mac."
+            ])
+        }
+    }
+
+    private static func state(of url: URL) throws -> FileState {
+        try requireLocalAudio(url)
+        let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        guard let size = values.fileSize, let modified = values.contentModificationDate else {
             throw CocoaError(.fileReadUnknown, userInfo: [
                 NSLocalizedDescriptionKey: "Select an audio file stored on this Mac."
             ])

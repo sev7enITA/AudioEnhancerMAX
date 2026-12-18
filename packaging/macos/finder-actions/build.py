@@ -12,6 +12,7 @@ SOURCE = Path(__file__).resolve().parent
 ACTIONS = {
     "inspect": ("InspectAudio", "Inspect audio"),
     "fingerprint": ("AudioFingerprint", "Audio SHA-256"),
+    "verified-copy": ("VerifiedCopy", "Create Verified Copy"),
 }
 ACTIVATION = (
     'SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment, '
@@ -33,6 +34,7 @@ def build(app: Path, identity: str) -> None:
             "xcrun", "swiftc", "-O", "-application-extension", "-target", "arm64-apple-macos13.0",
             "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain", "-o", str(executable),
             str(SOURCE / "AudioFacts.swift"), str(SOURCE / "FinderAction.swift"),
+            str(SOURCE / "VerifiedCopy.swift"), str(SOURCE / "CustodySigningKey.swift"),
         ], check=True)
         for action, (name, title) in ACTIONS.items():
             extension = Path(directory) / f"{name}.appex"
@@ -73,10 +75,16 @@ def build(app: Path, identity: str) -> None:
                     "NSPrivacyAccessedAPITypeReasons": ["3B52.1"],
                 }],
             }))
+            entitlements = SOURCE / "entitlements.plist"
+            if action == "verified-copy":
+                entitlements = Path(directory) / "verified-copy-entitlements.plist"
+                rights = plistlib.loads((SOURCE / "entitlements.plist").read_bytes())
+                rights["com.apple.security.files.downloads.read-write"] = True
+                entitlements.write_bytes(plistlib.dumps(rights))
             subprocess.run([
                 "codesign", "--force", f"--sign={identity}", "--options", "runtime",
                 *(["--timestamp"] if identity != "-" else []),
-                "--entitlements", str(SOURCE / "entitlements.plist"), str(extension),
+                "--entitlements", str(entitlements), str(extension),
             ], check=True)
             destination = plugins / extension.name
             if destination.is_symlink():
@@ -85,6 +93,17 @@ def build(app: Path, identity: str) -> None:
                 shutil.rmtree(destination)
             shutil.copytree(extension, destination)
             subprocess.run(["codesign", "--verify", "--strict", str(destination)], check=True)
+
+        verifier = contents / "MacOS" / "aem-verify-copy"
+        subprocess.run([
+            "xcrun", "swiftc", "-O", "-target", "arm64-apple-macos13.0", "-o", str(verifier),
+            str(SOURCE / "AudioFacts.swift"), str(SOURCE / "VerifiedCopy.swift"), str(SOURCE / "VerifyCopyCLI.swift"),
+        ], check=True)
+        subprocess.run([
+            "codesign", "--force", f"--sign={identity}", "--options", "runtime",
+            *(["--timestamp"] if identity != "-" else []), str(verifier),
+        ], check=True)
+        subprocess.run(["codesign", "--verify", "--strict", str(verifier)], check=True)
 
 
 if __name__ == "__main__":
