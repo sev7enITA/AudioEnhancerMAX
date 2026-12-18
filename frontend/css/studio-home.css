@@ -103,7 +103,7 @@ body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentia
 }
 
 .studio-home-import::after {
-    background: linear-gradient(90deg, #171417 0%, #171417 23%, #171417e8 34%, #17141738 59%, transparent 78%);
+    background: linear-gradient(90deg, #171417 0%, #171417 29%, #171417ec 43%, #1714179c 55%, #17141732 66%, transparent 81%);
 }
 
 .studio-home-import[data-drag-over] {
@@ -181,16 +181,15 @@ body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentia
     align-items: center;
     gap: 9px;
     min-height: 44px;
-    margin-inline-start: -8px;
-    padding: 5px 8px;
-    border: 1px solid transparent;
+    padding: 5px 10px;
+    border: 1px solid #675965;
     border-radius: 7px;
     color: #e5dfeb;
-    background: transparent;
+    background: #211b218a;
 }
 
 .studio-home-transcribe img { width: 19px; height: 19px; }
-.studio-home-transcribe:not(:disabled):hover { background: #393039; }
+.studio-home-transcribe:not(:disabled):hover { background: #393039; border-color: #9c879a; }
 
 .studio-home-chevron {
     display: block;
@@ -340,25 +339,33 @@ body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentia
     color: var(--workflow-accent);
 }
 
-.studio-home-recent ul { list-style: none; padding: 0; margin: 0; }
-.studio-home-recent li + li { border-top: 1px solid var(--home-line); }
+.studio-home-recent ul { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; }
 .studio-home-recent li button {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto 8px;
     align-items: center;
     gap: 8px;
     width: 100%;
     min-height: 44px;
-    padding: 7px 5px;
-    border: 0;
-    border-radius: 5px;
+    padding: 7px 11px;
+    border: 1px solid var(--home-line);
+    border-radius: 8px;
     color: var(--home-ink);
-    background: transparent;
+    background: #211f27;
     text-align: start;
     font: inherit;
     cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease;
 }
-.studio-home-recent li button:hover { background: #2c2933; }
+.studio-home-recent li button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid #c9b8e3;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+}
+.studio-home-recent li button:hover { background: #2c2933; border-color: #9c92b6; }
 .studio-home-recent li button strong {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -414,7 +421,9 @@ body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentia
         mask-image: none;
     }
     .studio-home-import::after {
-        background: linear-gradient(180deg, transparent 6%, #17141730 21%, #171417d9 46%, #171417 69%);
+        background:
+            linear-gradient(90deg, #171417dc, #17141765 48%, transparent 87%),
+            linear-gradient(180deg, transparent, #17141760 13%, #171417ed 32%, #171417 62%);
     }
     .studio-home-import-content { padding: clamp(74px, 22vw, 112px) 17px 15px; }
     .studio-home-import h1 { font-size: clamp(2.38rem, 10.1vw, 3.3rem); }
@@ -443,6 +452,30 @@ body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentia
 }
 
 @media (max-width: 360px) {
+    .studio-welcome { gap: 15px; }
+    .studio-home-import-content { gap: 8px; padding-block: 51px 13px; }
+    .studio-home-import h1 { font-size: 2.22rem; }
+    #studio-home-import-hint { margin-bottom: 4px; }
+    .studio-home-dropzone { min-height: 48px; }
+
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) {
+        --dock-footer-space: 115px;
+    }
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) .workspace-dock {
+        margin-block: 4px 5px;
+        gap: 2px;
+        padding-block: 3px;
+    }
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) .workspace-dock :is(.dock-button, .dock-context-action) {
+        min-height: 44px;
+        gap: 2px;
+        padding-block: 2px;
+    }
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) .workspace-dock .dock-icon {
+        width: 25px;
+        height: 25px;
+    }
+
     body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) #app-header {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
