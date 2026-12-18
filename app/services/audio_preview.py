@@ -25,9 +25,10 @@ class PreviewStopped(Exception):
 
 
 class AudioPreview:
-    def __init__(self, push, cancelled, started, rate, channels, scope, version, build, target):
+    def __init__(self, push, cancelled, started, rate, channels, scope, version, build, target, *, writable=None):
         self.push = push
         self.cancelled = cancelled
+        self.writable = writable
         self.started = started
         self.rate = rate
         self.channels = channels
@@ -48,6 +49,12 @@ class AudioPreview:
     def check(self):
         if self.cancelled.is_set():
             raise PreviewStopped()
+        if self.writable is not None:
+            while not self.writable.wait(timeout=0.1):
+                if self.cancelled.is_set():
+                    raise PreviewStopped()
+            if self.cancelled.is_set():
+                raise PreviewStopped()
 
     def pcm(self, frames: np.ndarray):
         # Split even a long speech passage into bounded transport packets.

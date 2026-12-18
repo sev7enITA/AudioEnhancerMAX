@@ -43,6 +43,7 @@ La pagina pubblica indica 10.000 caratteri per generazione. La guida prodotto ne
 3. La build di sviluppo 4.2.11 (4.2.12) aggiunge sei ricette di sintesi procedurale locale, clip con provenienza e confronto di scena A/B. Vedi [Effetti sonori generativi in Project Studio](../../docs/studio-effects.md). La build 4.2.12 (4.2.13) integra anche il [dizionario IPA locale in Dialogue e Studio](../../docs/studio-pronunciation-ipa.md). Sintesi neurale di effetti da testo libero e streaming restano linee di ricerca distinte.
 4. La build di sviluppo 4.2.13 (4.2.14) aggiunge il doppiaggio locale di scene Studio, con testo localizzato modificabile, timing in campioni e confronto di due mix che condividono gli effetti. Vedi [Doppiaggio locale in Project Studio](../../docs/studio-dubbing.md).
 5. La build di sviluppo 4.2.14 (4.2.15) riproduce le anteprime locali mentre Dialogue completa il copione o Studio miscela la timeline. I report identificano il PCM inviato e le misure dal server e dal browser. Vedi [Anteprima audio locale in streaming](../../docs/studio-streaming-preview.md).
+6. La build di sviluppo 4.2.15 (4.2.16) aggiunge il canale bidirezionale di Dialogue. Il player interrompe e riprende allo stesso frame, con misure distinte per il motore audio e il server. Vedi [Dialogue in streaming bidirezionale](../../docs/dialogue-live-stream.md).
 
 ## Verifica della build di sviluppo
 

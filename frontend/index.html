@@ -1730,6 +1730,12 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                             <button type="button" class="btn btn-secondary" data-preview-stop hidden>Stop dialogue preview</button>
                             <a class="btn btn-secondary" data-preview-evidence hidden>Streaming report</a>
                         </div>
+                        <div id="dialogue-live-controls" class="dialogue-actions" role="group" aria-label="Live Dialogue playback">
+                            <button type="button" class="btn btn-secondary" data-live-interrupt hidden>Interrupt audio</button>
+                            <button type="button" class="btn btn-primary" data-live-resume hidden>Resume audio</button>
+                            <button type="button" class="btn btn-secondary" data-live-stop hidden>End session</button>
+                            <a class="btn btn-secondary" data-live-evidence hidden>Live session report</a>
+                        </div>
                         <p id="dialogue-status" class="speech-voice-status" role="status"></p>
                         <section id="dialogue-preview" hidden aria-labelledby="dialogue-preview-label">
                             <h3 id="dialogue-preview-label">Turn preview</h3>
@@ -2412,6 +2418,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/context-tips.js"></script>
 <script src="/static/js/app.js"></script>
 <script src="/static/js/audio-preview.js"></script>
+<script src="/static/js/dialogue-live.js"></script>
 <script src="/static/js/dialogue.js"></script>
 <script src="/static/js/workspace.js"></script>
 <script src="/static/js/saved-workspaces.js"></script>

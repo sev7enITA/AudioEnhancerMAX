@@ -2008,6 +2008,13 @@ async def stream_dialogue(http_request: Request, body: DialogueRequest):
     )
 
 
+@app.websocket("/api/tts/dialogue/live")
+async def live_dialogue(socket: WebSocket):
+    from app.services.dialogue_live import serve
+
+    await serve(socket, APP_VERSION, APP_BUILD)
+
+
 @app.post("/api/tts/rewrite")
 async def rewrite_text(request: TTSRewriteRequest):
     """Preview Gemma's expressive rewrite of the input text."""

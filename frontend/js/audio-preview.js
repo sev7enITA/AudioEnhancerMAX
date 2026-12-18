@@ -1,3 +1,13 @@
+window.aemAudioOutputTime = function (context, audioTime) {
+    const stamp = context.getOutputTimestamp?.();
+    if (stamp?.performanceTime > 0) {
+        return {time:stamp.performanceTime + (audioTime - stamp.contextTime) * 1000, method:'output_timestamp'};
+    }
+    const latency = (context.baseLatency || 0) + (context.outputLatency || 0);
+    return {time:performance.now() + (audioTime - context.currentTime + latency) * 1000,
+        method:latency ? 'audio_clock_plus_reported_latency' : 'audio_clock'};
+};
+
 window.aemAudioPreview = function (controls, onSignal = () => {}) {
     const stopButton = controls.querySelector('[data-preview-stop]');
     const reportLink = controls.querySelector('[data-preview-evidence]');
@@ -39,16 +49,6 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
         active = {context, ready, started, abort:new AbortController()};
         stopButton.hidden = false;
         return active;
-    }
-
-    function outputEstimate(context, audioTime) {
-        const stamp = context.getOutputTimestamp?.();
-        if (stamp?.performanceTime > 0) {
-            return {time:stamp.performanceTime + (audioTime - stamp.contextTime) * 1000, method:'output_timestamp'};
-        }
-        const latency = (context.baseLatency || 0) + (context.outputLatency || 0);
-        return {time:performance.now() + (audioTime - context.currentTime + latency) * 1000,
-            method:latency ? 'audio_clock_plus_reported_latency' : 'audio_clock'};
     }
 
     function publish(evidence, result, client) {
@@ -122,7 +122,7 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
             lastNode = node;
             if (message.first_signal !== null && firstSignal === undefined) {
                 firstSignal = ms(received - started);
-                const estimate = outputEstimate(context, nextTime + message.first_signal / rate);
+                const estimate = window.aemAudioOutputTime(context, nextTime + message.first_signal / rate);
                 estimatedOutput = ms(estimate.time - started);
                 estimateMethod = estimate.method;
                 onSignal(estimatedOutput, firstSignal);

@@ -25,6 +25,9 @@
     const streamPlayer = window.aemAudioPreview(document.getElementById('dialogue-stream-controls'), time => {
         status.textContent = `Playing local preview · first audio ≈ ${Math.round(time)} ms`;
     });
+    const livePlayer = window.aemDialogueLive(document.getElementById('dialogue-live-controls'), message => {
+        status.textContent = message;
+    });
     let previousRender = null;
     let renderedScript = null;
     let destination = null;
@@ -68,6 +71,7 @@
     }
 
     function markChanged() {
+        livePlayer.clear();
         streamPlayer.clear();
         preview.querySelector('audio').pause();
         preview.hidden = true;
@@ -125,11 +129,15 @@
         status.textContent = previewIndex === undefined ? 'Rendering dialogue on this Mac…' : 'Rendering turn on this Mac…';
         preview.querySelector('audio').pause();
         result.querySelector('audio').pause();
-        if (!streaming) streamPlayer.clear();
-        const session = streaming ? streamPlayer.begin() : null;
+        const live = streaming ? livePlayer.begin() : null;
+        if (!streaming) livePlayer.clear();
+        if (live || !streaming) streamPlayer.clear();
+        const session = streaming && !live ? streamPlayer.begin() : null;
         try {
             let data;
-            if (session) {
+            if (live) {
+                data = await livePlayer.stream(live, payload);
+            } else if (session) {
                 data = await streamPlayer.stream(session, '/api/tts/dialogue/stream', payload);
             } else {
                 const response = await fetch('/api/tts/dialogue', {
@@ -259,11 +267,17 @@
     restart.addEventListener('click', () => void render({fromScratch: true}));
     tool.addEventListener('toggle', () => {
         if (tool.open && !turns.children.length) addTurn(false);
-        if (!tool.open) streamPlayer.stop();
+        if (!tool.open) {
+            streamPlayer.stop();
+            livePlayer.stop();
+        }
     });
     const panel = document.getElementById('tts-panel');
     new MutationObserver(() => {
-        if (!panel.classList.contains('active')) streamPlayer.stop();
+        if (!panel.classList.contains('active')) {
+            streamPlayer.stop();
+            livePlayer.stop();
+        }
     }).observe(panel, {attributes:true, attributeFilter:['class']});
     new MutationObserver(() => {
         let missing = false;
