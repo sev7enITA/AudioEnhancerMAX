@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -114,9 +114,27 @@
 <section class="card" id="f04-offline-negative-qa"><div class="card-body"><h3>Network-denied CLI and failure cases</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.</p></div></section>
 <p><a href="experimental-labs.html#f04">Labs research proposal</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f04-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f04-status">DFIR technical review</a></p>
 </section>
+<section id="f05" aria-labelledby="f05-atlas-title">
+<h2 id="f05-atlas-title">F05 · Local Dialogue and Studio governance</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.23 build 4.2.24</p>
+<p>Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision.</p>
+<p><strong>Next gate</strong> · Voice rights and review pilot. Review real voice-usage documentation with its owners and independently reproduce the decision trail across an editorial handover.</p>
+<p>Download local JSON evidence for a rendered Dialogue session or Studio revision. The reports carry fingerprints and recorded decisions. During voice conversations, raw microphone audio and dialogue text stay in memory.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Observed model and runtime</strong> Record the model identifier and revision when exposed by the engine. Record the runtime version separately and flag opaque models explicitly.</li>
+<li><strong>Declared voice terms and scope</strong> Store operator declarations separately from engine observations. Independent rights evidence belongs with any review of those declarations.</li>
+<li><strong>Human decisions bound to the take</strong> Create a review decision only on an explicit operator action. Reject stale or mismatched bindings. Preserve upstream decisions and maintain a separate Studio timeline history.</li>
+<li><strong>Minimized local evidence</strong> Limit governance requests to the local app origin. Reports carry fingerprints, metadata and decisions, and omit spoken text, prompts and microphone recordings.</li>
+<li><strong>Local execution</strong> The supported acquisition uses local storage. The receiving verifier can run offline.</li></ul>
+<section class="card" id="f05-dialogue-qa"><div class="card-body"><h3>Two turns with distinct license states</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed development build rendered two turns with installed macOS voices. The evidence recorded the observed runtime, the undisclosed model, one operator-declared scope and one unrecorded license. The first turn retained both approval and rejection in order.</p></div></section>
+<section class="card" id="f05-studio-qa"><div class="card-body"><h3>Studio decisions separate from Dialogue</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Both clips retained their source session after import. Studio recorded a separate approval and rejection at project revision 4 while retaining the upstream rejection. Regression tests exercised invalidation after editing and provenance across project package import.</p></div></section>
+<section class="card" id="f05-privacy-qa"><div class="card-body"><h3>Local boundary and minimized receipts</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Dialogue-to-Studio workflow ran with outgoing network access limited to loopback. Downloaded evidence omitted the spoken text. Regression tests rejected cross-origin inspection and verified that conversation receipts omit transcripts, context text and microphone recordings.</p></div></section>
+<section class="card" id="f05-conversation-qa"><div class="card-body"><h3>Local voice conversation session receipt</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed build completed two Italian turns using synthetic microphone input, installed Whisper weights, the on-device Apple language model and local speech synthesis. The saved receipt matched the downloaded report. It recorded the declared voice scope and omitted conversation text and raw microphone audio.</p></div></section>
+<p><a href="experimental-labs.html#f05">Labs research proposal</a> · <a href="roadmap.html#f05" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f05-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f05-status">DFIR technical review</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li>
 </ul></aside>
 </div>
 </main>

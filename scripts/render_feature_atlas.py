@@ -206,7 +206,7 @@ def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
 <p class="lede">{description}</p>
 <p><strong>{words['state']}</strong> · {release}</p>
 <div class="actions">
-<a class="button button-primary" href="{EXPLORERS[lang]}#f01-macos-direct">{words['explore']}</a><a class="button" href="#evidence">{words['evidence']}</a><a class="button" href="#f02">F02 · {localized(nodes['#custody-case'], 'name', lang)}</a><a class="button" href="#f03">F03 · {localized(nodes['#studio-residual-comparison'], 'name', lang)}</a><a class="button" href="#f04">F04 · {localized(nodes['#offline-copy-verification'], 'name', lang)}</a><a class="button" href="{GRAPH}" download="{GRAPH}">{words['graph']}</a>
+<a class="button button-primary" href="{EXPLORERS[lang]}#f01-macos-direct">{words['explore']}</a><a class="button" href="#evidence">{words['evidence']}</a><a class="button" href="#f02">F02 · {localized(nodes['#custody-case'], 'name', lang)}</a><a class="button" href="#f03">F03 · {localized(nodes['#studio-residual-comparison'], 'name', lang)}</a><a class="button" href="#f04">F04 · {localized(nodes['#offline-copy-verification'], 'name', lang)}</a><a class="button" href="#f05">F05 · {localized(nodes['#dialogue-studio-ai-governance'], 'name', lang)}</a><a class="button" href="{GRAPH}" download="{GRAPH}">{words['graph']}</a>
 </div>
 </header>
 <div class="layout">
@@ -233,7 +233,7 @@ def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
 {extra_sections}
 </article>
 <aside class="toc" aria-label="{words['atlas']}"><strong>{words['atlas']}</strong><ul>
-<li><a href="#availability">{words['published']}</a></li><li><a href="#relations">{words['relations']}</a></li><li><a href="#evidence">{words['evidence']}</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">{words['published']}</a></li><li><a href="#relations">{words['relations']}</a></li><li><a href="#evidence">{words['evidence']}</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li>
 </ul></aside>
 </div>
 </main>
@@ -332,7 +332,7 @@ def insert_after(html, marker, section_start, closing_tag, block):
 def render(directory):
     nodes = graph_index(directory / GRAPH)
     milestone, build, gate, evidence = milestone_details(nodes, "#f01-macos-direct")
-    followups = {code: milestone_details(nodes, f"#{code.lower()}-macos-direct") for code in ("F02", "F03", "F04")}
+    followups = {code: milestone_details(nodes, f"#{code.lower()}-macos-direct") for code in ("F02", "F03", "F04", "F05")}
 
     def read(name):
         return (directory / name).read_text(encoding="utf-8")
@@ -343,7 +343,8 @@ def render(directory):
     roadmap_html = update_block(roadmap_html, "feature-atlas-f04-link", '<li><a href="#f01">F01 · Finder QA</a></li>',
                                 '                <li><a href="#f02">F02 · Custody case QA</a></li>\n'
                                 '                <li><a href="#f03">F03 · Studio residual QA</a></li>\n'
-                                '                <li><a href="#f04">F04 · Offline verification QA</a></li>')
+                                '                <li><a href="#f04">F04 · Offline verification QA</a></li>\n'
+                                '                <li><a href="#f05">F05 · AI governance QA</a></li>')
     preceding = "<!-- feature-atlas-f01:end -->"
     for code, scope in followups.items():
         marker = f"feature-atlas-{code.lower()}"

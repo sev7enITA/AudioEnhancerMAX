@@ -383,7 +383,7 @@
       // Invalid escape sequences are handled as unknown fragments.
     }
     const requested = data.get(id);
-    const fallback = data.get("#f03-macos-direct") || data.get("#f02-macos-direct")
+    const fallback = data.get("#f05-macos-direct") || data.get("#f03-macos-direct") || data.get("#f02-macos-direct")
         || data.get("#f04-macos-direct") || sortedNodes()[0];
     const isPageAnchor = ["#content", "#graph-relations", "#graph-workbench"].includes(id);
     elements.unavailable.hidden = !!requested || !location.hash || isPageAnchor;

@@ -29,7 +29,7 @@
 <p class="lede">Legge un file audio locale e salva in Download una copia verificata del suo data fork e una ricevuta firmata.</p>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f03">F03 · Confronto allineato del residuo in Studio</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
+<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f03">F03 · Confronto allineato del residuo in Studio</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="#f05">F05 · Governance locale in Dialogue e Studio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -114,9 +114,27 @@
 <section class="card" id="f04-offline-negative-qa"><div class="card-body"><h3>CLI con rete negata e casi di errore</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Sette casi CLI sullo stesso Mac hanno negato la rete al verificatore. Includevano audio integro, chiave assente o diversa, audio alterato, ricevuta alterata o mancante e cartelle precedenti. Sono stati confrontati byte e date di modifica dei campioni prima e dopo. I test del motore hanno verificato anche una catena di custodia invalida con firma valida e il rifiuto della sostituzione con un link simbolico.</p></div></section>
 <p><a href="experimental-labs-it.html#f04">Proposta in Experimental Labs</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f04-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f04-status">Revisione tecnica DFIR</a></p>
 </section>
+<section id="f05" aria-labelledby="f05-atlas-title">
+<h2 id="f05-atlas-title">F05 · Governance locale in Dialogue e Studio</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.23 build 4.2.24</p>
+<p>Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio.</p>
+<p><strong>Prossima verifica</strong> · Pilota sui diritti vocali e sulla revisione. Esamina la documentazione reale sull’uso della voce con i titolari e riproduci in modo indipendente il registro delle decisioni durante un passaggio editoriale.</p>
+<p>Scarica le evidenze JSON locali di una sessione Dialogue o revisione Studio. I report contengono impronte e decisioni registrate. Durante la conversazione, audio grezzo del microfono e testo del dialogo restano in memoria.</p>
+<h3>Controlli ed evidenze</h3>
+<ul><li><strong>Modello e runtime osservati</strong> Registra identificativo e revisione del modello quando il motore li espone. Registra separatamente la versione del runtime e segnala i modelli opachi.</li>
+<li><strong>Licenza vocale e ambito dichiarati</strong> Conserva le dichiarazioni dell’operatore separatamente dalle osservazioni sul motore. La verifica delle dichiarazioni richiede evidenze autonome sui diritti.</li>
+<li><strong>Decisioni umane legate al take</strong> Registra una decisione solo su azione esplicita dell’operatore. Rifiuta riferimenti obsoleti o discordanti. Conserva la decisione di origine e la cronologia distinta della timeline in Studio.</li>
+<li><strong>Evidenze locali minimizzate</strong> Limita le richieste di governance all’origine locale dell’app. I report contengono impronte, metadati e decisioni e omettono testo recitato, prompt e registrazioni del microfono.</li>
+<li><strong>Esecuzione locale</strong> L’acquisizione usa un supporto locale. Il verificatore del destinatario può essere eseguito offline.</li></ul>
+<section class="card" id="f05-dialogue-qa"><div class="card-body"><h3>Due battute con stati di licenza distinti</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>La build di sviluppo firmata ha generato due battute con voci macOS installate. Le evidenze riportano runtime osservato, modello non esposto, un ambito dichiarato e una licenza non registrata. La prima battuta ha conservato in sequenza approvazione e rifiuto.</p></div></section>
+<section class="card" id="f05-studio-qa"><div class="card-body"><h3>Decisioni Studio distinte da Dialogue</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Entrambe le clip hanno conservato la sessione sorgente dopo l’importazione. Studio ha registrato un’approvazione e un rifiuto separati entro la revisione 4, conservando il rifiuto di origine. I test hanno verificato l’invalidazione dopo il montaggio e la provenienza nell’importazione di un progetto.</p></div></section>
+<section class="card" id="f05-privacy-qa"><div class="card-body"><h3>Confine locale e ricevute minimizzate</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Il flusso firmato da Dialogue a Studio è stato eseguito con traffico in uscita limitato al loopback. Le evidenze scaricate omettono il testo recitato. I test hanno rifiutato richieste da un’origine esterna e verificato che le ricevute di conversazione omettono trascrizioni, contesto e audio del microfono.</p></div></section>
+<section class="card" id="f05-conversation-qa"><div class="card-body"><h3>Ricevuta della conversazione vocale locale</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>La build firmata ha completato due turni in italiano con input microfonico sintetico, pesi Whisper installati, modello linguistico Apple sul dispositivo e sintesi locale. La ricevuta salvata coincideva con il report scaricato. Ha registrato l’ambito dichiarato e omesso testo della conversazione e audio grezzo del microfono.</p></div></section>
+<p><a href="experimental-labs-it.html#f05">Proposta in Experimental Labs</a> · <a href="roadmap.html#f05" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f05-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f05-status">Revisione tecnica DFIR</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Atlante delle funzionalità"><strong>Atlante delle funzionalità</strong><ul>
-<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li>
 </ul></aside>
 </div>
 </main>

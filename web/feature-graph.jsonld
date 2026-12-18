@@ -1459,6 +1459,426 @@
         "en": "The signed app rendered and played all variants with outgoing network access limited to loopback. The report bound both saved revisions and the three WAVs. The project remained at r3 and the comparison was recorded as unreviewed.",
         "it": "L’app firmata ha renderizzato e riprodotto le tre versioni con il traffico in uscita limitato al loopback. Il report ha legato le due revisioni salvate e i tre WAV. Il progetto è rimasto a r3 e il confronto risulta da rivedere."
       }
+    },
+    {
+      "@id": "#proposal-f05",
+      "@type": "Proposal",
+      "name": {
+        "en": "AI governance for sessions, clips and voices",
+        "it": "Governance AI di sessioni, clip e voci"
+      },
+      "identifier": "F05",
+      "priority": "P0",
+      "localMilestone": {
+        "@id": "#f05-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f05"
+    },
+    {
+      "@id": "#dialogue-studio-ai-governance",
+      "@type": "Feature",
+      "name": {
+        "en": "Local Dialogue and Studio governance",
+        "it": "Governance locale in Dialogue e Studio"
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f05"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f05"
+      },
+      "exposedIn": [
+        {
+          "@id": "#f05-dialogue-surface"
+        },
+        {
+          "@id": "#f05-studio-surface"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f05-governance-report"
+        },
+        {
+          "@id": "#f05-turn-decision"
+        },
+        {
+          "@id": "#f05-studio-decision"
+        },
+        {
+          "@id": "#f05-license-declaration"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f05-governance-report"
+      },
+      "governedBy": [
+        {
+          "@id": "#f05-observed-model"
+        },
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-bound-decisions"
+        },
+        {
+          "@id": "#f05-private-evidence"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "description": {
+        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision.",
+        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio."
+      }
+    },
+    {
+      "@id": "#f05-dialogue-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Dialogue turn governance",
+        "it": "Governance delle battute in Dialogue"
+      },
+      "command": "AI governance by turn",
+      "description": {
+        "en": "Review turn evidence and mark each rendered turn approved or rejected. Scripted live sessions link to the rendered turn, and conversation receipts record speech recognition, response generation and voice synthesis metadata.",
+        "it": "Consulta le evidenze e approva o rifiuta ogni battuta generata. Le sessioni live da copione sono collegate alle battute. Le ricevute della conversazione registrano i metadati di riconoscimento vocale, generazione della risposta e sintesi."
+      }
+    },
+    {
+      "@id": "#f05-studio-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Studio clip governance",
+        "it": "Governance delle clip in Studio"
+      },
+      "command": "Download AI governance report",
+      "description": {
+        "en": "The Dialogue take inspector records a Studio decision and displays the upstream Dialogue decision. The export panel provides an AI governance report for the saved Studio revision.",
+        "it": "L’Inspector del take Dialogue registra la decisione di Studio e mostra quella precedente di Dialogue. Il pannello Export fornisce il report di governance AI per la revisione salvata."
+      }
+    },
+    {
+      "@id": "#f05-governance-report",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Session and clip governance reports",
+        "it": "Report di governance per sessioni e clip"
+      },
+      "binds": [
+        {
+          "@id": "#f05-turn-decision"
+        },
+        {
+          "@id": "#f05-studio-decision"
+        },
+        {
+          "@id": "#f05-license-declaration"
+        }
+      ],
+      "format": "JSON",
+      "description": {
+        "en": "Download local JSON evidence for a rendered Dialogue session or Studio revision. The reports carry fingerprints and recorded decisions. During voice conversations, raw microphone audio and dialogue text stay in memory.",
+        "it": "Scarica le evidenze JSON locali di una sessione Dialogue o revisione Studio. I report contengono impronte e decisioni registrate. Durante la conversazione, audio grezzo del microfono e testo del dialogo restano in memoria."
+      }
+    },
+    {
+      "@id": "#f05-turn-decision",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Dialogue decision",
+        "it": "Decisione in Dialogue"
+      },
+      "description": {
+        "en": "Each explicit approve or reject action is linked to the exact rendered turn, its PCM fingerprint and voice provenance. The decision record links to the previous event.",
+        "it": "Ogni approvazione o rifiuto espliciti sono vincolati alla battuta generata, alla sua impronta PCM e alla provenienza della voce. La decisione è collegata all’evento precedente."
+      }
+    },
+    {
+      "@id": "#f05-studio-decision",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Studio review decision",
+        "it": "Decisione di revisione in Studio"
+      },
+      "description": {
+        "en": "The Studio decision is recorded separately for the clip and timeline placement at a saved project revision. An edit clears the current review state and retains the prior decisions.",
+        "it": "La decisione di Studio è registrata separatamente per la clip e il suo posizionamento nella revisione salvata. Un intervento di montaggio azzera lo stato corrente e conserva le decisioni precedenti."
+      },
+      "relatedEvidence": {
+        "@id": "#f05-turn-decision"
+      }
+    },
+    {
+      "@id": "#f05-license-declaration",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Voice license declaration",
+        "it": "Dichiarazione della licenza vocale"
+      },
+      "description": {
+        "en": "An optional reference and scope entered by the operator are retained with the voice used for that take. A missing declaration is marked unrecorded.",
+        "it": "Il riferimento e l’ambito facoltativi inseriti dall’operatore restano associati alla voce del take. L’assenza di dichiarazione è segnalata."
+      }
+    },
+    {
+      "@id": "#f05-observed-model",
+      "@type": "Control",
+      "name": {
+        "en": "Observed model and runtime",
+        "it": "Modello e runtime osservati"
+      },
+      "appliesTo": {
+        "@id": "#f05-governance-report"
+      },
+      "description": {
+        "en": "Record the model identifier and revision when exposed by the engine. Record the runtime version separately and flag opaque models explicitly.",
+        "it": "Registra identificativo e revisione del modello quando il motore li espone. Registra separatamente la versione del runtime e segnala i modelli opachi."
+      }
+    },
+    {
+      "@id": "#f05-declared-license",
+      "@type": "Control",
+      "name": {
+        "en": "Declared voice terms and scope",
+        "it": "Licenza vocale e ambito dichiarati"
+      },
+      "appliesTo": {
+        "@id": "#f05-license-declaration"
+      },
+      "description": {
+        "en": "Store operator declarations separately from engine observations. Independent rights evidence belongs with any review of those declarations.",
+        "it": "Conserva le dichiarazioni dell’operatore separatamente dalle osservazioni sul motore. La verifica delle dichiarazioni richiede evidenze autonome sui diritti."
+      }
+    },
+    {
+      "@id": "#f05-bound-decisions",
+      "@type": "Control",
+      "name": {
+        "en": "Human decisions bound to the take",
+        "it": "Decisioni umane legate al take"
+      },
+      "appliesTo": [
+        {
+          "@id": "#f05-turn-decision"
+        },
+        {
+          "@id": "#f05-studio-decision"
+        }
+      ],
+      "description": {
+        "en": "Create a review decision only on an explicit operator action. Reject stale or mismatched bindings. Preserve upstream decisions and maintain a separate Studio timeline history.",
+        "it": "Registra una decisione solo su azione esplicita dell’operatore. Rifiuta riferimenti obsoleti o discordanti. Conserva la decisione di origine e la cronologia distinta della timeline in Studio."
+      }
+    },
+    {
+      "@id": "#f05-private-evidence",
+      "@type": "Control",
+      "name": {
+        "en": "Minimized local evidence",
+        "it": "Evidenze locali minimizzate"
+      },
+      "specializes": {
+        "@id": "#local-execution"
+      },
+      "description": {
+        "en": "Limit governance requests to the local app origin. Reports carry fingerprints, metadata and decisions, and omit spoken text, prompts and microphone recordings.",
+        "it": "Limita le richieste di governance all’origine locale dell’app. I report contengono impronte, metadati e decisioni e omettono testo recitato, prompt e registrazioni del microfono."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-23-4-2-24",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.23",
+      "buildNumber": "4.2.24",
+      "revision": "88175b3",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-voice-rights-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Voice rights and review pilot",
+        "it": "Pilota sui diritti vocali e sulla revisione"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Review real voice-usage documentation with its owners and independently reproduce the decision trail across an editorial handover.",
+        "it": "Esamina la documentazione reale sull’uso della voce con i titolari e riproduci in modo indipendente il registro delle decisioni durante un passaggio editoriale."
+      }
+    },
+    {
+      "@id": "#f05-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F05 · Local AI governance",
+        "it": "F05 · Governance AI locale"
+      },
+      "feature": {
+        "@id": "#dialogue-studio-ai-governance"
+      },
+      "proposal": {
+        "@id": "#proposal-f05"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f05-voice-rights-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f05-dialogue-qa"
+        },
+        {
+          "@id": "#f05-studio-qa"
+        },
+        {
+          "@id": "#f05-privacy-qa"
+        },
+        {
+          "@id": "#f05-conversation-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f05"
+    },
+    {
+      "@id": "#f05-dialogue-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Two turns with distinct license states",
+        "it": "Due battute con stati di licenza distinti"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-bilingual-dialogue",
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-observed-model"
+        },
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-bound-decisions"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f05-dialogue-surface"
+      },
+      "clipCount": 2,
+      "decisionCount": 2,
+      "description": {
+        "en": "The signed development build rendered two turns with installed macOS voices. The evidence recorded the observed runtime, the undisclosed model, one operator-declared scope and one unrecorded license. The first turn retained both approval and rejection in order.",
+        "it": "La build di sviluppo firmata ha generato due battute con voci macOS installate. Le evidenze riportano runtime osservato, modello non esposto, un ambito dichiarato e una licenza non registrata. La prima battuta ha conservato in sequenza approvazione e rifiuto."
+      }
+    },
+    {
+      "@id": "#f05-studio-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Studio decisions separate from Dialogue",
+        "it": "Decisioni Studio distinte da Dialogue"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-bilingual-dialogue",
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-bound-decisions"
+        },
+        {
+          "@id": "#f05-declared-license"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "clipCount": 2,
+      "decisionCount": 2,
+      "description": {
+        "en": "Both clips retained their source session after import. Studio recorded a separate approval and rejection at project revision 4 while retaining the upstream rejection. Regression tests exercised invalidation after editing and provenance across project package import.",
+        "it": "Entrambe le clip hanno conservato la sessione sorgente dopo l’importazione. Studio ha registrato un’approvazione e un rifiuto separati entro la revisione 4, conservando il rifiuto di origine. I test hanno verificato l’invalidazione dopo il montaggio e la provenienza nell’importazione di un progetto."
+      }
+    },
+    {
+      "@id": "#f05-privacy-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Local boundary and minimized receipts",
+        "it": "Confine locale e ricevute minimizzate"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-bilingual-dialogue",
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-private-evidence"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f05-dialogue-surface"
+      },
+      "description": {
+        "en": "The signed Dialogue-to-Studio workflow ran with outgoing network access limited to loopback. Downloaded evidence omitted the spoken text. Regression tests rejected cross-origin inspection and verified that conversation receipts omit transcripts, context text and microphone recordings.",
+        "it": "Il flusso firmato da Dialogue a Studio è stato eseguito con traffico in uscita limitato al loopback. Le evidenze scaricate omettono il testo recitato. I test hanno rifiutato richieste da un’origine esterna e verificato che le ricevute di conversazione omettono trascrizioni, contesto e audio del microfono."
+      }
+    },
+    {
+      "@id": "#f05-conversation-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Local voice conversation session receipt",
+        "it": "Ricevuta della conversazione vocale locale"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-italian-conversation",
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-observed-model"
+        },
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-private-evidence"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f05-dialogue-surface"
+      },
+      "turnCount": 2,
+      "description": {
+        "en": "The signed build completed two Italian turns using synthetic microphone input, installed Whisper weights, the on-device Apple language model and local speech synthesis. The saved receipt matched the downloaded report. It recorded the declared voice scope and omitted conversation text and raw microphone audio.",
+        "it": "La build firmata ha completato due turni in italiano con input microfonico sintetico, pesi Whisper installati, modello linguistico Apple sul dispositivo e sintesi locale. La ricevuta salvata coincideva con il report scaricato. Ha registrato l’ambito dichiarato e omesso testo della conversazione e audio grezzo del microfono."
+      }
     }
   ]
 }
