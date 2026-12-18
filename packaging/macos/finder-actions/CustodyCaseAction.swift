@@ -22,7 +22,6 @@ final class CustodyCaseActionController: NSViewController {
     private let history = NSTextField(wrappingLabelWithString: "")
     private let expectedSigner = NSTextField()
     private let expectedCheckpoint = NSTextField()
-    private lazy var chooseButton = NSButton(title: "Add F01 Copies…", target: self, action: #selector(chooseCopies))
     private lazy var runButton = NSButton(title: "Create in Downloads", target: self, action: #selector(run))
     private lazy var copyButton = NSButton(title: "Copy Checkpoint SHA-256", target: self, action: #selector(copyCheckpoint))
     private var request: NSExtensionContext?
@@ -49,7 +48,7 @@ final class CustodyCaseActionController: NSViewController {
         copyButton.isHidden = true
         let done = NSButton(title: "Done", target: self, action: #selector(finish))
         let buttons = NSStackView(views: [runButton, copyButton, done])
-        let content = NSStackView(views: [titleLabel, detail, chooseButton, history, expectedSigner, expectedCheckpoint, buttons])
+        let content = NSStackView(views: [titleLabel, detail, history, expectedSigner, expectedCheckpoint, buttons])
         content.orientation = .vertical
         content.alignment = .leading
         content.spacing = 12
@@ -67,7 +66,7 @@ final class CustodyCaseActionController: NSViewController {
         _ = view
         let providers = (context.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         guard !providers.isEmpty && providers.count <= CustodyCase.maximumBatch + 1 else {
-            detail.stringValue = "Add at least two local F01 copies to create a case."
+            detail.stringValue = CustodyCase.Failure.selection.localizedDescription
             return
         }
         task = Task { [weak self] in
@@ -105,17 +104,11 @@ final class CustodyCaseActionController: NSViewController {
     }
 
     private func select(_ items: [Selection]) {
-        selection = items
-        runButton.isEnabled = false
-        copyButton.isHidden = true
-        history.stringValue = ""
-        expectedSigner.isHidden = true
-        expectedCheckpoint.isHidden = true
         let cases = items.filter { $0.url.pathExtension.lowercased() == CustodyCase.packageExtension }
         let sources = items.count - cases.count
         switch (cases.count, sources) {
-        case (0, 0...1):
-            detail.stringValue = "\(sources) F01 copies in the selection. Add copies to create a case."
+        case (0, 1):
+            detail.stringValue = "To use multiple copies, select them in Finder, Control-click the selection, and choose Quick Actions → Audio Custody Case."
             return
         case (0, 2...CustodyCase.maximumBatch):
             runButton.title = "Create in Downloads"
@@ -132,28 +125,8 @@ final class CustodyCaseActionController: NSViewController {
             detail.stringValue = CustodyCase.Failure.selection.localizedDescription
             return
         }
+        selection = items
         runButton.isEnabled = true
-    }
-
-    @objc private func chooseCopies() {
-        let panel = NSOpenPanel()
-        panel.title = "Add Verified Audio Copies"
-        panel.prompt = "Add Copies"
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = true
-        panel.resolvesAliases = false
-        panel.directoryURL = selection.first?.url.deletingLastPathComponent()
-        panel.allowedContentTypes = [UTType(VerifiedCopy.packageType), .folder].compactMap { $0 }
-        panel.begin { [weak self] response in
-            guard let self, !self.closed, response == .OK else { return }
-            var items = self.selection
-            var selected = Set(items.map { $0.url.standardizedFileURL })
-            for url in panel.urls where selected.insert(url.standardizedFileURL).inserted {
-                items.append(Selection(url))
-            }
-            self.select(items)
-        }
     }
 
     @objc private func run() {
@@ -168,7 +141,6 @@ final class CustodyCaseActionController: NSViewController {
         }
 
         runButton.isEnabled = false
-        chooseButton.isEnabled = false
         copyButton.isHidden = true
         latestCheckpoint = nil
         history.stringValue = ""
@@ -204,11 +176,11 @@ final class CustodyCaseActionController: NSViewController {
             let result = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
             guard let self, !self.closed else { return }
             self.runButton.isEnabled = self.runButton.title == "Verify Case"
-            self.chooseButton.isEnabled = self.runButton.isEnabled
             switch result {
             case .success(let (report, filename)):
                 let location = filename.map { "Saved in Downloads: \($0)\n\n" } ?? ""
-                self.detail.stringValue = location + "\(report.sourcesVerified) F01 copies verified · \(report.custodyEventsVerified) custody events · \(report.checkpointsVerified) signed checkpoints"
+                let checkpointLabel = report.checkpointsVerified == 1 ? "signed checkpoint" : "signed checkpoints"
+                self.detail.stringValue = location + "\(report.sourcesVerified) F01 copies verified · \(report.custodyEventsVerified) custody events · \(report.checkpointsVerified) \(checkpointLabel)"
                 self.history.stringValue = """
                 Latest checkpoint  \(report.latestCheckpointSHA256)
                 Case signing key   \(report.caseSignerSHA256)
@@ -221,7 +193,6 @@ final class CustodyCaseActionController: NSViewController {
             case .failure(let error):
                 self.detail.stringValue = error.localizedDescription
                 self.runButton.isEnabled = true
-                self.chooseButton.isEnabled = true
             }
         }
     }
