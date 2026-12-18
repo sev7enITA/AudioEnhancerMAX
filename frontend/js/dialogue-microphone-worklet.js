@@ -16,6 +16,7 @@ export class DialogueMicrophone {
         this.enabled = value;
         this.count = this.micCursor = 0;
         this.micLow = this.micHigh = 0;
+        this.echo = null;
         if (value) {
             this.mic = new Float32Array(WINDOW);
             this.packet = new DataView(new ArrayBuffer(8 + BLOCK * 2));
@@ -29,7 +30,8 @@ export class DialogueMicrophone {
         for (const sample of this.mic) micPower += sample * sample;
         if (micPower < WINDOW * 0.00000025) return false;
         const maxDelay = Math.min(DELAY, this.refCursor - WINDOW);
-        for (let delay = 0; delay <= maxDelay; delay += 2) {
+        let best = null, bestScore = 0;
+        for (let delay = 0; delay <= maxDelay; delay++) {
             const start = this.refCursor - WINDOW - delay;
             let correlation = 0, power = 0;
             for (let i = 0; i < WINDOW; i++) {
@@ -37,9 +39,38 @@ export class DialogueMicrophone {
                 correlation += sample * this.mic[i];
                 power += sample * sample;
             }
-            if (power > WINDOW * 0.00000025 && correlation * correlation >= 0.64 * micPower * power) return true;
+            if (power <= WINDOW * 0.00000025) continue;
+            const score = correlation * correlation / (micPower * power);
+            if (score > bestScore) {
+                bestScore = score;
+                best = {delay, ratio:micPower / power};
+            }
         }
-        return false;
+        const previous = this.echo;
+        if (bestScore >= 0.58) {
+            const stable = previous && Math.abs(previous.delay - best.delay) <= 64
+                && this.refCursor - previous.cursor <= 5 * WINDOW
+                && best.ratio >= previous.ratio / 4 && best.ratio <= previous.ratio * 4;
+            this.echo = {delay:best.delay, cursor:this.refCursor,
+                ratio:stable ? 0.75 * previous.ratio + 0.25 * best.ratio : best.ratio,
+                hits:stable ? previous.hits + 1 : 1};
+            return true;
+        }
+        if (!previous || previous.hits < 2 || this.refCursor - previous.cursor > 5 * WINDOW) return false;
+        // A short echo hold tolerates capture jitter. A stronger close voice
+        // still reaches the speech detector while Dialogue is playing.
+        let recentPower = 0;
+        const left = Math.max(0, previous.delay - 96);
+        const right = Math.min(maxDelay, previous.delay + 96);
+        for (let delay = left; delay <= right; delay += 16) {
+            let power = 0;
+            for (let i = 0; i < WINDOW; i++) {
+                const sample = this.reference[(this.refCursor - WINDOW - delay + i) & (HISTORY - 1)];
+                power += sample * sample;
+            }
+            recentPower = Math.max(recentPower, power);
+        }
+        return recentPower > WINDOW * 0.00000025 && micPower <= 1.65 * previous.ratio * recentPower;
     }
 
     process(microphone, output, frame, port) {
