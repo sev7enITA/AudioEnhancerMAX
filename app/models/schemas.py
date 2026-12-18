@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List, Dict, Any, Literal
 from enum import Enum
 
+from app.models.ai_governance import VoiceLicenseDeclaration
+
 
 class ContentType(str, Enum):
     PODCAST = "podcast"
@@ -230,6 +232,7 @@ class DialogueTurn(BaseModel):
     voice_id: str = Field(min_length=1, max_length=100)
     language: str = Field(default="en", min_length=2, max_length=16)
     voice_profile_id: str | None = Field(default=None, max_length=100)
+    voice_license: VoiceLicenseDeclaration | None = None
 
 
 class DialogueRequest(BaseModel):

@@ -8,6 +8,12 @@
     const status = byId('dialogue-conversation-status');
     const language = byId('dialogue-conversation-language');
     const notes = byId('dialogue-conversation-context');
+    const licenseReference = byId('dialogue-conversation-license');
+    const licenseScope = byId('dialogue-conversation-license-scope');
+    language.addEventListener('change', () => {
+        licenseReference.value = '';
+        licenseScope.value = '';
+    });
     const report = byId('dialogue-conversation-report');
     const transcript = byId('dialogue-conversation-transcript');
     const RATE = 24000;
@@ -168,6 +174,12 @@
 
     async function begin() {
         if (active || script.disabled) return;
+        const reference = licenseReference.value.trim();
+        const scope = licenseScope.value;
+        if (Boolean(reference) !== Boolean(scope)) {
+            tell('Enter a voice license reference and choose a scope, or leave both blank.');
+            return;
+        }
         if (!window.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
             tell('Live microphone audio requires a supported local browser.');
             return;
@@ -225,6 +237,7 @@
             session.socket = socket;
             socket.addEventListener('open', () => send(session,{
                 type:'start', language:language.value, context:notes.value,
+                voice_license:reference ? {reference, scope} : null,
                 echo_cancellation:track.getSettings?.().echoCancellation ?? null,
             }));
             socket.addEventListener('message', ({data}) => {

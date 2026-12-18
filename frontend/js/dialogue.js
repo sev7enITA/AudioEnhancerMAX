@@ -15,6 +15,12 @@
     const preview = document.getElementById('dialogue-preview');
     const result = document.getElementById('dialogue-result');
     const toStudio = document.getElementById('dialogue-to-studio');
+    const governancePane = document.getElementById('dialogue-governance-panel');
+    const governanceList = document.getElementById('dialogue-governance-list');
+    const governanceStatus = document.getElementById('dialogue-governance-status');
+    const governanceExport = document.getElementById('dialogue-governance-export');
+    let governanceUrl = null;
+    let savingDecision = false;
     const studioDialog = document.getElementById('dialogue-studio-dialog');
     const projectSelect = document.getElementById('dialogue-project');
     const projectName = document.getElementById('dialogue-project-name');
@@ -93,18 +99,110 @@
 
     function turnPayload(row) {
         const option = row.querySelector('select').selectedOptions[0];
+        const reference = row.querySelector('[data-voice-license]').value.trim();
+        const scope = row.querySelector('[data-voice-license-scope]').value;
         return {
             text: row.querySelector('textarea').value.trim(),
             voice_id: option.value,
             language: option.dataset.language || 'en',
             voice_profile_id: option.dataset.profileId || null,
+            voice_license: reference || scope ? {reference, scope} : null,
         };
+    }
+
+    async function readGovernance(url, body) {
+        const response = await fetch(url, body ? {
+            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
+        } : {});
+        const report = await response.json();
+        if (!response.ok) throw new Error(typeof report.detail === 'string' ? report.detail : 'Could not load the decision.');
+        return report;
+    }
+
+    function showGovernance(report) {
+        const rows = report.turns.map(turn => {
+            const row = document.createElement('li');
+            const title = document.createElement('strong');
+            title.textContent = `Turn ${turn.turn} · ${turn.voice.voice_name || turn.voice.voice_id}`;
+            const detail = document.createElement('p');
+            detail.className = 'speech-voice-status';
+            const model = turn.model;
+            const license = turn.voice_license;
+            const latest = turn.latest_decision;
+            detail.textContent = [
+                model.identifier || 'Model not disclosed by the runtime',
+                model.revision ? `Model revision: ${model.revision}` : null,
+                model.runtime_version ? `Runtime: ${model.runtime_version}` : null,
+                license.status === 'operator-declared' ? `Declared: ${license.reference} · ${license.scope}` : 'Voice license unrecorded',
+                latest ? `Local decision: ${latest.decision}` : 'Awaiting review',
+            ].filter(Boolean).join(' · ');
+            const actions = document.createElement('div');
+            actions.className = 'dialogue-actions';
+            for (const decision of ['approved', 'rejected']) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-secondary';
+                const label = decision === 'approved' ? 'Approve turn' : 'Reject turn';
+                button.textContent = label;
+                button.setAttribute('aria-label', `${label} ${turn.turn}`);
+                button.disabled = latest?.decision === decision;
+                button.addEventListener('click', async () => {
+                    if (savingDecision) return;
+                    savingDecision = true;
+                    const url = governanceUrl;
+                    try {
+                        const updated = await readGovernance(`${url}/${turn.turn}`, {
+                            decision, binding_sha256:turn.provenance.binding_sha256,
+                            expected_event_sha256:latest?.event_sha256 || null,
+                        });
+                        if (governanceUrl === url) {
+                            showGovernance(updated);
+                            governanceStatus.textContent = `Turn ${turn.turn} decision recorded locally.`;
+                        }
+                    } catch (error) {
+                        governanceStatus.textContent = error.message;
+                    } finally {
+                        savingDecision = false;
+                    }
+                });
+                actions.append(button);
+            }
+            row.append(title, detail, actions);
+            return row;
+        });
+        governanceList.replaceChildren(...rows);
+        governanceExport.href = governanceUrl;
+        governanceExport.download = `Dialogue-${report.render_id}-governance.json`;
+    }
+
+    async function loadGovernance(url) {
+        governanceUrl = url;
+        governancePane.hidden = !url;
+        governanceList.replaceChildren();
+        governanceExport.removeAttribute('href');
+        if (!url) return;
+        governanceStatus.textContent = 'Loading local governance evidence…';
+        try {
+            const report = await readGovernance(url);
+            if (governanceUrl !== url) return;
+            showGovernance(report);
+            governanceStatus.textContent = '';
+        } catch (error) {
+            if (governanceUrl === url) governanceStatus.textContent = error.message;
+        }
     }
 
     async function render({previewIndex, regenerateIndex, fromScratch = false, streaming = false} = {}) {
         if (controls.disabled) return;
         const allRows = [...turns.children];
         const rows = previewIndex === undefined ? allRows : [allRows[previewIndex]];
+        const incomplete = rows.find(row => Boolean(row.querySelector('[data-voice-license]').value.trim())
+            !== Boolean(row.querySelector('[data-voice-license-scope]').value));
+        if (incomplete) {
+            incomplete.querySelector('details').open = true;
+            status.textContent = 'Enter a voice license reference and choose a scope, or leave both blank.';
+            return;
+        }
         const invalid = rows.flatMap(row => [...row.querySelectorAll('select, textarea')])
             .find(field => !field.checkValidity());
         if (invalid) {
@@ -170,6 +268,7 @@
                 pronunciation_ipa: payload.pronunciation_ipa};
             document.getElementById('dialogue-wav').href = data.audio_url;
             document.getElementById('dialogue-evidence').href = data.report_url;
+            void loadGovernance(data.governance_url);
             status.textContent = (data.reused_turns
                 ? `Mix ready. Kept the audio for ${data.reused_turns} of ${rows.length} turns.`
                 : `Mix ready. Rendered ${rows.length === 1 ? '1 turn' : `${rows.length} turns`}.`) + ipaStatus + timing;
@@ -255,7 +354,14 @@
             following.querySelector('select').focus();
         }
     });
-    form.addEventListener('input', markChanged);
+    form.addEventListener('input', event => {
+        if (event.target.matches('.dialogue-voice select')) {
+            const row = event.target.closest('.dialogue-turn');
+            row.querySelector('[data-voice-license]').value = '';
+            row.querySelector('[data-voice-license-scope]').value = '';
+        }
+        markChanged();
+    });
     form.addEventListener('submit', event => {
         event.preventDefault();
         void render();

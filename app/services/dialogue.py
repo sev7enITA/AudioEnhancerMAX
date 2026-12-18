@@ -13,7 +13,7 @@ import numpy as np
 import soundfile as sf
 
 from app.models.schemas import DialogueRequest, DialogueTurn
-from app.services import dialogue_pronunciation as pronunciation, ipa_voice
+from app.services import dialogue_governance, dialogue_pronunciation as pronunciation, ipa_voice
 from app.services.tts import LocalSpeechUnavailable, _synthesize_passage
 from app.utils.audio_io import generate_file_id, get_output_path
 from app.utils.signal_processing import resample_audio
@@ -151,7 +151,7 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[SpeechStep], synthesize=Non
                     voice_profile_id=turn.voice_profile_id, apply_style_tempo=False,
                 )
             frames = _pcm(audio, rate)
-            voice = {
+            observed_voice = {
                 "voice_id": metadata.get("voice_id") or turn.voice_id,
                 "voice_name": metadata.get("voice_profile_name") or metadata.get("voice_name"),
                 "voice_profile_id": metadata.get("voice_profile_id"),
@@ -162,6 +162,9 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[SpeechStep], synthesize=Non
                 "execution": metadata["execution"],
                 "language": metadata.get("language", turn.language),
             }
+            if voice and observed_voice != voice:
+                raise LocalSpeechUnavailable("The voice runtime changed during this turn. Render it again.")
+            voice = observed_voice
         sample_count += len(frames)
         if sample_count > MAX_FRAMES:
             raise ValueError("The rendered dialogue exceeds 15 minutes.")
@@ -212,7 +215,10 @@ def verified_render_turns(stack: ExitStack, render_id: str, turns: list[Dialogue
     ipa_scopes = pronunciation.parse(pronunciation_ipa)
     for index, (turn, record) in enumerate(zip(turns, report["turns"]), 1):
         steps, tags = plan_turn(turn, pattern, rules, ipa_scopes)
-        if (record["turn"] != index or record["input_sha256"] != _steps_hash(turn, steps)
+        binding = dialogue_governance.clip_binding(render_id, record)
+        declared = turn.voice_license.model_dump() if turn.voice_license else None
+        if (record["turn"] != index or binding["voice_license"] != declared
+                or record["input_sha256"] != _steps_hash(turn, steps)
                 or record["directions"] != tags or record.get("pronunciation") != pronunciation.evidence(steps)
                 or (ipa_voice.is_ipa_voice(turn.voice_id) and record["voice"].get("engine") != ipa_voice.ENGINE)):
             raise ValueError(f"Turn {index} no longer matches its rendered script. Render it again.")
@@ -243,6 +249,7 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
         raise ValueError("Use up to 12,000 script characters after applying pronunciation rules.")
 
     render_id = generate_file_id()
+    session_id = getattr(preview, "id", None) or render_id
     destination = get_output_path(render_id, "_dialogue")
     report_path = get_output_path(render_id, "_dialogue", ".json")
     pause = _silence(BETWEEN_TURNS_MS)
@@ -269,7 +276,11 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
                         preview.pcm(pause)
                 input_hash = _steps_hash(turn, steps)
                 prior = previous_turns[index] if index < len(previous_turns) else None
-                reused = index != request.regenerate_turn and bool(prior and prior["input_sha256"] == input_hash)
+                declaration = turn.voice_license.model_dump() if turn.voice_license else None
+                prior_binding = dialogue_governance.clip_binding(request.previous_render_id, prior) if prior else None
+                reused = index != request.regenerate_turn and bool(
+                    prior and prior["input_sha256"] == input_hash and prior_binding["voice_license"] == declaration
+                )
                 if reused:
                     frames = read_turn_frames(previous_audio, prior)
                     voice = prior["voice"]
@@ -298,6 +309,10 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
                     "start_frame": position, "end_frame": end,
                     "pcm_sha256": _pcm_sha256(frames),
                 })
+                origin = prior_binding["origin_render_id"] if reused else render_id
+                records[-1]["governance"] = dialogue_governance.bind(
+                    render_id, records[-1], session_id, origin, declaration,
+                )
                 if continuity is not None:
                     records[-1]["continuity"] = continuity
                 applied = pronunciation.evidence(steps)
@@ -306,7 +321,7 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
                 position = end
 
         report = {
-            "schema": _MANIFEST, "render_id": render_id,
+            "schema": _MANIFEST, "render_id": render_id, "session_id": session_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "version": version, "build": build, "sample_rate": RATE,
             "between_turns_ms": BETWEEN_TURNS_MS, "frame_count": position,
@@ -328,6 +343,7 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
     return {
         "render_id": render_id, "audio_url": f"/outputs/{destination.name}",
         "report_url": f"/outputs/{report_path.name}", "duration": round(position / RATE, 2),
+        "governance_url": f"/api/tts/dialogue/{render_id}/governance",
         "reused_turns": sum(record["reused"] for record in records),
         "ipa_matches": sum(record.get("pronunciation", {}).get("matches", 0) for record in records),
     }

@@ -25,6 +25,7 @@ app/presets/
 app/roadmap_votes.json
 app/timing_history.json
 app/preflight_state.json
+app/dialogue-governance.sqlite3*
 app/voice_profiles/
 
 ## Model cache

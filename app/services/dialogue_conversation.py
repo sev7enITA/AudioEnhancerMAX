@@ -12,6 +12,8 @@ from uuid import uuid4
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.models.ai_governance import VoiceLicenseDeclaration
+from app.services import dialogue_governance
 from app.services import conversation_engine as engine
 from app.services import dialogue_live, dialogue_voice_activity as vad
 from app.services.artifact_store import atomic_json
@@ -33,6 +35,7 @@ class Configuration(BaseModel):
     language: Literal["it", "en"]
     context: str = Field(default="", max_length=1200)
     echo_cancellation: bool | None = None
+    voice_license: VoiceLicenseDeclaration | None = None
 
 
 def digest(text: str) -> str:
@@ -196,7 +199,17 @@ class Conversation:
                     reply.text = " ".join(filter(None, (reply.text, sentence)))
                     await self.send({"type": "answer", "turn": reply.id, "text": reply.text})
                     audio, voice = await asyncio.to_thread(engine.speak, sentence, self.config.language)
+                    observed = dialogue_governance.model_evidence(voice)
+                    if record.get("voice") and (record["voice"] != voice or record["governance"]["speech_model"] != observed):
+                        raise engine.ConversationUnavailable("The installed voice changed during the response.")
                     record["voice"] = voice
+                    declaration = self.config.voice_license
+                    record["governance"] = {
+                        "role": "speech-synthesis",
+                        "speech_model": observed,
+                        "voice_license": dialogue_governance.voice_license(declaration.model_dump() if declaration else None),
+                        "human_review": "unreviewed",
+                    }
                     if reply.sent:
                         await self.audio(reply, bytes(round(RATE * 0.12) * 2))
                     await self.audio(reply, audio)
@@ -251,6 +264,8 @@ class Conversation:
             "execution": "local-loopback", "version": self.version, "build": self.build,
             "language": self.config.language, "notes_sha256": digest(self.config.context),
             "models": self.models, "turns": self.records, "duration_ms": self.millis(),
+            "governance": {"roles": ["speech-recognition", "response-generation", "speech-synthesis"],
+                           "human_review": "unreviewed"},
             "microphone": {"raw_audio_saved": False, "conversation_text_saved": False,
                            "echo_cancellation": self.config.echo_cancellation,
                            "blocks": self.detector.blocks if self.detector else 0,

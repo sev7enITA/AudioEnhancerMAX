@@ -85,5 +85,5 @@ def synthesize(part: str | dialogue_pronunciation.AttributedSpeech, voice_id: st
             raise LocalSpeechUnavailable("The installed macOS IPA voice could not complete this take.") from exc
     return _apply_warmth(audio, rate, style=style), rate, {
         "voice_id": voice_id, "voice_name": name, "language": locale, "engine": ENGINE,
-        "engine_version": platform.mac_ver()[0], "model": identifier, "execution": "local-cpu",
+        "engine_version": platform.mac_ver()[0], "execution": "local-cpu",
     }

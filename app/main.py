@@ -41,6 +41,8 @@ from app.models.schemas import (
     SpeechEditorManualEditRequest, RevisionRequest, RuntimePrivacySettingsRequest,
     ProjectCapsuleRequest, BlindABReviewRequest, SavedWorkspaces, UsageProfileSettings,
 )
+from app.models.ai_governance import HumanDecision
+from app.models.studio_dialogue import RenderId
 from app.models.music import MusicBriefRequest, MusicRefineRequest
 from app.utils.audio_io import (
     generate_file_id, get_upload_path, get_output_path,
@@ -2000,10 +2002,11 @@ async def synthesize(request: TTSRequest):
 
 
 @app.post("/api/tts/dialogue")
-async def synthesize_dialogue(request: DialogueRequest):
+async def synthesize_dialogue(http_request: Request, request: DialogueRequest):
     from app.services.dialogue import render_dialogue
     from app.services.tts import LocalSpeechUnavailable
 
+    _require_local_credentials_request(http_request, "Dialogue renders")
     if APP_STORE_MODE and any(turn.voice_profile_id for turn in request.turns):
         raise HTTPException(422, "Select a system voice in this build.")
     try:
@@ -2015,6 +2018,32 @@ async def synthesize_dialogue(request: DialogueRequest):
     except (OSError, RuntimeError) as exc:
         logger.warning("Local dialogue render failed: %s", type(exc).__name__)
         raise HTTPException(503, "Local dialogue render could not complete.") from exc
+
+
+@app.get("/api/tts/dialogue/{render_id}/governance")
+def dialogue_governance_report(request: Request, render_id: RenderId):
+    from app.services.dialogue_governance import session_report
+
+    _require_local_credentials_request(request, "Dialogue governance")
+    try:
+        report = session_report(render_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return JSONResponse(report, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/tts/dialogue/{render_id}/governance/{turn}")
+def decide_dialogue_turn(request: Request, render_id: RenderId, turn: int, body: HumanDecision):
+    from app.services.dialogue_governance import DecisionConflict, record_decision
+
+    _require_local_credentials_request(request, "Dialogue governance")
+    try:
+        report = record_decision(render_id, turn, body)
+    except DecisionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return JSONResponse(report, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/tts/dialogue/stream")

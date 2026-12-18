@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import Field
 
 from app.config import UPLOAD_DIR
+from app.models.ai_governance import ReviewDecision
 from app.models.studio_dialogue import ApplyTurn, DialogueImport, PreviewTurn
 from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
@@ -75,6 +76,10 @@ class NavigateRequest(studio.StudioModel):
 
 class ReviewClipRequest(studio.StudioModel):
     revision: int = Field(ge=1)
+
+
+class DialogueClipDecision(ReviewClipRequest):
+    decision: ReviewDecision = "approved"
 
 
 class TrustedSignerCreate(studio.StudioModel):
@@ -211,9 +216,19 @@ def apply_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studi
 
 
 @router.post("/projects/{project_id}/dialogue/{clip_id}/review")
-def review_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: ReviewClipRequest):
+def review_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: DialogueClipDecision):
     require_local(request)
-    return operation(studio_dialogue.review_turn, project_id, clip_id, body.revision)
+    return operation(studio_dialogue.review_turn, project_id, clip_id, body.revision, body.decision)
+
+
+@router.get("/projects/{project_id}/ai-governance")
+def ai_governance_report(request: Request, project_id: studio.IDENTITY, revision: int | None = None):
+    require_local(request)
+    project = operation(studio.get_project, project_id, revision)
+    return JSONResponse(operation(studio_dialogue.governance_report, project), headers={
+        "Cache-Control": "no-store",
+        "Content-Disposition": f'attachment; filename="Studio-r{project["revision"]}-ai-governance.json"',
+    })
 
 
 @router.get("/projects/{project_id}/dubbing")
@@ -441,6 +456,7 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                     "source_sha256": {key: asset_hashes[key] for key in
                                       dict.fromkeys(clip["asset_id"] for clip in project["clips"])},
                     "dialogue": studio_dialogue.dialogue_evidence(project),
+                    "ai_governance": studio_dialogue.governance_report(project),
                     "sound_effects": studio_effects.effect_evidence(project),
                 })
                 outcome["report_url"] = f"{url}?report=true"

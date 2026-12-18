@@ -55,8 +55,8 @@ def connect(client, origin=ORIGIN):
                                     subprotocols=[dialogue_live.PROTOCOL])
 
 
-def start(wire):
-    wire.send_json({"type": "start", "language": "en", "context": NOTES})
+def start(wire, voice_license=None):
+    wire.send_json({"type": "start", "language": "en", "context": NOTES, "voice_license": voice_license})
     assert wire.receive_json()["type"] == "preparing"
     assert wire.receive_json()["type"] == "start"
 
@@ -91,8 +91,9 @@ def played(wire, turn, graph_frame):
 
 def test_context_and_playback_evidence(local, tmp_path):
     client, context = local
+    declaration = {"reference": "conversation-fixture-terms", "scope": "local-review"}
     with connect(client) as wire:
-        start(wire)
+        start(wire, declaration)
         turn_begin(wire, 1, 0)
         first = played(wire, 1, 24000)
         turn_begin(wire, 2, 48000)
@@ -107,6 +108,10 @@ def test_context_and_playback_evidence(local, tmp_path):
     assert report["status"] == "stopped"
     assert report["notes_sha256"] == sha256(NOTES.encode()).hexdigest()
     assert report["models"]["activity"]["engine"] == "test-detector"
+    assert report["governance"]["human_review"] == "unreviewed"
+    assert all(turn["governance"]["voice_license"] == {"status": "operator-declared", **declaration}
+               for turn in report["turns"])
+    assert all(turn["governance"]["speech_model"]["status"] == "not-exposed" for turn in report["turns"])
     assert [turn["pcm_sha256"] for turn in report["turns"]] == [first, second]
     assert [turn["quiet_to_first_audio_ms"] for turn in report["turns"]] == [968, 968]
     assert all(turn["status"] == "complete" for turn in report["turns"])

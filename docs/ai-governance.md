@@ -26,6 +26,27 @@ The repository defaults optional external services to off. The Edge speech reque
 
 ## Explainability Boundaries
 
+### Dialogue and Studio clip governance
+
+Dialogue associates each rendered turn with its local session, PCM fingerprint,
+voice, and the engine and model identifiers exposed at synthesis. Operators may
+record a voice license reference and declare its scope. The receipt attributes
+that declaration to the local operator. The license stays unrecorded when the
+operator leaves it blank. A runtime version is recorded separately from a model
+revision.
+
+Dialogue records explicit approve or reject decisions against the rendered take.
+Studio carries the upstream decision as source evidence and records its own
+decisions against the clip, its placement, and its project revision. A clip
+edit returns the current take to awaiting review and retains its decision
+history. The Studio export panel provides a downloadable AI governance report.
+The dedicated JSON reports omit dialogue text and raw microphone audio.
+
+The live scripted session links to the rendered turn evidence. Voice conversation
+reports track local speech recognition, response generation and voice synthesis.
+They retain observed metadata and fingerprints while conversational text and
+microphone audio stay in memory.
+
 ### Music brief assistant (experimental channel)
 
 Music prompts and original presets are assembled locally without a model. Optional

@@ -603,3 +603,12 @@
     background: var(--speech-well);
     font: inherit;
 }
+
+.dialogue-governance-list {
+    display: grid;
+    gap: 8px;
+    margin-block: 8px 12px;
+    padding-inline-start: 1.5rem;
+    overflow-wrap: anywhere;
+}
+.dialogue-governance-list .dialogue-actions { margin-top: 5px; }

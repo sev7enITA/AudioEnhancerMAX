@@ -10,7 +10,7 @@ import soundfile as sf
 from app.config import APP_STORE_MODE
 from app.models.schemas import DialogueRequest
 from app.models.studio_dialogue import ApplyTurn, DialogueImport, DialogueSource, PreviewTurn, TurnDraft
-from app.services import dialogue, dialogue_pronunciation, ipa_voice, project_studio as studio, studio_continuity
+from app.services import dialogue_governance, dialogue, dialogue_pronunciation, ipa_voice, project_studio as studio, studio_continuity
 from app.services.artifact_store import atomic_json, sha256_file
 
 
@@ -59,6 +59,8 @@ def stage_turn(directory, draft, record, report, frames, name, previous=None, *,
             "continuity": record.get("continuity"),
             "pronunciation": record.get("pronunciation"),
             "dubbing": dubbing,
+            "governance": dialogue_governance.clip_binding(report["render_id"], record),
+            "dialogue_decision": dialogue_governance.source_decision(report["render_id"], record),
         },
     })
     item = {
@@ -89,6 +91,24 @@ def check_packaged_source(original: Path, source: DialogueSource):
     if take.dubbing:
         from app.services.studio_dubbing import check_fitted_take
         check_fitted_take(source, pcm)
+    declaration = draft.turn.voice_license.model_dump() if draft.turn.voice_license else None
+    if take.governance:
+        proof = take.governance.model_dump()
+        record = {
+            "turn": proof["turn"], "start_frame": proof["start_frame"], "end_frame": proof["end_frame"],
+            "voice": take.voice.model_dump(), "input_sha256": take.input_sha256,
+            "pcm_sha256": take.dubbing.spoken_pcm_sha256 if take.dubbing else take.pcm_sha256,
+        }
+        if declaration != proof["voice_license"] or proof != dialogue_governance.bind(
+            take.render_id, record, proof["session_id"], proof["origin_render_id"], declaration,
+        ):
+            raise ValueError("The package dialogue license or provenance differs from the take.")
+        if take.dialogue_decision:
+            if take.dialogue_decision.binding_sha256 != proof["binding_sha256"]:
+                raise ValueError("The packaged Dialogue decision refers to another take.")
+            dialogue_governance.check_decision(take.render_id, proof["turn"], take.dialogue_decision)
+    elif declaration is not None or take.dialogue_decision is not None:
+        raise ValueError("The package dialogue has no evidence binding its declaration or decision.")
 
 
 def add_dialogue(project_id: str, request: DialogueImport) -> dict:
@@ -202,11 +222,42 @@ def apply_turn(project_id: str, clip_id: str, request: ApplyTurn) -> dict:
                                    prepared_media=(new,))
 
 
-def review_turn(project_id: str, clip_id: str, revision: int) -> dict:
+def review_turn(project_id: str, clip_id: str, revision: int, decision="approved") -> dict:
     project = current_project(project_id, revision)
     _, asset = source_for(project, clip_id)
     studio.checked_pcm(project_id, asset)
-    return studio.save_project(project_id, revision, document_for(project), "Reviewed dialogue clip", review_clip=clip_id)
+    return studio.save_project(project_id, revision, document_for(project), f"{decision.title()} dialogue clip",
+                               review_clip=clip_id, dialogue_decision=decision)
+
+
+def governance_report(project: dict) -> dict:
+    """Summarize generated dialogue without script, prompt, or microphone audio."""
+    decision_history = studio.dialogue_decisions(project["id"], project["revision"])
+    result = []
+    for entry in dialogue_evidence(project):
+        take = entry["take"]
+        proof = take.get("governance")
+        binding = proof.get("binding_sha256") if proof else None
+        result.append({
+            **{name: entry[name] for name in ("clip_id", "source_sha256", "studio_pcm_sha256", "included_in_mix")},
+            "role": "speech-synthesis", "source_origin": take["origin"],
+            "render_id": take["render_id"], "render_sha256": take["render_sha256"],
+            "session_id": proof["session_id"] if proof else None,
+            "render_binding_sha256": binding,
+            "model": dialogue_governance.model_evidence(take["voice"]),
+            "voice": {key: take["voice"].get(key) for key in ("voice_id", "voice_name", "voice_profile_id", "language")},
+            "voice_license": dialogue_governance.voice_license(proof["voice_license"] if proof else None),
+            "upstream_dialogue_decision": take.get("dialogue_decision"),
+            "studio_decision": entry["review"],
+            "studio_decision_history": decision_history.get(entry["clip_id"], []),
+            **({"dubbing": take["dubbing"]} if take.get("dubbing") else {}),
+        })
+    return {
+        "schema": "audioenhancermax.studio-ai-governance/v1",
+        "project_id": project["id"], "revision": project["revision"], "execution": "local",
+        "session_ids": sorted({row["session_id"] for row in result if row["session_id"]}),
+        "clips": result,
+    }
 
 
 def dialogue_evidence(project: dict) -> list[dict]:

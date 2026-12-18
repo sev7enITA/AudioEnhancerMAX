@@ -81,11 +81,12 @@ def eligible(asset: dict, draft: TurnDraft) -> bool:
 
 
 def describe_reference(project: dict, clip: dict, asset: dict, text: str) -> ContinuityReference:
+    review = clip.get("dialogue_review") or {}
     return ContinuityReference(
         clip_id=clip["id"], source_sha256=asset["sha256"],
         pcm_sha256=asset["dialogue"]["take"]["pcm_sha256"], spoken_sha256=text_digest(text),
         scene=scene_at(project["markers"], clip["start"]),
-        reviewed_revision=clip["dialogue_review"]["revision"] if clip["dialogue_review"] else None,
+        reviewed_revision=review.get("revision") if review.get("decision", "approved") == "approved" else None,
     )
 
 
@@ -98,7 +99,8 @@ def build_prompt(project: dict, target: dict, draft: TurnDraft, choice) -> tuple
     assets = {asset["id"]: asset for asset in project["assets"]}
     earlier = [clip for clip in project["clips"] if clip["start"] < target["start"]]
     reference = next((clip for clip in earlier if clip["id"] == choice.reference_clip_id), None)
-    if reference is None or not eligible(assets[reference["asset_id"]], draft):
+    if (reference is None or (reference.get("dialogue_review") or {}).get("decision") == "rejected"
+            or not eligible(assets[reference["asset_id"]], draft)):
         raise ValueError("Choose an earlier, locally generated take of the same Qwen3 voice and language.")
     asset = assets[reference["asset_id"]]
     take = asset["dialogue"]["take"]
@@ -116,7 +118,8 @@ def build_prompt(project: dict, target: dict, draft: TurnDraft, choice) -> tuple
         for clip in sorted(earlier, key=lambda item: item["start"], reverse=True):
             candidate = assets[clip["asset_id"]]
             if (
-                not eligible(candidate, draft) or scene_at(project["markers"], clip["start"]) != scene
+                (clip.get("dialogue_review") or {}).get("decision") == "rejected"
+                or not eligible(candidate, draft) or scene_at(project["markers"], clip["start"]) != scene
                 or clip["track_id"] in muted or clip["in_point"] != 0
                 or abs(clip["out_point"] - candidate["duration"]) > 1 / dialogue.RATE
                 or clip["start"] + clip["out_point"] > target["start"] + 1 / dialogue.RATE

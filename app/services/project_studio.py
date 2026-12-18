@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from scipy.signal import butter, lfilter, sosfilt
 
 from app.config import DATA_DIR, MAX_FILE_SIZE_MB, STUDIO_MEDIA_EXTENSIONS
+from app.models.ai_governance import ReviewDecision
 from app.models.studio_dialogue import DialogueReview as StudioSourceReview, DialogueSource
 from app.models.studio_effects import EffectEvidence
 from app.services.artifact_store import atomic_json, sha256_file
@@ -130,6 +131,10 @@ def connect() -> sqlite3.Connection:
             CREATE TABLE IF NOT EXISTS assets (
                 project TEXT REFERENCES projects(id), id TEXT, document TEXT NOT NULL,
                 PRIMARY KEY(project, id)
+            );
+            CREATE TABLE IF NOT EXISTS dialogue_decisions (
+                project TEXT REFERENCES projects(id) ON DELETE CASCADE, clip TEXT NOT NULL,
+                revision INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY(project, clip, revision)
             );
             CREATE TABLE IF NOT EXISTS navigation (
                 project TEXT PRIMARY KEY REFERENCES projects(id), document TEXT NOT NULL
@@ -247,7 +252,8 @@ def edit_database():
 
 def save_project(project_id: str, base_revision: int, document: StudioDocument | None, label: str,
                  *, preserve_review_history: bool = False, navigate: Literal["undo", "redo"] | None = None,
-                 prepared_media: tuple = (), review_clip: str | None = None) -> dict:
+                 prepared_media: tuple = (), review_clip: str | None = None,
+                 dialogue_decision: ReviewDecision = "approved") -> dict:
     with edit_database() as (database, cleanup):
         row = database.execute("SELECT revision FROM projects WHERE id=?", (project_id,)).fetchone()
         if row is None:
@@ -300,7 +306,12 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
         stamp = now()
         next_revision = base_revision + 1
         refresh_source_reviews(document, previous_document, assets, review_clip, stamp, next_revision,
-                               preserve_review_history)
+                               preserve_review_history, dialogue_decision, project_id)
+        if review_clip is not None:
+            checked_clip = next((clip for clip in document.clips if clip.id == review_clip), None)
+            if checked_clip and checked_clip.dialogue_review:
+                database.execute("INSERT INTO dialogue_decisions VALUES (?, ?, ?, ?)",
+                                 (project_id, review_clip, next_revision, checked_clip.dialogue_review.model_dump_json()))
         if not preserve_review_history:
             previous_cues = {item.id: item for item in previous_document.captions}
             local_fields = {"reviewed", "reviewed_at", "edited"}
@@ -332,7 +343,8 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
     return get_project(project_id)
 
 
-def refresh_source_reviews(document, previous_document, assets, review_clip, stamp, revision, restore):
+def refresh_source_reviews(document, previous_document, assets, review_clip, stamp, revision, restore, decision,
+                           project_id):
     from app.services.studio_continuity import scene_at
 
     previous = {clip.id: clip for clip in previous_document.clips}
@@ -355,16 +367,36 @@ def refresh_source_reviews(document, previous_document, assets, review_clip, sta
         if clip.id == review_clip:
             if muted[clip.track_id]:
                 raise ValueError("Unmute this track before reviewing the clip.")
+            binding = None
+            if field == "dialogue_review":
+                payload = {
+                    "project_id": project_id, "clip": clip.model_dump(exclude=review_fields),
+                    "source_sha256": asset["sha256"], "studio_pcm_sha256": asset["pcm_sha256"],
+                    "scene": scene_at(markers, clip.start).model_dump(),
+                    "render_provenance": asset["dialogue"]["take"].get("governance"),
+                }
+                binding = hashlib.sha256(studio_file_identity.canonical(payload)).hexdigest()
             receipt = StudioSourceReview(
                 revision=revision, reviewed_at=stamp, source_sha256=asset["sha256"],
+                decision=decision if binding else "approved", binding_sha256=binding,
             )
             setattr(clip, field, receipt)
         elif not restore:
             intact = (old and old_muted[old.track_id] == muted[clip.track_id]
                       and old.model_dump(exclude=review_fields) == clip.model_dump(exclude=review_fields))
-            if intact and (asset.get("sound_effect") or asset["dialogue"]["take"].get("continuity")):
+            if intact:
                 intact = scene_at(old_markers, old.start) == scene_at(markers, clip.start)
             setattr(clip, field, getattr(old, field) if intact else None)
+
+
+def dialogue_decisions(project_id: str, revision: int) -> dict:
+    history: dict[str, list[dict]] = {}
+    with DB_LOCK, closing(connect()) as database:
+        rows = database.execute("SELECT clip, document FROM dialogue_decisions WHERE project=? AND revision<=? "
+                                "ORDER BY revision", (project_id, revision))
+        for row in rows:
+            history.setdefault(row["clip"], []).append(json.loads(row["document"]))
+    return history
 
 
 def restore_project(project_id: str, base_revision: int, revision: int) -> dict:

@@ -3,6 +3,9 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     const pane = field('clip');
     const voice = field('voice');
     const line = field('line');
+    const licenseReference = field('license');
+    const licenseScope = field('license-scope');
+    const governanceExport = document.getElementById('studio-governance-report');
     const glossary = field('pronunciation');
     const ipa = field('ipa');
     const audio = field('audio');
@@ -24,7 +27,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     let running = false;
     let audition = null;
     let stored = null;
-    let reviewed = false;
+    let decision = null;
     let muted = false;
 
     function clearAudio(element) {
@@ -41,16 +44,25 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         status.textContent = message;
     }
 
+    function license() {
+        const reference = licenseReference.value.trim();
+        const scope = licenseScope.value;
+        return reference || scope ? {reference, scope} : null;
+    }
+
     function draftChanged() {
         return stored && ((voice.value && voice.value !== stored.turn.voice_id) || line.value !== stored.turn.text
-            || glossary.value !== stored.pronunciation || ipa.value !== (stored.pronunciation_ipa || ''));
+            || glossary.value !== stored.pronunciation || ipa.value !== (stored.pronunciation_ipa || '')
+            || JSON.stringify(license()) !== JSON.stringify(stored.turn.voice_license ?? null));
     }
 
     function adjustControls() {
-        voice.disabled = line.disabled = glossary.disabled = ipa.disabled = running;
+        voice.disabled = line.disabled = glossary.disabled = ipa.disabled = licenseReference.disabled = licenseScope.disabled = running;
         field('preview').disabled = running || pending || !voice.value || !line.value.trim();
         field('apply').disabled = running || pending || !audition;
-        field('review').disabled = running || pending || reviewed || muted || Boolean(draftChanged());
+        const cannotDecide = running || pending || muted || Boolean(draftChanged()) || !snapshot().asset?.available;
+        field('review').disabled = cannotDecide || decision === 'approved';
+        field('reject').disabled = cannotDecide || decision === 'rejected';
         reference.disabled = running || pending || reference.options.length <= 1;
         follow.disabled = running || !reference.value;
         sceneName.disabled = running;
@@ -82,7 +94,8 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
             for (const candidate of candidates) {
                 const source = assets.get(candidate.asset_id);
                 const original = source?.dialogue;
-                if (!source?.available || original?.take.origin !== 'local_render' || original.take.continuity
+                if (candidate.dialogue_review?.decision === 'rejected' || !source?.available
+                        || original?.take.origin !== 'local_render' || original.take.continuity
                         || original.take.voice.engine !== 'qwen3-voice-design'
                         || original.draft.turn.voice_id !== voiceOption.value
                         || original.draft.turn.language !== voiceOption.dataset.language
@@ -111,6 +124,10 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         pending = Boolean(unsaved);
         if (pending) streamPlayer.stop();
         const source = asset?.dialogue;
+        governanceExport.hidden = !project?.assets.some(item => item.dialogue) || pending;
+        if (!governanceExport.hidden) {
+            governanceExport.href = `/api/studio/projects/${project.id}/ai-governance?revision=${project.revision}`;
+        }
         pane.hidden = !source;
         const key = source ? [project.id, clip.id, asset.id].join('/') : '';
         const fresh = key !== active;
@@ -126,6 +143,16 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
                 ipa.value = stored.pronunciation_ipa || '';
                 window.aemDialogue.refreshVoiceOptions(voice, stored.turn.voice_id);
                 const take = source.take;
+                licenseReference.value = stored.turn.voice_license?.reference || '';
+                licenseScope.value = stored.turn.voice_license?.scope || '';
+                const declared = take.governance?.voice_license;
+                field('governance').textContent = [
+                    take.voice.model || 'Model not disclosed by the runtime',
+                    take.voice.model_revision ? `Model revision: ${take.voice.model_revision}` : null,
+                    take.voice.engine_version ? `Runtime: ${take.voice.engine_version}` : null,
+                    declared ? `Voice terms declared: ${declared.reference} · ${declared.scope}` : 'Voice license unrecorded',
+                    ...(take.dialogue_decision ? [`Dialogue decision: ${take.dialogue_decision.decision}`] : []),
+                ].filter(Boolean).join(' · ');
                 field('origin').textContent = [
                     take.origin === 'project_package' ? 'Project package provenance' : 'Generated locally',
                     take.voice.voice_name || take.voice.voice_id, take.voice.engine, take.voice.language,
@@ -146,19 +173,23 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         currentAudio.hidden = !asset.available;
         revision = project.revision;
         const review = clip.dialogue_review;
-        reviewed = Boolean(review);
+        decision = review ? (review.decision || 'approved') : null;
         muted = Boolean(project.tracks.find(track => track.id === clip.track_id)?.muted);
         reviewStatus.textContent = unsaved ? 'Saving the edit before checking review status.'
-            : reviewed ? `Reviewed locally in r${review.revision} · ${new Date(review.reviewed_at).toLocaleString()}`
-            : muted ? 'Awaiting review · Unmute the track to mark this clip reviewed.'
-            : 'Awaiting review · Listen in the timeline before marking this clip reviewed.';
+            : decision ? `${decision === 'approved' ? 'Approved' : 'Rejected'} locally in r${review.revision} · ${new Date(review.reviewed_at).toLocaleString()}`
+            : muted ? 'Awaiting review · Unmute the track before recording a decision.'
+            : 'Awaiting review · Listen to the current take before recording a decision.';
         adjustControls();
     }
 
-    for (const element of [voice, line, glossary, ipa, reference, follow]) {
+    for (const element of [voice, line, glossary, ipa, reference, follow, licenseReference, licenseScope]) {
         element.addEventListener('input', () => {
             discardPreview();
-            if (element === voice) update(snapshot());
+            if (element === voice) {
+                licenseReference.value = '';
+                licenseScope.value = '';
+                update(snapshot());
+            }
             adjustControls();
         });
     }
@@ -187,6 +218,10 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     field('preview').addEventListener('click', () => run(async key => {
         const {clip} = snapshot();
         const option = voice.selectedOptions[0];
+        const declaration = license();
+        if (declaration && (!declaration.reference || !declaration.scope)) {
+            throw new Error('Enter a voice license reference and choose a scope, or leave both blank.');
+        }
         const continuity = reference.value ? {reference_clip_id:reference.value, follow_scene:follow.checked} : null;
         discardPreview(continuity ? 'Synthesizing with the verified reference…' : 'Synthesizing this turn locally…');
         currentAudio.pause();
@@ -194,7 +229,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         const session = streamPlayer.begin();
         const draft = {
             turn:{text:line.value, voice_id:option.value, language:option.dataset.language || 'en',
-                voice_profile_id:option.dataset.profileId || null},
+                voice_profile_id:option.dataset.profileId || null, voice_license:declaration},
             pronunciation:glossary.value,
             pronunciation_ipa:ipa.value,
             continuity,
@@ -224,9 +259,11 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         await mutate(clip.id, 'apply', audition);
         if (sourceCaptions) status.textContent = 'Take replaced. Source-linked subtitles still refer to the earlier take.';
     }));
-    field('review').addEventListener('click', () => run(async () => {
-        await mutate(snapshot().clip.id, 'review', {revision});
-    }));
+    for (const [action, verdict] of [['review', 'approved'], ['reject', 'rejected']]) {
+        field(action).addEventListener('click', () => run(async () => {
+            await mutate(snapshot().clip.id, 'review', {revision, decision:verdict});
+        }));
+    }
     sceneStart.addEventListener('click', () => run(async () => {
         await markScene(snapshot().clip.id, sceneName.value);
         status.textContent = 'Scene start saved.';

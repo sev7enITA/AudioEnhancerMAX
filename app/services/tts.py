@@ -3,6 +3,7 @@ import hashlib
 import http.client
 import json
 import logging
+import platform
 from pathlib import Path
 import re
 import subprocess
@@ -294,6 +295,7 @@ def _synthesize_passage(
         "voice_id": voice_id,
         "execution": "local-cpu",
         "voice_name": voice["name"] if voice else None,
+        **({"engine_version": platform.mac_ver()[0] or None, "language": voice["language"]} if voice else {}),
         **clone_metadata,
     }
 

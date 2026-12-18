@@ -1067,9 +1067,18 @@
                                     <details class="studio-inspector-details" id="studio-dialogue-clip" hidden>
                                         <summary>Dialogue take</summary>
                                         <p id="studio-dialogue-origin" class="studio-panel-description"></p>
+                                        <p id="studio-dialogue-governance" class="studio-panel-description"></p>
                                         <code id="studio-dialogue-hash" class="studio-identity-hash"></code>
                                         <audio id="studio-dialogue-current" controls aria-label="Current dialogue source" hidden></audio>
                                         <label class="studio-range">Voice <select id="studio-dialogue-voice"></select></label>
+                                        <details class="studio-inspector-details">
+                                            <summary>Voice license declaration for a new take</summary>
+                                            <label class="studio-range">License reference <input id="studio-dialogue-license" maxlength="160" autocomplete="off"></label>
+                                            <label class="studio-range">Declared scope <select id="studio-dialogue-license-scope">
+                                                <option value="">Unrecorded</option><option value="local-review">Local review</option>
+                                                <option value="project-use">Project use</option><option value="distribution">Distribution</option>
+                                            </select></label>
+                                        </details>
                                         <label class="studio-range">Line and direction <textarea id="studio-dialogue-line" maxlength="2000" rows="3"></textarea></label>
                                         <details class="studio-inspector-details">
                                             <summary>Pronunciation dictionary</summary>
@@ -1098,7 +1107,10 @@
                                         <audio id="studio-dialogue-audio" controls aria-label="New take preview" hidden></audio>
                                         <p class="studio-panel-description" id="studio-dialogue-status" role="status"></p>
                                         <p class="studio-panel-description" id="studio-dialogue-review-status"></p>
-                                        <button type="button" class="studio-button" id="studio-dialogue-review">Mark clip reviewed</button>
+                                        <div class="studio-action-list">
+                                            <button type="button" class="studio-button" id="studio-dialogue-review">Approve clip</button>
+                                            <button type="button" class="studio-button" id="studio-dialogue-reject">Reject clip</button>
+                                        </div>
                                     </details>
                                     <details class="studio-inspector-details" id="studio-mix-controls">
                                         <summary>Sound and gain</summary>
@@ -1214,6 +1226,7 @@
                                     <h3 id="studio-export-project">Project package</h3>
                                     <p class="studio-panel-description" id="studio-dialogue-package-note" hidden>Project ZIPs include dialogue scripts and pronunciation dictionaries for editing.</p>
                                     <div class="studio-action-list">
+                                        <a id="studio-governance-report" class="studio-button" download hidden>Download AI governance report</a>
                                         <button type="button" class="studio-button" id="studio-consolidate">Consolidate project</button>
                                         <a id="studio-consolidation-download" class="studio-button" download hidden>Download consolidated project</a>
                                     </div>
@@ -1784,6 +1797,12 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 <a class="btn btn-secondary" id="dialogue-evidence" download>Download render report</a>
                                 <button type="button" class="btn btn-secondary" id="dialogue-to-studio">Add to Studio</button>
                             </div>
+                            <details id="dialogue-governance-panel" class="dialogue-pronunciation" open hidden>
+                                <summary>AI governance by turn</summary>
+                                <p id="dialogue-governance-status" class="speech-voice-status" role="status"></p>
+                                <ol id="dialogue-governance-list" class="dialogue-governance-list"></ol>
+                                <a class="btn btn-secondary" id="dialogue-governance-export" download>Download AI governance report</a>
+                            </details>
                         </section>
                         <details class="dialogue-pronunciation" id="dialogue-conversation">
                             <summary>Voice conversation</summary>
@@ -1800,6 +1819,14 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 <button type="button" class="btn btn-secondary" id="dialogue-conversation-end" hidden>End conversation</button>
                                 <a class="btn btn-secondary" id="dialogue-conversation-report" hidden>Conversation evidence</a>
                             </div>
+                            <details class="dialogue-pronunciation">
+                                <summary>Session voice license declaration</summary>
+                                <label>License reference <input id="dialogue-conversation-license" maxlength="160" autocomplete="off"></label>
+                                <label>Declared scope <select id="dialogue-conversation-license-scope">
+                                    <option value="">Unrecorded</option><option value="local-review">Local review</option>
+                                    <option value="project-use">Project use</option><option value="distribution">Distribution</option>
+                                </select></label>
+                            </details>
                             <ol id="dialogue-conversation-transcript" aria-label="Conversation transcript" hidden></ol>
                         </details>
                     </div>
@@ -1808,6 +1835,14 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                             <legend></legend>
                             <label class="dialogue-voice">Voice<select required></select></label>
                             <label class="dialogue-line">Line<textarea rows="2" maxlength="2000" required></textarea></label>
+                            <details class="dialogue-pronunciation">
+                                <summary>Voice license declaration</summary>
+                                <label>License reference <input data-voice-license maxlength="160" autocomplete="off"></label>
+                                <label>Declared scope <select data-voice-license-scope>
+                                    <option value="">Unrecorded</option><option value="local-review">Local review</option>
+                                    <option value="project-use">Project use</option><option value="distribution">Distribution</option>
+                                </select></label>
+                            </details>
                             <div class="dialogue-actions">
                                 <button type="button" class="btn btn-secondary" data-turn-action="preview">Preview turn</button>
                                 <button type="button" class="btn btn-secondary" data-turn-action="regenerate" hidden>Regenerate turn</button>

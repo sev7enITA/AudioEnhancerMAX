@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.models.ai_governance import DecisionEvidence, RenderGovernance, ReviewDecision
 from app.models.schemas import DialogueTurn
 
 
@@ -140,6 +141,8 @@ class TakeEvidence(BaseModel):
     continuity: ContinuityEvidence | None = None
     pronunciation: IPAEvidence | None = None
     dubbing: DubbingEvidence | None = None
+    governance: RenderGovernance | None = None
+    dialogue_decision: DecisionEvidence | None = None
 
 
 class DialogueSource(BaseModel):
@@ -152,3 +155,6 @@ class DialogueReview(BaseModel):
     revision: int = Field(ge=1)
     reviewed_at: str = Field(max_length=40)
     source_sha256: Digest
+    decision: ReviewDecision = "approved"
+    binding_sha256: Digest | None = None
+    actor: Literal["local-operator"] = "local-operator"
