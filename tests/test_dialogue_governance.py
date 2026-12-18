@@ -108,3 +108,14 @@ def test_decisions_follow_exact_dialogue_and_studio_clips(tmp_path, monkeypatch)
     assert package_report["clips"][0]["voice_license"]["reference"] == declared["reference"]
     assert package_report["clips"][0]["upstream_dialogue_decision"]["decision"] == "rejected"
     assert package_report["clips"][0]["studio_decision_history"] == []
+
+
+def test_legacy_ipa_voice_identifier_is_not_a_model_id():
+    evidence = dialogue_governance.model_evidence({
+        "engine": "macos-ipa", "engine_version": "27.3",
+        "model": "com.apple.voice.compact.it-IT.Alice",
+        "execution": "local-cpu",
+    })
+    assert evidence["identifier"] is None
+    assert evidence["status"] == "not-exposed"
+    assert evidence["runtime_version"] == "27.3"

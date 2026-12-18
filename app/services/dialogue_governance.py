@@ -26,12 +26,15 @@ def voice_license(declaration: dict | None) -> dict:
 
 
 def model_evidence(voice: dict) -> dict:
+    engine = voice.get("engine")
+    # Older IPA receipts used the installed voice identifier as the model field.
+    model = (voice.get("model") or None) if engine not in {"macos", "macos-ipa"} else None
     return {
-        "engine": voice.get("engine"),
+        "engine": engine,
         "runtime_version": voice.get("engine_version") or None,
-        "identifier": voice.get("model") or None,
-        "revision": voice.get("model_revision") or None,
-        "status": "observed" if voice.get("model") else "not-exposed",
+        "identifier": model,
+        "revision": (voice.get("model_revision") or None) if model else None,
+        "status": "observed" if model else "not-exposed",
         "execution": voice.get("execution"),
     }
 
