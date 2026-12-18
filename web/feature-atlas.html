@@ -264,13 +264,13 @@
 </section>
 <section id="f17" aria-labelledby="f17-atlas-title">
 <h2 id="f17-atlas-title">F17 · Research measurement of 50/60 Hz components</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.33 build 4.2.34</p>
-<p>Inspect a bounded mono prefix for narrow components near a selected 50 or 60 Hz nominal. Record observed windows and explicit abstentions with the received-file digest.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.37 build 4.2.38</p>
+<p>Inspect a bounded mono prefix for narrow components near the selected 50 or 60 Hz nominal, then compare observed windows with an imported local reference at an explicit offset.</p>
 <p><strong>Next gate</strong> · Reference data and representative field recordings. Validate location-appropriate reference comparisons, interference, unit calibration and error distributions on independently sourced field recordings.</p>
-<p>The unsigned report distinguishes a detected component in an eight-second window from an insufficient or conflicting signal.</p>
+<p>The unsigned report can carry the file and reference digests, aligned residuals and explicit abstentions. It leaves reference attestation to the examiner.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Bounded observation and explicit abstention</strong> Positive observations cover only the analyzed prefix and selected band. Grid attribution requires independent reference data and examiner review.</li></ul>
-<section class="card" id="f17-local-qa"><div class="card-body"><h3>Signed Verify and synthetic component matrix</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On 12 controlled synthetic files the six with known 50/60 Hz components produced 18 observed windows, with maximum error 0.42 mHz. The six off-band, noise and conflicting controls abstained. Grid attribution remains untested.</p></div></section>
+<section class="card" id="f17-reference-csv-qa"><div class="card-body"><h3>Signed Verify local grid-reference comparison</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Verify UI aligned three synthetic windows with an imported reference at a declared offset. Mean absolute residual was 1.99 mHz. A non-overlapping offset abstained. The downloaded report bound both input digests and left reference attestation unconfirmed.</p></div></section>
 <p><a href="experimental-labs.html#f17">Labs research proposal</a> · <a href="roadmap.html#f17" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f17-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f17-status">DFIR technical review</a></p>
 </section>
 <section id="f18" aria-labelledby="f18-atlas-title">

@@ -3801,8 +3801,8 @@
         "it": "Misura sperimentale di componenti a 50/60 Hz"
       },
       "description": {
-        "en": "Inspect a bounded mono prefix for narrow components near a selected 50 or 60 Hz nominal. Record observed windows and explicit abstentions with the received-file digest.",
-        "it": "Esamina un prefisso mono limitato per componenti vicine alla frequenza nominale selezionata. Registra le finestre osservate e le astensioni con l’impronta del file ricevuto."
+        "en": "Inspect a bounded mono prefix for narrow components near the selected 50 or 60 Hz nominal, then compare observed windows with an imported local reference at an explicit offset.",
+        "it": "Esamina un prefisso mono per componenti vicine ai 50 o 60 Hz selezionati, poi confronta le finestre osservate con un riferimento locale importato a un offset esplicito."
       },
       "motivatedBy": {
         "@id": "#proposal-f17"
@@ -3851,8 +3851,8 @@
         "it": "Evidenze spettrali nel report di verifica"
       },
       "description": {
-        "en": "The unsigned report distinguishes a detected component in an eight-second window from an insufficient or conflicting signal.",
-        "it": "Il report non firmato distingue una componente osservata in una finestra di otto secondi da un segnale insufficiente o in conflitto."
+        "en": "The unsigned report can carry the file and reference digests, aligned residuals and explicit abstentions. It leaves reference attestation to the examiner.",
+        "it": "Il report non firmato può includere impronte di file e riferimento, residui allineati e astensioni esplicite. L’attestazione del riferimento compete al tecnico."
       }
     },
     {
@@ -3894,7 +3894,7 @@
         "@id": "#proposal-f17"
       },
       "build": {
-        "@id": "#macos-direct-4-2-33-4-2-34"
+        "@id": "#macos-direct-4-2-37-4-2-38"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -3902,10 +3902,13 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f17-local-qa"
+          "@id": "#f17-reference-csv-qa"
         }
       ],
-      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f17"
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f17",
+      "supportedBy": {
+        "@id": "#f17-local-qa"
+      }
     },
     {
       "@id": "#f17-local-qa",
@@ -4452,6 +4455,46 @@
         "it": "Studio firmato ha prodotto un WAV separato per due clip IT/EN sintetizzate in locale. Il detector ha misurato oltre il 99,8% dei campioni sopra soglia in tutte e tre le finestre nei controlli WAV, MP3 e AAC. Fuori dalle finestre il PCM era identico."
       },
       "dataSHA256": "0c2095845d8fb5734513431927dd4f374c98f459f11bd96f808c68bcc7db8307"
+    },
+    {
+      "@id": "#macos-direct-4-2-37-4-2-38",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.37",
+      "buildNumber": "4.2.38",
+      "revision": "d7890d1",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f17-reference-csv-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Verify local grid-reference comparison",
+        "it": "Confronto locale con riferimento di rete da Verify firmato"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-37-4-2-38"
+      },
+      "verifies": {
+        "@id": "#f17-control"
+      },
+      "observedOn": {
+        "@id": "#f17-surface"
+      },
+      "description": {
+        "en": "The signed Verify UI aligned three synthetic windows with an imported reference at a declared offset. Mean absolute residual was 1.99 mHz. A non-overlapping offset abstained. The downloaded report bound both input digests and left reference attestation unconfirmed.",
+        "it": "Verify firmato ha allineato tre finestre sintetiche a un riferimento importato, con offset dichiarato e residuo assoluto medio di 1,99 mHz. Un offset senza sovrapposizione ha prodotto astensione. Il report ha collegato entrambe le impronte e indicato provenienza del riferimento non confermata."
+      },
+      "dataSHA256": "3d2c1e59a4f2508ab1c4d3307026fd07098a0d221e56e109a470416f222232df"
     }
   ]
 }
