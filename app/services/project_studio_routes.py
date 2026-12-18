@@ -23,7 +23,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_similarity
+from app.services import studio_audioseal, studio_similarity
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -110,7 +110,7 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery", "signed-studio-wav", "fcpxml-delivery"]
+                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery", "signed-studio-wav", "fcpxml-delivery", "audioseal-delivery"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
@@ -553,6 +553,10 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
             outcome = studio_credentials.sign(project, source_render, root, identity, APP_VERSION)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
             outcome.update(url=url, report_url=f"{url}?report=true")
+        elif body.kind == "audioseal-delivery":
+            outcome = studio_audioseal.mark(project, source_render, root, identity, update)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(url=url, report_url=f"{url}?report=true")
         elif body.kind == "redacted-delivery":
             outcome = studio_redaction.render(project, body.redaction, root, identity, update)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
@@ -584,16 +588,16 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
     source_render = None
-    if body.kind == "signed-studio-wav":
+    if body.kind in {"signed-studio-wav", "audioseal-delivery"}:
         if not body.render_job_id or body.format != "wav" or body.delivery_policy:
-            raise HTTPException(422, "Select a completed Studio WAV render to sign.")
+            raise HTTPException(422, "Select a completed Studio WAV render for this delivery.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
         source_render = job_info(project_id, body.render_job_id)
         result = source_render.get("result") or {}
         if (source_render["kind"] != "render" or source_render["status"] != "complete"
                 or source_render["revision"] != body.revision or result.get("extension") != "wav"
                 or not result.get("report_sha256")):
-            raise HTTPException(409, "Render the current revision as WAV before signing.")
+            raise HTTPException(409, "Render the current revision as WAV before preparing this delivery.")
     elif body.delivery_policy:
         if body.kind != "render":
             raise HTTPException(422, "The selected delivery policy only applies to an audio render.")
@@ -673,6 +677,15 @@ def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTIT
         return FileResponse(
             path, media_type="application/json" if report else "application/zip",
             filename=f"AudioEnhancerMAX-Studio-r{info['revision']}-FCPXML.{extension}",
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
+    if info["kind"] == "audioseal-delivery":
+        path = root / f"{identity}-audioseal" / ("report.json" if report else "marked.wav")
+        if not path.is_file():
+            raise HTTPException(404, "The marked Studio WAV was removed.")
+        return FileResponse(
+            path, media_type="application/json" if report else "audio/wav",
+            filename=f"AudioEnhancerMAX-Studio-r{info['revision']}-marked.{extension}",
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
     if info["kind"] == "signed-studio-wav":

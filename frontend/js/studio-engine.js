@@ -795,6 +795,7 @@
             'redacted-delivery':'Creating and verifying the minimized WAV…',
             'signed-studio-wav':'Signing and verifying Studio Content Credentials…',
             'fcpxml-delivery':'Packaging the editable timeline and checking media…',
+            'audioseal-delivery':'Marking generated speech and measuring the saved WAV…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -1027,11 +1028,28 @@
     function clearStudioSignature() {
         renderedWav = null;
         el('studio-sign-render').hidden = true;
-        for (const id of ['studio-signed-wav', 'studio-signed-report']) {
+        el('studio-audioseal-delivery').hidden = true;
+        for (const id of ['studio-signed-wav', 'studio-signed-report', 'studio-marked-wav', 'studio-marked-report']) {
             const link = el(id);
             link.removeAttribute('href');
             link.hidden = true;
         }
+    }
+
+    async function markStudioWav() {
+        const source = renderedWav;
+        await flush();
+        if (!source || renderedWav !== source || source.revision !== project.revision) {
+            throw new Error('Render the current revision as WAV first.');
+        }
+        const result = await runJob('audioseal-delivery', null, 'wav', {render_job_id:source.job});
+        if (!result || renderedWav !== source) return;
+        for (const [id, url] of [['studio-marked-wav', result.url], ['studio-marked-report', result.report_url]]) {
+            const link = el(id);
+            link.href = url;
+            link.hidden = false;
+        }
+        tell(`AudioSeal signal measured in ${result.marked_window_count} marked window(s). Listen before sharing.`);
     }
 
     async function signStudioWav() {
@@ -1080,6 +1098,11 @@
             if (result.extension === 'wav' && result.revision === project.revision) {
                 renderedWav = {job:result.job_id, revision:result.revision};
                 el('studio-sign-render').hidden = false;
+                const generatedAssets = new Set(project.assets.filter(asset => asset.dialogue?.take?.origin === 'local_render')
+                    .map(asset => asset.id));
+                const unmutedTracks = new Set(project.tracks.filter(track => !track.muted).map(track => track.id));
+                el('studio-audioseal-delivery').hidden = !project.clips.some(clip => generatedAssets.has(clip.asset_id)
+                    && unmutedTracks.has(clip.track_id));
             }
             el('studio-render-report').href = result.report_url;
             el('studio-render-report').hidden = false;
@@ -1474,6 +1497,7 @@
     on('studio-delivery-preflight', checkDeliveryPolicy);
     on('studio-export', () => exportFile('render'));
     on('studio-sign-render', signStudioWav);
+    on('studio-mark-dialogue', markStudioWav);
     on('studio-redact', exportRedactedDelivery);
     on('studio-consolidate', () => exportFile('consolidate'));
     on('studio-export-fcpxml', exportFcpxml);

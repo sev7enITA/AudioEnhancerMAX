@@ -16,7 +16,7 @@ PCM_DOMAIN = "studio-prepared-pcm-components"
 CREATED_EMPTY = "http://c2pa.org/digitalsourcetype/empty"
 
 
-def _active_sources(project: dict) -> tuple[list[dict], list[dict]]:
+def active_render_sources(project: dict) -> tuple[list[dict], list[dict]]:
     tracks = {track["id"] for track in project["tracks"] if not track["muted"]}
     clips = [clip for clip in project["clips"] if clip["track_id"] in tracks
              and round(studio.clip_end(clip) * studio.RATE) > round(clip["start"] * studio.RATE)]
@@ -44,7 +44,7 @@ def _intervals(clips: list[dict], assets: list[dict]) -> list[dict]:
     ]
 
 
-def _snapshot(source: Path, destination: Path, expected_digest: str) -> None:
+def snapshot_render(source: Path, destination: Path, expected_digest: str) -> None:
     digest = sha256()
     with source.open("rb") as reader, destination.open("wb") as writer:
         for chunk in iter(lambda: reader.read(1024 * 1024), b""):
@@ -93,7 +93,7 @@ def sign(project: dict, parent_job: dict, root: Path, identity: str, app_version
     report_digest = parent_job["result"]["report_sha256"]
     if sha256_file(report) != report_digest:
         raise credentials.CredentialsError("The processing report no longer matches the saved render.")
-    clips, assets = _active_sources(project)
+    clips, assets = active_render_sources(project)
     if not assets:
         raise credentials.CredentialsError("Render a Studio mix with at least one audible source.")
     ingredients = [(f"studio-component-{index}", asset) for index, asset in enumerate(assets, 1)]
@@ -129,7 +129,7 @@ def sign(project: dict, parent_job: dict, root: Path, identity: str, app_version
     with TemporaryDirectory(prefix=".studio-credentials-", dir=root) as temp:
         stage = Path(temp)
         unsigned, output = stage / "unsigned.wav", stage / "signed.wav"
-        _snapshot(source, unsigned, expected)
+        snapshot_render(source, unsigned, expected)
         try:
             signer, _ = credentials._signer(c2pa, offline=True)
             with (signer, credentials._validation_context(c2pa) as context,

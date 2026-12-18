@@ -17,29 +17,32 @@ MAXIMUM_SECONDS = 10
 HOP = 320
 
 
-def _verified_model() -> bytes | None:
-    path = DATA_DIR / "models" / MODEL_NAME
+def verified_model(name: str = MODEL_NAME, size: int = MODEL_SIZE, digest: str = MODEL_SHA256) -> bytes | None:
+    path = DATA_DIR / "models" / name
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
         return None
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_size != MODEL_SIZE:
+        if not stat.S_ISREG(info.st_mode) or info.st_size != size:
             return None
-        data = stream.read(MODEL_SIZE + 1)
-    if len(data) == MODEL_SIZE and hashlib.sha256(data).hexdigest() == MODEL_SHA256:
+        data = stream.read(size + 1)
+    if len(data) == size and hashlib.sha256(data).hexdigest() == digest:
         return data
     return None
 
 
-def frame_scores(model: bytes, samples: np.ndarray) -> np.ndarray:
+def onnx_session(model: bytes):
     import onnxruntime as ort
 
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
     options.inter_op_num_threads = 1
-    session = ort.InferenceSession(model, sess_options=options, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(model, sess_options=options, providers=["CPUExecutionProvider"])
+
+
+def measure_frames(session, samples: np.ndarray) -> np.ndarray:
     padded = np.pad(samples, (0, (-len(samples)) % HOP))
     scores = session.run(["detection"], {"audio": padded.reshape(1, 1, -1)})[0]
     if scores.shape != (1, 2, len(padded)):
@@ -50,6 +53,10 @@ def frame_scores(model: bytes, samples: np.ndarray) -> np.ndarray:
     return scores
 
 
+def frame_scores(model: bytes, samples: np.ndarray) -> np.ndarray:
+    return measure_frames(onnx_session(model), samples)
+
+
 def evaluate(samples: np.ndarray, source_rate: int) -> dict:
     from scipy.signal import resample_poly
 
@@ -57,7 +64,7 @@ def evaluate(samples: np.ndarray, source_rate: int) -> dict:
         return {"status": "audio_too_short"}
     samples = samples[:source_rate * MAXIMUM_SECONDS]
     try:
-        model = _verified_model()
+        model = verified_model()
         if model is None:
             return {"status": "detector_unavailable"}
         mono = resample_poly(samples, RATE, source_rate)
