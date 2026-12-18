@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from uuid import UUID, uuid5
 
 
 def fingerprints(root):
@@ -65,7 +66,11 @@ def check(executable, fixture):
     assert item["ordinal"] == 2 and item["evidenceReference"].endswith(":admission")
     projected = subprocess.check_output([executable, "export-jsonld", str(case)] + control)
     nodes = {node["@id"]: node for node in json.loads(projected)["@graph"]}
-    admission = nodes[item["evidenceReference"]]
+    acquisition = UUID(item["evidenceReference"].split(":")[-2])
+    expected_projection = uuid5(UUID(proof["caseID"]), f"{acquisition}:admission")
+    assert item["projectionReference"] == f"urn:aemax:case-object:{expected_projection}"
+    admission = nodes[item["projectionReference"]]
+    assert admission["aem:custodyEventReference"] == item["evidenceReference"]
     audio = nodes[admission["uco-action:result"][0]["@id"]]
     assert audio["uco-core:hasFacet"][0]["uco-observable:hash"][0]["uco-types:hashValue"]["@value"] == item["audioSHA256"]
     assert admission["aem:checkpointSHA256"]["@value"] == item["checkpointSHA256"]

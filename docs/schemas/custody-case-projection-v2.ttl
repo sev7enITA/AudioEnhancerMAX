@@ -1,0 +1,49 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix core: <https://ontology.unifiedcyberontology.org/uco/core/> .
+@prefix action: <https://ontology.unifiedcyberontology.org/uco/action/> .
+@prefix obs: <https://ontology.unifiedcyberontology.org/uco/observable/> .
+@prefix types: <https://ontology.unifiedcyberontology.org/uco/types/> .
+@prefix inv: <https://ontology.caseontology.org/case/investigation/> .
+@prefix aem: <https://www.fabriziodegni.com/AudioEnhancerMAX/ontology/custody/> .
+
+aem:BundleShape a sh:NodeShape ;
+    sh:targetClass core:Bundle ;
+    sh:property [ sh:path core:object ; sh:minCount 6 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path aem:projectionVersion ; sh:hasValue "2" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:caseOntologyVersion ; sh:hasValue "1.5.0" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:latestCheckpointSHA256 ; sh:datatype xsd:hexBinary ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-fA-F]{64}$" ] ;
+    sh:property [ sh:path aem:caseSignerSHA256 ; sh:datatype xsd:hexBinary ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-fA-F]{64}$" ] ;
+    sh:property [ sh:path aem:caseSignerTrust ; sh:in ("matches" "unconfirmed") ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:checkpointPin ; sh:in ("matches" "unconfirmed") ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:sourceSignerTrust ; sh:hasValue "unconfirmed" ; sh:maxCount 1 ] .
+
+aem:AdmissionShape a sh:NodeShape ;
+    sh:targetClass inv:InvestigativeAction ;
+    sh:property [ sh:path action:object ; sh:class obs:File ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path action:result ; sh:class obs:File ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path action:startTime ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:custodyEventReference ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:ordinal ; sh:minInclusive 1 ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:previousAdmission ; sh:class inv:InvestigativeAction ; sh:maxCount 1 ] ;
+    sh:property [ sh:path aem:checkpointSHA256 ; sh:datatype xsd:hexBinary ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-fA-F]{64}$" ] .
+
+aem:FileShape a sh:NodeShape ;
+    sh:targetClass obs:File ;
+    sh:property [ sh:path core:hasFacet ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path core:hasFacet ; sh:qualifiedValueShape [ sh:class obs:ContentDataFacet ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ;
+    sh:property [ sh:path obs:filePath ; sh:maxCount 0 ] .
+
+aem:ContentShape a sh:NodeShape ;
+    sh:targetClass obs:ContentDataFacet ;
+    sh:property [ sh:path obs:hash ; sh:class types:Hash ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:dataPayload ; sh:maxCount 0 ] .
+
+aem:HashShape a sh:NodeShape ;
+    sh:targetClass types:Hash ;
+    sh:property [ sh:path types:hashMethod ; sh:hasValue "SHA256" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path types:hashValue ; sh:datatype xsd:hexBinary ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-fA-F]{64}$" ] .
+
+aem:FileFacetShape a sh:NodeShape ;
+    sh:targetClass obs:FileFacet ;
+    sh:property [ sh:path obs:sizeInBytes ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ] .

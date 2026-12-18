@@ -137,6 +137,7 @@ struct CustodyCaseMCP {
             audit("custody_event")
             return result(id, [
                 "evidenceReference": caseReference + ":" + event.acquisitionID.uuidString.lowercased() + ":admission",
+                "projectionReference": CustodyCaseProjection.admissionID(caseID: report.caseID, acquisitionID: event.acquisitionID),
                 "ordinal": event.ordinal,
                 "checkpointSHA256": admission.checkpointSHA256,
                 "audioSHA256": event.audio.sha256,
