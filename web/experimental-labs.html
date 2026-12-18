@@ -206,6 +206,15 @@
 <details class="card" data-effort="4" data-phase="P2" data-score="81" id="f11">
 <summary><span class="card-title">F11 · Local AudioSeal watermarking for synthetic outputs</span>
 <span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>81/100</span><span>4–8 person-weeks</span></span></summary>
+<!-- feature-atlas-f11:start -->
+<div class="card-body" aria-label="F11 · AudioSeal delivery for locally generated Studio speech">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.36 build 4.2.37</p>
+<p>Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM.</p>
+<p><strong>Next gate</strong> · Independent robustness and listening on a representative corpus. Measure detection, false positives and audibility over real speech and transformations. Keep the watermark claim scoped to the paired model and measured signal.</p>
+<p><a href="feature-atlas.html#f11">Feature Atlas</a> · <a href="feature-graph.html#f11-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f11" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f11:end -->
 <div class="card-body"><p>Generator with fixed weights, window analysis and state for intervals on synthetic derivatives. Robustness, listening and interoperability tests.</p><dl><dt>Source</dt><dd>AudioSeal, C2PA and ElevenLabs comparison</dd><dt>Acceptance criteria</dt><dd>Pilot targets are ≥95% detection and ≤1% false positives for the declared cases, with confidence intervals and separate results by codec and clip length. Include blind listening tests.</dd><dt>Finder, CLI and other apps</dt><dd>The Quick Action reports presence/coverage that are already verifiable. Generation during authorized export.</dd><dt>Comparison</dt><dd><a href="https://github.com/facebookresearch/audioseal">AudioSeal</a> offers algorithm and weights. <a href="https://elevenlabs.io/docs/eleven-api/concepts/content-provenance">ElevenLabs</a> already offers watermarks and lookup for its own generation.</dd></dl><a class="card-anchor" href="#f11">Link to proposal F11</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P2" data-score="89" id="f12">

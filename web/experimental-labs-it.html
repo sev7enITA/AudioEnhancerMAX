@@ -206,6 +206,15 @@
 <details class="card" data-effort="4" data-phase="P2" data-score="81" id="f11">
 <summary><span class="card-title">F11 · Watermark AudioSeal locale su output sintetici</span>
 <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>81/100</span><span>4–8 settimane-persona</span></span></summary>
+<!-- feature-atlas-f11:start -->
+<div class="card-body" aria-label="F11 · Consegna AudioSeal per il parlato generato in Studio">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.36 build 4.2.37</p>
+<p>Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante.</p>
+<p><strong>Prossima verifica</strong> · Robustezza e ascolto indipendenti su un corpus rappresentativo. Misura rilevamento, falsi positivi e udibilità su parlato reale e trasformazioni. Limita la dichiarazione alla coppia di modelli e al segnale misurato.</p>
+<p><a href="feature-atlas-it.html#f11">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f11-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f11" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f11:end -->
 <div class="card-body"><p>Generatore con pesi fissati, analisi a finestre e stato per intervallo sui derivati sintetici. Test di robustezza, ascolto e interoperabilità.</p><dl><dt>Origine</dt><dd>AudioSeal, C2PA e confronto ElevenLabs</dd><dt>Criterio di collaudo</dt><dd>Per il pilot, obiettivo ≥95% rilevazioni e ≤1% falsi positivi sui casi dichiarati, con intervalli di confidenza, codec e durate separati. Test di ascolto cieco.</dd><dt>Finder, CLI e altre app</dt><dd>La Quick Action riferisce presenza/copertura già verificabili. Generazione durante l’export autorizzato.</dd><dt>Confronto</dt><dd><a href="https://github.com/facebookresearch/audioseal">AudioSeal</a> offre algoritmo e pesi. <a href="https://elevenlabs.io/docs/eleven-api/concepts/content-provenance">ElevenLabs</a> offre già watermark e lookup per la propria generazione.</dd></dl><a class="card-anchor" href="#f11">Link alla scheda F11</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P2" data-score="89" id="f12">

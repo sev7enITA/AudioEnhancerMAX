@@ -4276,6 +4276,182 @@
         "it": "Due campioni inglesi hanno prodotto punteggi grezzi. Italiano, silenzio e byte errati del modello hanno prodotto tre astensioni distinte. Le prove coprono funzionamento e collegamento alle evidenze. I tassi di errore restano da misurare."
       },
       "dataSHA256": "12fc31ba75963f89d55bfb054836205ac0504fd3b24357fdf24688e6f8cda3b9"
+    },
+    {
+      "@id": "#macos-direct-4-2-36-4-2-37",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.36",
+      "buildNumber": "4.2.37",
+      "revision": "9ca2b1c",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f11",
+      "@type": "Proposal",
+      "name": {
+        "en": "AudioSeal delivery for locally generated Studio speech",
+        "it": "Consegna AudioSeal per il parlato generato in Studio"
+      },
+      "identifier": "F11",
+      "priority": "P2",
+      "motivates": {
+        "@id": "#f11-feature"
+      },
+      "localMilestone": {
+        "@id": "#f11-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f11"
+    },
+    {
+      "@id": "#f11-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "AudioSeal delivery for locally generated Studio speech",
+        "it": "Consegna AudioSeal per il parlato generato in Studio"
+      },
+      "description": {
+        "en": "Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM.",
+        "it": "Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f11"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f11"
+      },
+      "exposedIn": {
+        "@id": "#f11-surface"
+      },
+      "dependsOn": [
+        {
+          "@id": "#dialogue-studio-ai-governance"
+        }
+      ],
+      "governedBy": [
+        {
+          "@id": "#f11-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f11-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f11-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f11-macos-direct"
+      }
+    },
+    {
+      "@id": "#f11-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Mark generated speech in Studio Export",
+        "it": "Marcatura del parlato generato in Studio Export"
+      },
+      "command": "Mark generated speech",
+      "description": {
+        "en": "Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM.",
+        "it": "Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante."
+      }
+    },
+    {
+      "@id": "#f11-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Marked WAV and AudioSeal evidence",
+        "it": "WAV marcato ed evidenze AudioSeal"
+      },
+      "description": {
+        "en": "The unsigned report binds the exact saved revision, source and marked WAV, rendered evidence, model pair and detector measurements.",
+        "it": "Il report non firmato collega revisione, WAV originale e marcato, evidenze del render, coppia di modelli e misure del detector."
+      }
+    },
+    {
+      "@id": "#f11-control",
+      "@type": "Control",
+      "name": {
+        "en": "Explicit delivery, pinned model pair and checked PCM",
+        "it": "Consegna esplicita, modelli vincolati e PCM verificato"
+      },
+      "description": {
+        "en": "Optional pinned ONNX models check the marked derivative. The fixed marker carries no private identifiers. The app verifies the unmarked intervals sample for sample.",
+        "it": "La coppia ONNX opzionale fissata controlla il derivato. Il marker fisso non contiene identificatori privati. L’app verifica al campione gli intervalli non marcati."
+      }
+    },
+    {
+      "@id": "#f11-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent robustness and listening on a representative corpus",
+        "it": "Robustezza e ascolto indipendenti su un corpus rappresentativo"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Measure detection, false positives and audibility over real speech and transformations. Keep the watermark claim scoped to the paired model and measured signal.",
+        "it": "Misura rilevamento, falsi positivi e udibilità su parlato reale e trasformazioni. Limita la dichiarazione alla coppia di modelli e al segnale misurato."
+      }
+    },
+    {
+      "@id": "#f11-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F11 · AudioSeal delivery for locally generated Studio speech",
+        "it": "F11 · Consegna AudioSeal per il parlato generato in Studio"
+      },
+      "feature": {
+        "@id": "#f11-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f11"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-36-4-2-37"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f11-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f11-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f11"
+    },
+    {
+      "@id": "#f11-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Studio IT/EN delivery and codec measurements",
+        "it": "Consegna IT/EN da Studio firmato e misure per codec"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-36-4-2-37"
+      },
+      "verifies": {
+        "@id": "#f11-control"
+      },
+      "observedOn": {
+        "@id": "#f11-surface"
+      },
+      "description": {
+        "en": "The signed Studio UI produced a separate WAV for two locally synthesized IT/EN clips. The detector measured more than 99.8% of samples above the signal threshold in all three windows across WAV, MP3 and AAC smoke checks. PCM was identical outside those windows.",
+        "it": "Studio firmato ha prodotto un WAV separato per due clip IT/EN sintetizzate in locale. Il detector ha misurato oltre il 99,8% dei campioni sopra soglia in tutte e tre le finestre nei controlli WAV, MP3 e AAC. Fuori dalle finestre il PCM era identico."
+      },
+      "dataSHA256": "0c2095845d8fb5734513431927dd4f374c98f459f11bd96f808c68bcc7db8307"
     }
   ]
 }
