@@ -442,6 +442,25 @@ body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentia
     }
 }
 
+@media (max-width: 360px) {
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) #app-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        flex-basis: auto;
+        height: auto;
+        gap: 5px;
+        padding-block: 8px;
+    }
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) #app-header .header-actions {
+        justify-content: flex-start;
+        margin-inline-start: 0;
+    }
+    body:has(#upload-panel.active .studio-welcome:not([hidden])):not(:has(#credentials-inspector[open]:not([hidden]))) #desktop-build {
+        max-width: 100%;
+        min-height: 34px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .studio-welcome *,
     .studio-welcome *::before,
