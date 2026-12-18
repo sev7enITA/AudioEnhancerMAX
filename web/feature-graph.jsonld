@@ -287,7 +287,9 @@
         "en": "The verifier confirmed three custody events. OpenSSL independently confirmed the Ed25519 signature. A wrong expected key was rejected. With no expected key, trust remained unconfirmed.",
         "it": "Il verificatore ha confermato tre eventi di custodia. OpenSSL ha verificato la firma Ed25519 con un motore indipendente. Una chiave attesa errata è stata respinta. Senza chiave attesa, la fiducia è rimasta non confermata."
       },
-      "receiptSHA256": "33e60b9e823f8fccb8fca0e1d7e991c8001e75aa6101d86ba0aba2623dc8ba3a"
+      "receiptSHA256": "33e60b9e823f8fccb8fca0e1d7e991c8001e75aa6101d86ba0aba2623dc8ba3a",
+      "hashedArtifact": "COLLAUDO-P0.md",
+      "dataSHA256": "443be9175778bd39b148be7ec5ec63df1757c55ede79988fef6e63c2c2e34097"
     },
     {
       "@id": "#negative-cases-qa",
@@ -316,7 +318,9 @@
       "description": {
         "en": "The verifier rejected altered audio and receipts. Four concurrent acquisitions produced four distinct directories. Source mutation, signer failure and a full APFS volume were detected without publishing incomplete copies.",
         "it": "Il verificatore ha respinto audio e ricevute alterati. Quattro acquisizioni parallele hanno prodotto quattro cartelle distinte. Sorgente mutata, errore della firma e saturazione di un volume APFS sono stati rilevati senza pubblicare copie incomplete."
-      }
+      },
+      "hashedArtifact": "custody-tests.log",
+      "dataSHA256": "67daedfcb135e910ca29546a182149fad9cc914a1eb1d8287767bf6f68bd99f2"
     },
     {
       "@id": "#offline-rehearsal-qa",
@@ -339,7 +343,9 @@
       "description": {
         "en": "The receiving test passed with network access denied on the original Mac.",
         "it": "La prova di ricezione è passata con la rete negata sul Mac di origine."
-      }
+      },
+      "hashedArtifact": "archive-rehearsal.log",
+      "dataSHA256": "4665348b0324cd52d7fe1acf1d04ef9f3497e88b18df147b273fdbcea1493d24"
     },
     {
       "@id": "#second-mac-offline",
@@ -597,7 +603,9 @@
       "description": {
         "en": "On macOS 27.3 Apple Silicon, Finder’s Verify Audio Copy showed matching SHA-256, valid signature and three events for a synthetic 768,044-byte file. Trust moved from unconfirmed to key mismatch and then to key matched as distinct fingerprints were supplied. A legacy F01 folder also passed.",
         "it": "Su macOS 27.3 Apple Silicon, Verify Audio Copy in Finder ha mostrato SHA-256 corrispondente, firma valida e tre eventi per un file sintetico di 768.044 byte. La fiducia è passata da non confermata a chiave discordante e poi corrispondente quando sono state inserite impronte diverse. Ha superato la verifica anche una cartella F01 precedente."
-      }
+      },
+      "hashedArtifact": "QA-F04.md",
+      "dataSHA256": "8cd50e83852b5b490c3c22e93e09b01879eef10a7399a04e15f6898b25fcc505"
     },
     {
       "@id": "#f04-quick-look-qa",
@@ -632,7 +640,9 @@
       "description": {
         "en": "Finder opened the native preview for the verified-copy file type. A same-length audio modification showed an integrity mismatch with a valid Ed25519 receipt signature. The expected key still matched when supplied.",
         "it": "Finder ha aperto l’anteprima nativa del tipo copia verificata. Una modifica dell’audio a dimensione invariata ha prodotto un esito di integrità discordante con firma Ed25519 della ricevuta valida. L’impronta della chiave attesa corrispondeva quando è stata inserita."
-      }
+      },
+      "hashedArtifact": "QA-F04.md",
+      "dataSHA256": "8cd50e83852b5b490c3c22e93e09b01879eef10a7399a04e15f6898b25fcc505"
     },
     {
       "@id": "#f04-offline-negative-qa",
@@ -670,7 +680,9 @@
       "description": {
         "en": "Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.",
         "it": "Sette casi CLI sullo stesso Mac hanno negato la rete al verificatore. Includevano audio integro, chiave assente o diversa, audio alterato, ricevuta alterata o mancante e cartelle precedenti. Sono stati confrontati byte e date di modifica dei campioni prima e dopo. I test del motore hanno verificato anche una catena di custodia invalida con firma valida e il rifiuto della sostituzione con un link simbolico."
-      }
+      },
+      "hashedArtifact": "offline-cli.log",
+      "dataSHA256": "f7da91c10daddea79a6f039956da692a64a8945f3d2e66a96febf402002160b4"
     },
     {
       "@id": "#proposal-f02",
@@ -2253,7 +2265,9 @@
       "description": {
         "en": "On the QA Mac, the tested policy allowed local listeners and rejected an off-device TEST-NET connection. The signed app rendered two Dialogue lines using local system voices, with zero external browser requests.",
         "it": "Sul Mac di prova il profilo ha consentito i listener locali e ha respinto una connessione TEST-NET fuori dispositivo. L’app firmata ha reso due battute Dialogue con voci di sistema locali, con zero richieste esterne del browser."
-      }
+      },
+      "hashedArtifact": "README.md",
+      "dataSHA256": "857bf09a811ae7575e7910751f30649a498fb371ac526452778b51d3be3048d1"
     },
     {
       "@id": "#f06-inventory-qa",
@@ -2277,7 +2291,9 @@
       "description": {
         "en": "Settings downloaded the inventory from the signed app. The local verifier confirmed its signature. Tests covered altered receipts, known and unknown key fingerprints, and preserved standard-launch privacy settings.",
         "it": "Le impostazioni hanno scaricato l’inventario dalla build firmata. Il verificatore locale ne ha confermato la firma. I test hanno coperto ricevute alterate, impronte note o sconosciute e conservazione delle preferenze della modalità standard."
-      }
+      },
+      "hashedArtifact": "verify.json",
+      "dataSHA256": "a2bf75ebe40e01ee83e9cff48a0410221ca86798be78f477094fc5f3a6f5cdf7"
     },
     {
       "@id": "#proposal-f07",
@@ -2450,7 +2466,9 @@
       "description": {
         "en": "The signed app silenced exactly 48,000 stereo frames in a synthetic dialogue clip, preserved surrounding PCM byte for byte and played the derivative locally.",
         "it": "L’app firmata ha silenziato 48.000 frame stereo di un dialogo sintetico, conservato il PCM circostante byte per byte e riprodotto il derivato in locale."
-      }
+      },
+      "hashedArtifact": "minimized.wav",
+      "dataSHA256": "f47a8322983434f834d54ced371d609fce96422ee89b1321381e6f38dfca4a71"
     },
     {
       "@id": "#f07-evidence-views-qa",
@@ -2474,7 +2492,9 @@
       "description": {
         "en": "The downloaded WAV matched the shareable SHA-256. The synthetic source label was absent from both reports, and the shareable report omitted the project ID, revision and ranges.",
         "it": "Il WAV scaricato coincideva con il SHA-256 del report condivisibile. L’etichetta sorgente sintetica era assente da entrambi i report. Il report condivisibile ometteva ID, revisione e intervalli."
-      }
+      },
+      "hashedArtifact": "signed-recheck.log",
+      "dataSHA256": "0e52b51aa1f9ebe5430220cca702227d0865e75db09a649d1283e6aa7870cb16"
     },
     {
       "@id": "#proposal-f08",
@@ -2807,7 +2827,9 @@
       "description": {
         "en": "A signed Mac build blocked FLAC under the selected WAV policy. The WAV passed six checks, and its report bound the revision, policy hash and downloaded file hash.",
         "it": "La build firmata Mac ha bloccato il FLAC con la policy WAV attiva. Il WAV ha superato sei controlli e il report ha legato revisione, hash della policy e hash del file scaricato."
-      }
+      },
+      "hashedArtifact": "archive-report.json",
+      "dataSHA256": "9999c9e3d66b9d83da90d752cd3727b7c96922efa0646ef3ae38aa8d694eba4d"
     },
     {
       "@id": "#proposal-f10",
@@ -2950,7 +2972,9 @@
       "description": {
         "en": "The signed Mac UI produced a test C2PA WAV with two PCM ingredients and an exact generated-effect interval. Local verification found unchanged samples. The test signing identity remained outside public trust and the file carried no trusted timestamp.",
         "it": "L’interfaccia Mac firmata ha prodotto un WAV C2PA di prova con due ingredienti PCM e un intervallo esatto di effetto generato. La verifica locale ha confermato i campioni identici. L’identità di prova non era riconosciuta dalla trust list pubblica e il file era privo di marca temporale fidata."
-      }
+      },
+      "hashedArtifact": "signed-studio.json",
+      "dataSHA256": "1c64c49f05110e60b0c1a1e9e40755211ad1d5ab0df361f7d35ab26cfd1547e2"
     },
     {
       "@id": "#macos-direct-4-2-30-4-2-31",
@@ -5731,7 +5755,8 @@
         "en": "The signed native command interoperated with the official Python SDK with writes and networking denied. A case that grew from two to three admissions reported only ordinal 3. Equal checkpoint pins reported zero changes. The default exposed two tools and all case bytes remained identical.",
         "it": "Il comando nativo firmato ha interoperato con lo SDK Python ufficiale con rete e scritture bloccate. Per il fascicolo passato da due a tre acquisizioni ha restituito solo l’ordinale 3. Due pin uguali hanno restituito zero variazioni. La configurazione predefinita ha esposto due strumenti e tutti i byte del fascicolo sono rimasti intatti."
       },
-      "dataSHA256": "aa45ad0dd9bb777809c13852a41af5adf908ca6cc4318791c150e7ef70e56b0b"
+      "dataSHA256": "aa45ad0dd9bb777809c13852a41af5adf908ca6cc4318791c150e7ef70e56b0b",
+      "hashedArtifact": "sdk-delta.json"
     },
     {
       "@id": "#macos-direct-4-2-54-4-2-55",
@@ -5798,7 +5823,8 @@
         "en": "Signed browser tests selected both languages in the strict Offline profile. The panel showed that the native speech helpers were disabled and issued zero microphone requests or WebSocket connections.",
         "it": "I test dalla build firmata hanno selezionato entrambe le lingue nel profilo Offline restrittivo. Il pannello ha segnalato gli helper vocali disabilitati con zero richieste microfono e zero connessioni WebSocket."
       },
-      "dataSHA256": "3931b8f5b150d22ef1f5f3d71cef21e47bf19b0ba11a59a47427669d459938cf"
+      "dataSHA256": "3931b8f5b150d22ef1f5f3d71cef21e47bf19b0ba11a59a47427669d459938cf",
+      "hashedArtifact": "signed-strict.log"
     },
     {
       "@id": "#f05-signed-conversation-qa",
@@ -5831,7 +5857,8 @@
         "en": "Two Italian and two English synthetic microphone turns recalled earlier context. Downloaded JSON bytes matched the saved reports. The signed verifier ran without egress and with only runtime scratch writable, matched separately derived origin fingerprints, rejected changed playback frames and reported a different key. On this Mac, endpoint-to-first-audio across four software turns ranged from 2.85 to 3.12 seconds.",
         "it": "Due turni italiani e due inglesi con microfono sintetico hanno ripreso il contesto. I byte dei JSON scaricati coincidevano con i report salvati. Il verificatore firmato senza rete e con la sola area temporanea scrivibile ha confrontato le impronte di origine ricavate separatamente, rifiutato i frame alterati e segnalato una chiave diversa. Sul Mac di prova i quattro turni software hanno reso il primo audio fra 2,85 e 3,12 secondi dalla fine del parlato."
       },
-      "dataSHA256": "57080e8919143ddc95323008e7979e7d9747a91a3bd6e7ff622175271924a7e8"
+      "dataSHA256": "57080e8919143ddc95323008e7979e7d9747a91a3bd6e7ff622175271924a7e8",
+      "hashedArtifact": "signed-cli.log"
     },
     {
       "@id": "#macos-direct-4-2-56-4-2-57",
@@ -5904,7 +5931,82 @@
         "en": "Chromium and WebKit verified the signed package in the strict Offline profile at 375 and 1,440 px. The UI showed unconfirmed, matching and differing key states, exported the actual verification result and rejected changed report contents. The same workspace still verified the original BW64 fixture.",
         "it": "Chromium e WebKit hanno verificato il report firmato nel profilo Offline restrittivo a 375 e 1.440 px. L’interfaccia ha mostrato chiave non confermata, coincidente e diversa, esportato l’esito e rifiutato il report alterato. La stessa area ha verificato anche il campione BW64 originale."
       },
-      "dataSHA256": "7f5ea23608b51f8ea4647d1e8b2bf0fa49b91ca1d2e1e7f9f4d0a57603f38a56"
+      "dataSHA256": "7f5ea23608b51f8ea4647d1e8b2bf0fa49b91ca1d2e1e7f9f4d0a57603f38a56",
+      "hashedArtifact": "signed-browser-engines.log"
+    },
+    {
+      "@id": "#usage-profiles-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Reversible usage profiles",
+        "it": "Profili di utilizzo reversibili"
+      },
+      "description": {
+        "en": "Select Creator, Studio or Verification to foreground the corresponding Clean, Edit or Verify action. Select All tools to clear the recommendation.",
+        "it": "Seleziona Creator, Studio o Verification per mettere in evidenza Pulisci, Monta o Verifica. Seleziona All tools per rimuovere il suggerimento."
+      },
+      "exposedIn": {
+        "@id": "#usage-profiles-surface"
+      },
+      "governedBy": {
+        "@id": "#usage-profiles-boundary"
+      },
+      "supportedBy": {
+        "@id": "#usage-profiles-regression-qa"
+      },
+      "complementedBy": {
+        "@id": "#dialogue-studio-ai-governance"
+      }
+    },
+    {
+      "@id": "#usage-profiles-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Home and Settings profile selection",
+        "it": "Selezione del profilo in Home e Settings"
+      },
+      "description": {
+        "en": "Home shows the profile recommendation. Settings updates the local selection, including the All tools default.",
+        "it": "Home mostra il suggerimento del profilo. Settings aggiorna la scelta locale, incluso All tools."
+      }
+    },
+    {
+      "@id": "#usage-profiles-boundary",
+      "@type": "Control",
+      "name": {
+        "en": "Usage preference isolated from project governance",
+        "it": "Preferenza d’uso separata dalla governance del progetto"
+      },
+      "description": {
+        "en": "Changing the profile changes the recommendation only. The tested operation preserved privacy settings, workspaces and Studio projects.",
+        "it": "Il cambio di profilo aggiorna il suggerimento. Nel collaudo ha conservato impostazioni di privacy, workspace e progetti Studio."
+      }
+    },
+    {
+      "@id": "#usage-profiles-regression-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed app switched and reverted all usage profiles",
+        "it": "L’app firmata ha provato tutti i profili e il ripristino"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-56-4-2-57"
+      },
+      "observedOn": {
+        "@id": "#usage-profiles-surface"
+      },
+      "verifies": {
+        "@id": "#usage-profiles-boundary"
+      },
+      "description": {
+        "en": "At 1,440 px the signed Offline app opened the Clean file picker, Edit and Verify from Home. The recommendation persisted in a fresh 390 px browser context. Four profile changes restored All tools and preserved the tested privacy settings, workspaces and Studio projects.",
+        "it": "A 1.440 px l’app firmata con avvio Offline ha aperto il selettore file di Pulisci, Monta e Verifica da Home. Il suggerimento è persistito in un nuovo contesto browser a 390 px. Quattro cambi di profilo hanno ripristinato All tools e preservato le impostazioni di privacy, i workspace e i progetti Studio verificati."
+      },
+      "hashedArtifact": "usage-profiles.log",
+      "dataSHA256": "23a06b8864bb13ec038e4c4a426da4b303b4b7ed6e2692e942a575bc6775a0bf"
     }
   ]
 }
