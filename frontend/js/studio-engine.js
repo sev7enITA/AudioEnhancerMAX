@@ -360,6 +360,71 @@
             return row;
         });
         el('studio-assets').replaceChildren(...rows);
+        el('studio-compare-sources').disabled = project.assets.filter(asset => asset.available).length < 2;
+    }
+
+    function clearSourceSimilarity() {
+        const link = el('studio-similarity-report');
+        if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+        link.removeAttribute('href');
+        link.hidden = true;
+        el('studio-similarity-status').textContent = '';
+        el('studio-similarity-identity').textContent = '';
+    }
+
+    function showSourceSimilarity() {
+        const available = project.assets.filter(asset => asset.available);
+        if (available.length < 2) throw new Error('Import two source files to compare.');
+        for (const id of ['studio-similarity-reference', 'studio-similarity-candidate']) {
+            el(id).replaceChildren(...available.map(asset => new Option(asset.name, asset.id)));
+        }
+        el('studio-similarity-candidate').selectedIndex = 1;
+        clearSourceSimilarity();
+        el('studio-source-comparison').showModal();
+    }
+
+    async function compareSources() {
+        await flush();
+        const root = location();
+        const revision = project.revision;
+        const reference = el('studio-similarity-reference');
+        const candidate = el('studio-similarity-candidate');
+        const reference_id = reference.value;
+        const candidate_id = candidate.value;
+        const status = el('studio-similarity-status');
+        const dialog = el('studio-source-comparison');
+        if (!dialog.open) return;
+        clearSourceSimilarity();
+        if (reference_id === candidate_id) {
+            status.textContent = 'Choose two different assets.';
+            return;
+        }
+        const controls = [reference, candidate, el('studio-similarity-run')];
+        controls.forEach(control => { control.disabled = true; });
+        status.textContent = 'Comparing the prepared audio locally…';
+        try {
+            const result = await request(`${root}/source-similarity`, {revision, reference_id, candidate_id});
+            if (!dialog.open || root !== location() || project.revision !== revision
+                || reference.value !== reference_id || candidate.value !== candidate_id) return;
+            const label = {
+                candidate:'Possible acoustic match. Listen before deciding.',
+                'below-threshold':'The compared region scored below the candidate threshold.',
+                abstain:'Too little suitable overlapping audio to score.',
+            };
+            const details = result.alignment
+                ? ` Score ${result.alignment.score.toFixed(3)} · candidate offset ${result.alignment.candidate_offset_seconds.toFixed(2)} s.`
+                : '';
+            status.textContent = label[result.result] + details;
+            el('studio-similarity-identity').textContent = result.file_identity === 'same-sha256'
+                ? 'Original file SHA-256 values match.' : 'Original file SHA-256 values differ.';
+            const link = el('studio-similarity-report');
+            link.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2) + '\n'], {type:'application/json'}));
+            link.hidden = false;
+        } catch (error) {
+            if (dialog.open) status.textContent = error.message;
+        } finally {
+            controls.forEach(control => { control.disabled = false; });
+        }
     }
 
     async function showFileIdentity(asset) {
@@ -1397,6 +1462,15 @@
             el('studio-delivery-preflight').disabled = !el('studio-delivery-policy').value;
         });
     }
+    on('studio-compare-sources', showSourceSimilarity);
+    el('studio-source-comparison').addEventListener('close', clearSourceSimilarity);
+    for (const id of ['studio-similarity-reference', 'studio-similarity-candidate']) {
+        el(id).addEventListener('change', clearSourceSimilarity);
+    }
+    el('studio-source-similarity-form').addEventListener('submit', event => {
+        event.preventDefault();
+        perform(compareSources);
+    });
     on('studio-delivery-preflight', checkDeliveryPolicy);
     on('studio-export', () => exportFile('render'));
     on('studio-sign-render', signStudioWav);

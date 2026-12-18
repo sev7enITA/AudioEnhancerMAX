@@ -1059,6 +1059,7 @@
                                 <button type="button" class="studio-button" id="studio-identity-import">Import file identity ZIP</button>
                                 <input type="file" id="studio-identity-input" accept=".zip,application/zip" aria-label="Choose a File Identity package" hidden>
                                 <p id="studio-identity-verified" class="studio-identity-hash" role="status" hidden></p>
+                                <button type="button" class="studio-button" id="studio-compare-sources" disabled>Compare sources</button>
                                 <ul id="studio-assets" class="studio-asset-list" aria-label="Project assets"></ul>
                             </div>
                         </section>
@@ -1318,6 +1319,24 @@
                         <a class="studio-button" id="studio-comparison-report" download>Evidence report</a>
                     </div>
                 </section>
+                <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
+
+            <dialog id="studio-source-comparison" class="studio-dialog" aria-labelledby="studio-source-similarity-title">
+                <h2 id="studio-source-similarity-title">Compare sources</h2>
+                <p class="studio-helper">Screen the first 30 seconds for a possible re-encoded or trimmed copy. Confirm candidates by listening to the sources.</p>
+                <form id="studio-source-similarity-form">
+                    <div class="studio-comparison-fields">
+                        <label>Reference <select id="studio-similarity-reference" required></select></label>
+                        <label>Candidate <select id="studio-similarity-candidate" required></select></label>
+                    </div>
+                    <div class="studio-action-list">
+                        <button class="studio-button" id="studio-similarity-run" type="submit">Compare locally</button>
+                        <a class="studio-button" id="studio-similarity-report" download="Studio-source-comparison.json" hidden>Download report</a>
+                    </div>
+                </form>
+                <p id="studio-similarity-status" class="studio-helper" role="status"></p>
+                <p id="studio-similarity-identity" class="studio-helper"></p>
                 <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
             </dialog>
 

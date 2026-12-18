@@ -23,6 +23,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
+from app.services import studio_similarity
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -32,6 +33,7 @@ router = APIRouter(prefix="/api/studio")
 executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="studio")
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
+similarity_slot = threading.BoundedSemaphore(1)
 
 
 def require_local(request: Request):
@@ -117,6 +119,25 @@ class StudioJob(studio.StudioModel):
     redaction: studio_redaction.Redaction | None = None
     delivery_policy: studio_delivery_policy.ArchivePolicy | None = None
     render_job_id: studio.IDENTITY | None = None
+
+
+class SourceComparison(studio.StudioModel):
+    revision: int = Field(ge=1)
+    reference_id: studio.IDENTITY
+    candidate_id: studio.IDENTITY
+
+
+@router.post("/projects/{project_id}/source-similarity")
+def source_similarity(request: Request, project_id: studio.IDENTITY, body: SourceComparison):
+    require_local(request)
+    if not similarity_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current source comparison to finish.")
+    try:
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+        evidence = operation(studio_similarity.compare, project, body.reference_id, body.candidate_id)
+    finally:
+        similarity_slot.release()
+    return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
 
 
 class DeliveryPreflight(studio.StudioModel):
