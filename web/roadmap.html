@@ -289,7 +289,7 @@
                     <a href="#f05"><span class="milestone-code">F05</span><span>Local Dialogue and Studio governance</span></a>
                     <a href="#f06"><span class="milestone-code">F06</span><span>Offline launch and signed environment inventory</span></a>
                     <a href="#f07"><span class="milestone-code">F07</span><span>Minimized Studio audio delivery</span></a>
-                    <a href="#f08"><span class="milestone-code">F08</span><span>WAV structure and local baseline comparison</span></a>
+                    <a href="#f08"><span class="milestone-code">F08</span><span>RIFF and RF64 WAVE structure and local baseline comparison</span></a>
                     <a href="#f09"><span class="milestone-code">F09</span><span>Versioned Studio delivery policy</span></a>
                     <a href="#f10"><span class="milestone-code">F10</span><span>Studio WAV with Content Credentials</span></a>
                     <a href="#f11"><span class="milestone-code">F11</span><span>AudioSeal delivery for locally generated Studio speech</span></a>
@@ -408,12 +408,12 @@
 <section class="roadmap-milestone" id="f08" aria-labelledby="f08-roadmap-title">
     <div>
         <p class="milestone-label">Experimental Labs · P1</p>
-        <h3 id="f08-roadmap-title">F08 · WAV structure and local baseline comparison</h3>
+        <h3 id="f08-roadmap-title">F08 · RIFF and RF64 WAVE structure and local baseline comparison</h3>
         <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.26 build 4.2.27</p>
     </div>
     <div class="milestone-body">
-        <p>Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report.</p>
-        <p><strong>Next gate</strong> · Additional formats and independent reference corpus. Expand coverage to RF64 and additional container families. Compare results with externally produced files before making broader conformance claims.</p>
+        <p>Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report. Development 4.2.43 build 4.2.44 maps RF64 ds64 sizes and verifies large files through a local CLI with a full-file SHA-256.</p>
+        <p><strong>Next gate</strong> · Additional WAVE variants and independent reference corpus. Validate additional WAVE variants, including BW64, and compare layout results against an independent archive corpus.</p>
         <div class="milestone-links"><a href="experimental-labs.html#f08">Labs research proposal</a> <a href="feature-atlas.html#f08">Feature Atlas</a> <a href="feature-graph.html#f08-macos-direct">Explore the feature graph</a></div>
     </div>
 </section>

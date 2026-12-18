@@ -2450,12 +2450,12 @@
       "@id": "#wav-structure-inspection",
       "@type": "Feature",
       "name": {
-        "en": "WAV structure and local baseline comparison",
-        "it": "Struttura WAV e confronto locale con un report"
+        "en": "RIFF and RF64 WAVE structure and local baseline comparison",
+        "it": "Struttura WAVE RIFF e RF64 e confronto locale con un riferimento"
       },
       "description": {
-        "en": "Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report.",
-        "it": "Ispeziona i chunk RIFF/WAVE di primo livello e i campi numerici di formato in Verifica. Confronta le variazioni di intestazioni e offset con un report WAV salvato."
+        "en": "Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report. Development 4.2.43 build 4.2.44 maps RF64 ds64 sizes and verifies large files through a local CLI with a full-file SHA-256.",
+        "it": "Ispeziona i chunk RIFF/WAVE di primo livello e i campi numerici di formato in Verifica. Confronta le variazioni di intestazioni e offset con un report WAV salvato. Development 4.2.43 build 4.2.44 interpreta le dimensioni ds64 di RF64 e verifica file di grandi dimensioni con SHA-256 integrale tramite CLI locale."
       },
       "exposedIn": {
         "@id": "#f08-media-verification"
@@ -2470,6 +2470,9 @@
       },
       "localMilestone": {
         "@id": "#f08-macos-direct"
+      },
+      "supportedBy": {
+        "@id": "#f08-rf64-qa"
       }
     },
     {
@@ -2527,13 +2530,13 @@
       "@id": "#f08-format-coverage-gate",
       "@type": "Gate",
       "name": {
-        "en": "Additional formats and independent reference corpus",
-        "it": "Altri formati e corpus di riferimento indipendente"
+        "en": "Additional WAVE variants and independent reference corpus",
+        "it": "Altre varianti WAVE e corpus di riferimento indipendente"
       },
       "result": "pending",
       "description": {
-        "en": "Expand coverage to RF64 and additional container families. Compare results with externally produced files before making broader conformance claims.",
-        "it": "Estendi la copertura a RF64 e ad altre famiglie di contenitori. Confronta i risultati con file prodotti all’esterno prima di dichiarare una conformità più ampia."
+        "en": "Validate additional WAVE variants, including BW64, and compare layout results against an independent archive corpus.",
+        "it": "Validare altre varianti WAVE, incluso BW64, e confrontare i risultati strutturali con un corpus di archivi indipendente."
       }
     },
     {
@@ -4742,7 +4745,7 @@
       },
       "description": {
         "en": "The signed inventory recorded the complete packaged commit, a clean Git worktree, and local socket denial. The packaged speech-screening command refused an unverified environment flag. The same verified Offline launch rendered two synthetic turns with installed IT and EN voices.",
-        "it": "L’inventario firmato ha registrato il commit completo del pacchetto, il worktree Git pulito e il rifiuto del socket locale. Il comando di screening ha rifiutato il solo flag d’ambiente e Studio ha completato la prova locale con voci sintetiche IT ed EN."
+        "it": "L’inventario firmato ha registrato il commit completo del pacchetto, il worktree Git pulito e il rifiuto del socket locale. Il comando di screening ha rifiutato il solo flag d’ambiente e Dialogue ha completato la prova locale con voci sintetiche IT ed EN."
       },
       "scope": "local-qa",
       "result": "passed",
@@ -4762,6 +4765,51 @@
         }
       ],
       "dataSHA256": "a76440f8c65f0929452e73f536302f72ce9880aa3063e783539e0ce64139bee8"
+    },
+    {
+      "@id": "#macos-direct-4-2-43-4-2-44",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.43",
+      "buildNumber": "4.2.44",
+      "revision": "1bbf7e9",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f08-rf64-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "RF64 fixture in Verify and large-file CLI verification",
+        "it": "Campione RF64 in Verify e verifica CLI di un file di grandi dimensioni"
+      },
+      "description": {
+        "en": "Signed Verify mapped an independently generated FFmpeg RF64 with 144,000 audio bytes and compared it with a previous RIFF report. The packaged CLI agreed with an independent complete SHA-256 on a sparse RF64 with 4,294,967,304 data bytes, without decoding it or disclosing its path.",
+        "it": "Verify firmato ha mappato un RF64 generato con FFmpeg con 144.000 byte audio e lo ha confrontato con un report RIFF precedente. La CLI del pacchetto ha ottenuto lo stesso SHA-256 integrale di una verifica indipendente su un RF64 sparso con 4.294.967.304 byte di dati, senza decodifica né percorsi nel report."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-43-4-2-44"
+      },
+      "observedOn": {
+        "@id": "#f08-media-verification"
+      },
+      "verifies": [
+        {
+          "@id": "#f08-bounded-layout"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "dataSHA256": "3221f3945d27f928032e574e0e83ad4726cab559e1d94e0102aad162ce44ee0f"
     }
   ]
 }
