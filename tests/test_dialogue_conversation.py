@@ -8,6 +8,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app.main import app
 from app.services import dialogue_conversation as conversation, dialogue_live
+from app.services import dialogue_conversation_receipt as receipt_signing
 from app.services import dialogue_voice_activity as vad
 
 
@@ -47,6 +48,7 @@ def local(tmp_path, monkeypatch):
     monkeypatch.setattr(conversation.engine, "speak", lambda *_: (b"\x20\x00" * 3200, {"engine": "test"}))
     monkeypatch.setattr(conversation, "get_output_path",
                         lambda identity, suffix, ext: tmp_path / (identity + suffix + ext))
+    monkeypatch.setattr(receipt_signing, "KEY_DIRECTORY", tmp_path / "conversation-key")
     return TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 14011)), context
 
 
@@ -119,7 +121,21 @@ def test_context_and_playback_evidence(local, tmp_path):
     assert report["microphone"]["conversation_text_saved"] is False
     saved = tmp_path / receipt["report_url"].rsplit("/", 1)[-1]
     assert json.loads(saved.read_bytes()) == report
+    assert receipt["report_json"].encode("utf-8") == saved.read_bytes()
     assert all(secret not in saved.read_text() for secret in [NOTES, *QUESTIONS, *ANSWERS])
+    assert receipt_signing.verify_file(saved)["key_trust"] == "unconfirmed"
+    expected = receipt_signing.studio_file_identity.key_fingerprint(
+        receipt_signing.studio_file_identity.signing_key(receipt_signing.KEY_DIRECTORY))
+    verified = receipt_signing.verify_file(saved, expected)
+    assert verified["signature"] == "valid"
+    assert verified["key_trust"] == "expected-key-matched"
+    assert verified["file_sha256"] == sha256(saved.read_bytes()).hexdigest()
+    assert receipt_signing.verify_file(saved, "0" * 64)["key_trust"] == "expected-key-mismatch"
+    report["turns"][0]["played_frames"] += 1
+    modified = tmp_path / "modified.json"
+    modified.write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(ValueError, match="signature"):
+        receipt_signing.verify_file(modified, expected)
 
 
 def test_speech_interrupts_unplayed_reply_and_excludes_it_from_context(local):
@@ -166,3 +182,17 @@ def test_strict_offline_profile_explains_unavailable_speech_helpers(local, monke
         "available": False,
         "reason": "The strict Offline launch profile disables the macOS speech helpers.",
     }
+
+
+def test_conversation_evidence_survives_unavailable_signing_key(local, monkeypatch, tmp_path):
+    client, _ = local
+    monkeypatch.setattr(receipt_signing, "KEY_DIRECTORY", tmp_path / "blocked-key")
+    receipt_signing.KEY_DIRECTORY.write_bytes(b"fixture path is a file")
+    with connect(client) as wire:
+        start(wire)
+        wire.send_json({"type": "stop"})
+        receipt = wire.receive_json()
+    assert "receipt_signature" not in receipt["report"]
+    saved = tmp_path / receipt["report_url"].rsplit("/", 1)[-1]
+    with pytest.raises(ValueError, match="has no signature"):
+        receipt_signing.verify_file(saved)

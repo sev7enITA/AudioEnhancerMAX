@@ -90,10 +90,12 @@
     }
 
     function saveEvidence(packet) {
-        receiptUrl = URL.createObjectURL(new Blob([JSON.stringify(packet.report,null,2) + '\n'],
+        receiptUrl = URL.createObjectURL(new Blob([packet.report_json ?? JSON.stringify(packet.report,null,2)],
             {type:'application/json'}));
         report.href = receiptUrl;
         report.download = 'AudioEnhancerMAX-conversation-' + packet.report.session_id + '.json';
+        report.textContent = packet.report.receipt_signature
+            ? 'Download signed conversation report' : 'Download unsigned conversation report';
         report.hidden = false;
     }
 

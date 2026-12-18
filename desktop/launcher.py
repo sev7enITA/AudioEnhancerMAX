@@ -201,6 +201,10 @@ def main() -> int:
         from app.services.studio_listening_package import main as verify_listening
 
         return verify_listening(sys.argv[2:])
+    if sys.argv[1:2] == ["--verify-conversation-report"]:
+        from app.services.dialogue_conversation_receipt import main as verify_conversation
+
+        return verify_conversation(sys.argv[2:])
     if sys.argv[1:2] == ["--wave-structure"]:
         from app.services.wave_structure import main as inspect_wave
 

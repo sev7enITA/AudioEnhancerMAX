@@ -4,6 +4,7 @@ from base64 import b64encode
 from collections import deque
 from contextlib import aclosing, suppress
 from hashlib import sha256
+import json
 import logging
 from time import perf_counter
 from typing import Literal
@@ -15,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.models.ai_governance import VoiceLicenseDeclaration
 from app.services import dialogue_governance
 from app.services import conversation_engine as engine
+from app.services import dialogue_conversation_receipt as receipt_signing
 from app.services import dialogue_live, dialogue_voice_activity as vad
 from app.services.artifact_store import atomic_json
 from app.utils.audio_io import get_output_path
@@ -260,7 +262,7 @@ class Conversation:
 
     def report(self, status):
         return {
-            "schema": "aemax.dialogue-conversation.v1", "session_id": self.id, "status": status,
+            "schema": receipt_signing.REPORT_SCHEMA, "session_id": self.id, "status": status,
             "execution": "local-loopback", "version": self.version, "build": self.build,
             "language": self.config.language, "notes_sha256": digest(self.config.context),
             "models": self.models, "turns": self.records, "duration_ms": self.millis(),
@@ -320,6 +322,10 @@ class Conversation:
             self.history.clear()
 
         receipt = self.report(status)
+        try:
+            receipt = await asyncio.to_thread(receipt_signing.sign, receipt)
+        except OSError:
+            LOG.exception("Could not sign local conversation evidence")
         path = get_output_path(self.id, "_conversation", ".json")
         try:
             await asyncio.to_thread(atomic_json, path, receipt)
@@ -329,6 +335,7 @@ class Conversation:
         if status != "disconnected":
             with suppress(WebSocketDisconnect, RuntimeError, OSError):
                 await self.send({"type": "receipt", "report": receipt, "message": message,
+                                 "report_json": json.dumps(receipt, indent=2, ensure_ascii=False),
                                  "report_url": f"/outputs/{path.name}" if path else None})
                 await self.socket.close()
 
