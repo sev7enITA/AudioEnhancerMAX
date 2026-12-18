@@ -525,11 +525,13 @@
             .strip-inner, .grid, .spotlight-grid, .radar-grid, .method { grid-template-columns: repeat(2, 1fr); }
             .section-head { grid-template-columns: 1fr; }
         }
-        @media (max-width: 680px) {
+        @media (max-width: 920px) {
             .nav-toggle { display: inline-flex; }
             .nav-links { display: none; position: absolute; top: calc(100% + 10px); left: 18px; right: 18px; padding: 14px; flex-direction: column; align-items: stretch; gap: 4px; border: 1px solid rgba(124,58,237,0.32); border-radius: 14px; background: rgba(10,10,15,0.98); box-shadow: 0 24px 70px rgba(0,0,0,0.5); }
             .nav-links.is-open { display: flex; }
             .nav-links a { display: block; padding: 11px 12px; border-radius: 8px; }
+        }
+        @media (max-width: 680px) {
             .brand > span:nth-child(2) { font-size: 0.88rem; }
             .brand .v-badge { display: none; }
             .hero { padding: 44px 18px 34px; }
@@ -553,7 +555,7 @@
 <meta property="og:url" content="https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.fabriziodegni.com/AudioEnhancerMAX/img/social-preview.png">
-<meta property="og:image:alt" content="AudioEnhancerMAX local audio production workspace">
+<meta property="og:image:alt" content="AudioEnhancerMAX original waveform logo">
 <meta property="og:locale" content="en_GB">
 <meta property="og:site_name" content="AudioEnhancerMAX">
 <meta name="twitter:card" content="summary_large_image">
@@ -576,6 +578,7 @@
 }
 </script>
 <!-- discovery:end -->
+<link rel="stylesheet" href="css/release-4.0.css">
 </head>
 <body>
     <nav class="nav">
@@ -718,6 +721,34 @@
 <p><a href="experimental-labs.html#f05">Labs research proposal</a> · <a href="feature-atlas.html#f05">Feature Atlas</a> · <a href="feature-graph.html#f05-macos-direct">Explore the feature graph</a></p>
 </section>
 <!-- feature-atlas-f05:end -->
+        <section class="container" id="voice-qa" style="padding-top:32px;padding-bottom:26px">
+            <h2>Offline expressive voices in Mac QA</h2>
+            <p>Mac 4.1.13 BETA build 4.1.17 adds bilingual voice synthesis and first-run setup from verified public components or an offline folder. Runtime repair, interruption recovery and validation at the minimum macOS and memory configuration remain open for the public release.</p>
+            <p><a href="release-4.html#mac-voice-qa">Listen to the QA samples</a> · <a href="status.html#beta-4-1-13-qa">Release status</a></p>
+        </section>
+        <section class="aem4-release container" id="beta-4-0-0" aria-labelledby="beta-4-0-0-heading"><h2 id="beta-4-0-0-heading">Implemented in the Mac 4.0 BETA</h2><p>The direct Mac BETA brings the audio signal, transcript, listening comparison and export into a common workspace. The existing 3.9 stable workflow and mobile preview have their own release records.</p>
+<p>Device and provider coverage, listening evaluation, and production C2PA signer recognition are tracked separately. The build verification record lists what was checked.</p><p><a href="download.html#beta-4-0-0">Get the Mac BETA</a> · <a href="status.html#beta-4-0-0">Verification status</a></p></section>
+<section class="container" id="linux-desktop" aria-labelledby="linux-desktop-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
+<h2 id="linux-desktop-title">Linux desktop pilot</h2>
+<p>An internal CPU-only pilot ran on Ubuntu 26.04.1 LTS x86-64 under QEMU, with GNOME and KDE Plasma. It processed stereo WAV through EQ and loudness adjustment, exported FLAC, checked playback through PipeWire and retained the original file and its exported revision during an upgrade.</p>
+<p>We are now repeating the workflow on a physical x86-64 PC with several Linux distributions. The results are pending. Clean Flatpak installation and updates, desktop portal behaviour and accessibility with Orca remain to be verified. A public Linux build is still in preparation.</p>
+<p><a href="linux.html">Linux development status</a> · <a href="linux-it.html" hreflang="it" lang="it">Stato dello sviluppo Linux</a></p>
+</section>
+<section class="container" id="review-desk-delivered" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
+<p class="section-tag">Delivered in the Review Desk BETA</p>
+<h2>Review and prepare a release on Mac and mobile</h2>
+<p>Mac 4.1.16 BETA build 4.1.20 and Companion 4.1.9 BETA bring the first usable versions of five roadmap items together.</p><p>Mac 4.1.17 and Android 4.1.10 improve how Review Desk handles files still loading and edits made during export. Mac 4.1.17 also adds timestamped narration from scene tables. <a href="download.html">Get the current BETAs</a>.</p>
+<ul>
+<li>Caption QC for SRT and WebVTT.</li>
+<li>Editable chapters seeded from timed captions.</li>
+<li>Matched PCM WAV and zero-based SRT excerpts.</li>
+<li>Blind A/B with randomized playback labels and a recorded preference.</li>
+<li>JSON publishing pack with notes, chapters and review evidence.</li>
+</ul>
+<p>The shared engine works locally. Input and output fingerprints use SHA-256. The iOS layout expands on iPhone Duo when more space is available, and the compact layout keeps the current work.</p>
+<p><a href="companion.html#review-desk">See Android and iPhone Duo screenshots</a> · <a href="download.html#beta-4-1-17">Get the BETA</a></p>
+</section>
+<section class="container" id="mobile-companion" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238"><p class="eyebrow">4.1 BETA · 20 November 2026</p><h2>Native companion for Android and iOS</h2><p>Local editing, filtered import, Music brief drafts, Mac jobs with verified results and foreground Voice EQ workers. Nearby pairing works in both directions on the local Wi-Fi network.</p><p>Android 4.1.10 build 24 is available as a signed APK. <a href="https://apps.apple.com/app/audioenhancermax-companion/id6839935301">Companion 1.0</a> is available on the App Store for iPhone and iPad. <a href="changelog-companion-ios-1-0.html">Read the release notes</a>. Nearby pairing with the direct Mac beta and file-provider compatibility remain areas for testing.</p><p><a href="download.html#mobile-download-title">Android beta downloads</a> · <a href="https://testflight.apple.com/join/SZhfrBzn">Join the iOS public beta on TestFlight</a> · <a href="companion.html#pairing">Pairing guide</a> · <a href="status.html#mobile-companion">Validation status</a></p></section>
         <section class="container" style="padding-top:32px"><h2>Delivered in 3.9.0: Music brief</h2><p>Six original presets, editable structured prompts, separate lyrics and JSON export are now in stable. Optional local Ollama suggestions require permission and review. Text only, with session-only drafts and no JSON re-import. <a href="download.html">Download stable 3.9.0</a> · <a href="press.html">Press kit</a>.</p></section>
 <section class="container" style="padding-top:32px"><h2>Delivered in 3.8: verified processing and export revisions</h2><p>Compatible DSP checkpoints, current WAV/MP3/FLAC conversions, exact-format delivery checks and revision-bound review evidence are implemented and tested. Aligned residual listening and separate stems remain research work. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/releases/RELEASE_NOTES_v3.8.2.md">Read the 3.8 release notes</a>.</p></section>
 <section class="section" id="v37">
@@ -726,7 +757,7 @@
                     <span class="section-label">Stable foundation · 3.8</span>
                     <h2>Eight foundations in signed build 3.7.4</h2>
                 </div>
-                <p class="section-note">These eight capabilities passed packaged-application validation. The App Store package was signed and delivered to App Store Connect; public Mac App Store availability remains pending Apple review.</p>
+                <p class="section-note">These eight capabilities passed packaged-application validation. The build described in this historical QA snapshot was delivered to App Store Connect. The current public Mac App Store release is <a href="https://apps.apple.com/app/audioenhancermax/id6791591803">4.1.18</a>.</p>
             </div>
 
             <div class="grid">
@@ -1023,7 +1054,7 @@
                 <article class="idea-card" data-feature="Trusted LAN worker manager" data-track="Edge compute">
                     <div class="idea-top"><span class="tag">Edge compute</span><span class="badge p2">Research candidate</span></div>
                     <h3>Trusted-LAN Worker Manager</h3>
-                    <p>Rank paired devices, revoke workers, show health, and make smartphone/offload compute more governable.</p>
+                    <p>The mobile preview now implements explicit pairing, session revocation and foreground worker states. Ranking devices, broader scheduling and more offloaded filters remain candidates.</p>
                     <div class="tracks"><span class="track">Workers</span><span class="track">Security</span></div>
                     <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
                 </article>
@@ -1163,7 +1194,8 @@
                 <a class="btn" href="status.html">Read project status</a>
             </div>
         </section>
-    </main>
+    <p><a href="./#verify-content-4-1-0">Available in 4.1 BETA</a> · Offline C2PA and audio verification with a report on Mac, iOS and Android. The optional Mac AudioSeal measurement remains experimental.</p>
+</main>
 
     <footer>
         <div class="footer-inner">
