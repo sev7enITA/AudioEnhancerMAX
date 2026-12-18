@@ -18,3 +18,25 @@ is unsigned. Studio's **Consolidate project** remains the working package
 export. It includes media and scripts, so review the actual package contents
 before handing it off. The receiving reviewer records their own decision on
 the received revision.
+
+## Prepare a signed delivery
+
+Once the package check clears, enter an intended recipient reference and a
+reference to documented authorization. Confirm that you reviewed the complete
+project contents for that recipient, then choose **Prepare signed handoff**.
+Download the reviewer ZIP and its signed receipt together. The ZIP is a
+working Studio project and can carry original audio, Dialogue scripts, voice
+declarations and unused takes.
+
+The receipt binds the entire ZIP, the saved Studio revision, the local
+preflight and two reference fingerprints. It records the operator’s
+disclosure declaration. The recipient can compare the signing key fingerprint
+against an independent channel and verify the exact ZIP locally:
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
+  --verify-studio-handoff receipt.json project.zip --expect-signer EXPECTED_SHA256
+```
+
+With a matching ZIP and key fingerprint, reopen the project in Studio to
+record the receiving reviewer’s independent decision.

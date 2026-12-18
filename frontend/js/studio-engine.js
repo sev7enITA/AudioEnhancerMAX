@@ -798,6 +798,7 @@
             'signed-studio-wav':'Signing and verifying Studio Content Credentials…',
             'fcpxml-delivery':'Packaging the editable timeline and checking media…',
             'audioseal-delivery':'Marking generated speech and measuring the saved WAV…',
+            'reviewer-delivery':'Checking sources and signing the reviewer package…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -1016,6 +1017,14 @@
         link.hidden = true;
         el('studio-reviewer-status').textContent = '';
         el('studio-reviewer-holds').replaceChildren();
+        const form = el('studio-reviewer-delivery');
+        form.reset();
+        form.hidden = true;
+        for (const id of ['studio-reviewer-zip', 'studio-reviewer-receipt']) {
+            const download = el(id);
+            download.removeAttribute('href');
+            download.hidden = true;
+        }
     }
 
     async function checkReviewerHandoff() {
@@ -1049,6 +1058,31 @@
         const link = el('studio-reviewer-report');
         link.href = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2) + '\n'], {type:'application/json'}));
         link.hidden = false;
+        el('studio-reviewer-delivery').hidden = evidence.status === 'hold';
+    }
+
+    async function prepareReviewerDelivery() {
+        const form = el('studio-reviewer-delivery');
+        if (form.hidden) return;
+        const root = location();
+        const reviewer_delivery = {
+            recipient_reference:el('studio-reviewer-recipient').value.trim(),
+            authorization_reference:el('studio-reviewer-authorization').value.trim(),
+            disclosure_reviewed:el('studio-reviewer-attest').checked,
+        };
+        if (!reviewer_delivery.recipient_reference || !reviewer_delivery.authorization_reference) {
+            el('studio-reviewer-status').textContent = 'Enter a recipient and an authorization reference.';
+            return;
+        }
+        const result = await runJob('reviewer-delivery', null, 'wav', {reviewer_delivery});
+        if (!result || root !== location() || result.revision !== project.revision) return;
+        for (const [id, key] of [['studio-reviewer-zip','url'],['studio-reviewer-receipt','report_url']]) {
+            const link = el(id);
+            link.href = result[key];
+            link.hidden = false;
+        }
+        form.reset();
+        el('studio-reviewer-status').textContent = `Signed handoff ready for r${result.revision}. Keep the ZIP and signed receipt together.`;
     }
 
     async function checkDeliveryPolicy() {
@@ -1615,6 +1649,10 @@
     });
     on('studio-delivery-preflight', checkDeliveryPolicy);
     on('studio-reviewer-preflight', checkReviewerHandoff);
+    el('studio-reviewer-delivery').addEventListener('submit', event => {
+        event.preventDefault();
+        perform(prepareReviewerDelivery);
+    });
     on('studio-export', () => exportFile('render'));
     on('studio-sign-render', signStudioWav);
     on('studio-mark-dialogue', markStudioWav);

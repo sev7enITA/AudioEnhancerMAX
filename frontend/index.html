@@ -1307,6 +1307,25 @@
                                     </div>
                                     <p class="studio-panel-description" id="studio-reviewer-status" role="status"></p>
                                     <ul id="studio-reviewer-holds" class="text-sm" aria-label="Voice rights checks"></ul>
+                                    <form id="studio-reviewer-delivery" aria-label="Signed reviewer delivery" hidden>
+                                        <div class="studio-comparison-fields">
+                                            <label>Recipient reference
+                                                <input id="studio-reviewer-recipient" type="text" maxlength="80" autocomplete="off" required>
+                                            </label>
+                                            <label>Authorization reference
+                                                <input id="studio-reviewer-authorization" type="text" maxlength="256" autocomplete="off" required>
+                                            </label>
+                                        </div>
+                                        <label class="studio-helper">
+                                            <input id="studio-reviewer-attest" type="checkbox" required>
+                                            I reviewed the full project contents and can share them with this recipient.
+                                        </label>
+                                        <div class="studio-action-list">
+                                            <button type="submit" class="studio-button">Prepare signed handoff</button>
+                                            <a id="studio-reviewer-zip" class="studio-button" download hidden>Download reviewer ZIP</a>
+                                            <a id="studio-reviewer-receipt" class="studio-button" download hidden>Download signed receipt</a>
+                                        </div>
+                                    </form>
                                 </section>
                                 <section aria-labelledby="studio-export-exchange">
                                     <h3 id="studio-export-exchange">Timeline exchange</h3>

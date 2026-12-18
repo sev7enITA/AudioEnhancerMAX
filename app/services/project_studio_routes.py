@@ -112,7 +112,8 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery", "signed-studio-wav", "fcpxml-delivery", "audioseal-delivery"]
+                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery",
+                  "signed-studio-wav", "fcpxml-delivery", "audioseal-delivery", "reviewer-delivery"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
@@ -121,6 +122,7 @@ class StudioJob(studio.StudioModel):
     redaction: studio_redaction.Redaction | None = None
     delivery_policy: studio_delivery_policy.ArchivePolicy | None = None
     render_job_id: studio.IDENTITY | None = None
+    reviewer_delivery: studio_handoff.ReviewerDelivery | None = None
 
 
 class SourceComparison(studio.StudioModel):
@@ -589,6 +591,11 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                 "report_sha256": studio.sha256_file(root / f"{identity}-comparison" / "report.json"),
                 "review_url": f"/api/studio/projects/{project_id}/jobs/{identity}/listening-decision",
             }
+        elif body.kind == "reviewer-delivery":
+            outcome = studio_handoff.prepare_delivery(project, body.reviewer_delivery, root, identity, update)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(url=url, report_url=f"{url}?report=true",
+                           preflight_url=f"{url}?report=true&detail=internal")
         elif body.kind == "fcpxml-delivery":
             outcome = studio_fcpxml.export_package(project, root, identity, update)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
@@ -654,6 +661,10 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
             raise HTTPException(422, "Choose silence intervals and the WAV delivery format.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
         operation(studio_redaction.checked_ranges, project, body.redaction)
+    elif body.kind == "reviewer-delivery":
+        if body.reviewer_delivery is None or not body.reviewer_delivery.disclosure_reviewed:
+            raise HTTPException(422, "Confirm that the intended recipient may receive the complete Studio package.")
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
     elif body.kind == "dubbing-comparison":
         if body.dubbing is None:
             raise HTTPException(422, "Enter the localized dialogue for this scene.")
@@ -740,8 +751,16 @@ def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTIT
         extension = "json"
     suffix = f"-{variant}" if variant and not report else ""
     root = studio.project_path(project_id) / "output"
-    if detail == "internal" and (info["kind"] != "redacted-delivery" or not report):
+    if detail == "internal" and (info["kind"] not in {"redacted-delivery", "reviewer-delivery"} or not report):
         raise HTTPException(404, "An internal report is unavailable for this output.")
+    if info["kind"] == "reviewer-delivery":
+        name = "project.zip" if not report else "internal-preflight.json" if detail == "internal" else "receipt.json"
+        path = root / f"{identity}-reviewer" / name
+        if not path.is_file() or path.is_symlink():
+            raise HTTPException(404, "The reviewer package or evidence was removed.")
+        return FileResponse(path, media_type="application/json" if report else "application/zip",
+                            filename=f"Studio-r{info['revision']}-reviewer-{name}",
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
     if info["kind"] == "fcpxml-delivery":
         path = root / f"{identity}-fcpxml" / ("report.json" if report else "timeline.zip")
         if not path.is_file():

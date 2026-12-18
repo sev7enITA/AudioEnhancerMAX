@@ -185,6 +185,10 @@ def main() -> int:
         from app.services.offline_inventory import main as verify_inventory
 
         return verify_inventory(sys.argv[2:])
+    if sys.argv[1:2] == ["--verify-studio-handoff"]:
+        from app.services.studio_handoff import main as verify_handoff
+
+        return verify_handoff(sys.argv[2:])
     if sys.argv[1:2] == ["--wave-structure"]:
         from app.services.wave_structure import main as inspect_wave
 

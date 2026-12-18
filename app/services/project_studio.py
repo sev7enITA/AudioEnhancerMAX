@@ -956,8 +956,9 @@ def preview_mix(project: dict, preview) -> dict:
 def consolidate(project: dict, destination: Path, progress) -> dict:
     """Capture a portable folder as a ZIP, including the original byte-for-byte sources."""
     media = {item["id"]: item for item in project["assets"]}
-    files = [(identity, available_paths(project["id"], item)[0]) for identity, item in media.items()]
-    if sum(path.stat().st_size for _, path in files) > 4 * 1024 ** 3:
+    paths = [(identity, available_paths(project["id"], item)[0]) for identity, item in media.items()]
+    files = [(identity, path, path.stat().st_size) for identity, path in paths]
+    if sum(size for _, _, size in files) > 4 * 1024 ** 3:
         raise ValueError("The project sources exceed the 4 GB package limit.")
     portable = {key: project[key] for key in ("id", "revision", *StudioDocument.model_fields)}
     portable["clips"] = [{key: value for key, value in clip.items() if key != "effect_review"} for clip in project["clips"]]
@@ -967,7 +968,7 @@ def consolidate(project: dict, destination: Path, progress) -> dict:
         | {"file": f"Media/{path.name}"}
         | ({"dialogue": media[identity]["dialogue"]} if media[identity].get("dialogue") else {})
         | ({"sound_effect": media[identity]["sound_effect"]} if media[identity].get("sound_effect") else {})
-        for identity, path in files
+        for identity, path, _ in files
     ]
     manifest = json.dumps(portable, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     if len(manifest) > MAX_PORTABLE_MANIFEST_BYTES:
@@ -977,10 +978,23 @@ def consolidate(project: dict, destination: Path, progress) -> dict:
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_STORED) as archive:
             archive.writestr("AudioEnhancerMAX Project/Project.json", manifest)
-            for index, (identity, path) in enumerate(files):
-                if sha256_file(path) != media[identity]["sha256"]:
+            for index, (identity, path, size) in enumerate(files):
+                info = zipfile.ZipInfo.from_file(path, f"AudioEnhancerMAX Project/Media/{path.name}")
+                if info.file_size != size:
                     raise MissingStudioMedia(f"Relink the changed source: {media[identity]['name']}")
-                archive.write(path, f"AudioEnhancerMAX Project/Media/{path.name}")
+                digest = hashlib.sha256()
+                remaining = size
+                with path.open("rb") as source, archive.open(info, "w") as member:
+                    while remaining:
+                        block = source.read(min(1024 * 1024, remaining))
+                        if not block:
+                            break
+                        remaining -= len(block)
+                        member.write(block)
+                        digest.update(block)
+                    changed = remaining or source.read(1) or digest.hexdigest() != media[identity]["sha256"]
+                    if changed:
+                        raise MissingStudioMedia(f"Relink the changed source: {media[identity]['name']}")
                 progress((index + 1) / len(files))
         temporary.replace(destination)
     finally:
