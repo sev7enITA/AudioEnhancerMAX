@@ -9,11 +9,13 @@ struct CustodyCaseMCP {
     private enum Phase { case new, initializing, ready }
 
     let snapshot: CustodyCase.VerifiedSnapshot
+    let delta: CustodyCase.CheckpointDelta?
     let appVersion: String
     private var phase = Phase.new
 
-    init(snapshot: CustodyCase.VerifiedSnapshot, appVersion: String) {
+    init(snapshot: CustodyCase.VerifiedSnapshot, delta: CustodyCase.CheckpointDelta? = nil, appVersion: String) {
         self.snapshot = snapshot
+        self.delta = delta
         self.appVersion = appVersion
     }
 
@@ -98,21 +100,47 @@ struct CustodyCaseMCP {
     private func tools() -> [[String: Any]] {
         let annotations = ["readOnlyHint": true, "destructiveHint": false,
                            "idempotentHint": true, "openWorldHint": false]
-        return [
+        let emptyInput: [String: Any] = ["type": "object", "properties": [String: String](), "additionalProperties": false]
+        var listed: [[String: Any]] = [
             ["name": "case_summary", "description": "Summarize verification of the case selected at launch.",
-             "inputSchema": ["type": "object", "properties": [String: String](), "additionalProperties": false],
+             "inputSchema": emptyInput,
              "annotations": annotations],
             ["name": "custody_event", "description": "Read the evidence digests for one verified custody event.",
              "inputSchema": ["type": "object", "properties": ["ordinal": ["type": "integer", "minimum": 1]],
                              "required": ["ordinal"], "additionalProperties": false],
              "annotations": annotations]
         ]
+        if delta != nil {
+            listed.append(["name": "case_delta",
+                           "description": "Summarize additions after the earlier checkpoint pinned at launch.",
+                           "inputSchema": emptyInput, "annotations": annotations])
+        }
+        return listed
     }
 
     private func call(_ id: Any, name: String, arguments: [String: Any]) -> [String: Any] {
         let report = snapshot.report
         let caseReference = "urn:aemax:case:" + report.caseID.uuidString.lowercased()
         switch name {
+        case "case_delta":
+            guard let delta, arguments.isEmpty else {
+                return failure(id, -32602, "The delta needs a previous checkpoint pin at launch and takes no arguments.")
+            }
+            var change: [String: Any] = [
+                "evidenceReference": caseReference,
+                "previousCheckpointSHA256": delta.previousCheckpointSHA256,
+                "latestCheckpointSHA256": report.latestCheckpointSHA256,
+                "newCheckpoints": delta.addedCheckpointsSHA256.count,
+                "newEvents": delta.addedAdmissions.count,
+                "caseSignerTrust": report.caseSignerTrust,
+                "sourceSignerTrust": report.sourceSignerTrust,
+            ]
+            if let first = delta.addedAdmissions.first, let last = delta.addedAdmissions.last {
+                change["firstNewOrdinal"] = first.ordinal
+                change["lastNewOrdinal"] = last.ordinal
+            }
+            audit("case_delta")
+            return result(id, change)
         case "case_summary":
             guard arguments.isEmpty else { return failure(id, -32602, "The summary takes no arguments.") }
             audit("case_summary")

@@ -20,7 +20,7 @@ struct CustodyCaseCLI {
               aem-custody-case verify CASE [--expect-signer SHA256] [--expect-checkpoint SHA256]
               aem-custody-case compare-checkpoints CASE --expect-signer SHA256 --expect-checkpoint SHA256 --from-checkpoint SHA256
               aem-custody-case export-jsonld CASE [--expect-signer SHA256] [--expect-checkpoint SHA256]
-              aem-custody-case serve-mcp CASE --expect-signer SHA256 --expect-checkpoint SHA256
+              aem-custody-case serve-mcp CASE --expect-signer SHA256 --expect-checkpoint SHA256 [--from-checkpoint SHA256]
 
             """)
             exit(64)
@@ -53,7 +53,7 @@ struct CustodyCaseCLI {
             for index in stride(from: 0, to: controls.count, by: 2) {
                 let key = controls[index]
                 let acceptedControl = ["--expect-signer", "--expect-checkpoint"].contains(key)
-                    || (arguments[0] == "compare-checkpoints" && key == "--from-checkpoint")
+                    || (["compare-checkpoints", "serve-mcp"].contains(arguments[0]) && key == "--from-checkpoint")
                 guard acceptedControl, expected[key] == nil,
                       let digest = VerifiedCopy.normalizeFingerprint(controls[index + 1]) else { throw Usage.invalid }
                 expected[key] = digest
@@ -75,7 +75,10 @@ struct CustodyCaseCLI {
                 let snapshot = try CustodyCase.verifiedSnapshot(target, expectedSigner: expectedSigner,
                                                                 expectedCheckpoint: expectedCheckpoint)
                 if serve {
-                    var server = CustodyCaseMCP(snapshot: snapshot, appVersion: buildIdentity().version)
+                    let delta = try expected["--from-checkpoint"].map {
+                        try CustodyCase.compareSnapshot(snapshot, previousCheckpoint: $0)
+                    }
+                    var server = CustodyCaseMCP(snapshot: snapshot, delta: delta, appVersion: buildIdentity().version)
                     try server.serve()
                 } else {
                     FileHandle.standardOutput.write(try CustodyCaseProjection.encode(snapshot))

@@ -176,6 +176,10 @@ enum CustodyCase {
     static func compareCheckpoints(_ directory: URL, expectedSigner: String, expectedCheckpoint: String,
                                    previousCheckpoint: String) throws -> CheckpointDelta {
         let snapshot = try verifiedSnapshot(directory, expectedSigner: expectedSigner, expectedCheckpoint: expectedCheckpoint)
+        return try compareSnapshot(snapshot, previousCheckpoint: previousCheckpoint)
+    }
+
+    static func compareSnapshot(_ snapshot: VerifiedSnapshot, previousCheckpoint: String) throws -> CheckpointDelta {
         guard let boundary = snapshot.admissions.lastIndex(where: { $0.checkpointSHA256 == previousCheckpoint }) else {
             throw Failure.unknownPreviousCheckpoint
         }

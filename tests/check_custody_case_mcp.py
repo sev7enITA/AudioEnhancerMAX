@@ -78,11 +78,29 @@ def check(executable, fixture):
     assert responses[None]["error"]["code"] == -32700
     assert "/private/path" not in completed.stdout and str(case) not in completed.stdout + completed.stderr
     assert completed.stderr.count("Custody reader: returned ") == 2
+    inputs = inputs[1:4] + [
+        request(12, "tools/call", {"name": "case_delta"}),
+        request(13, "tools/call", {"name": "case_delta", "arguments": {"fromCheckpoint": "0"*64}}),
+    ]
+    previous = hashlib.sha256((case / "Checkpoint-000001" / "Checkpoint.json").read_bytes()).hexdigest()
+    data = "\n".join(inputs) + "\n"
+    disabled = subprocess.run(command + control, text=True, input=data, timeout=15, capture_output=True, check=True)
+    assert json.loads(disabled.stdout.splitlines()[2])["error"]["code"] == -32602
+    enabled = subprocess.run(command + control + ["--from-checkpoint", previous], text=True, input=data,
+                             timeout=15, capture_output=True, check=True)
+    replies = {reply["id"]: reply for reply in map(json.loads, enabled.stdout.splitlines())}
+    assert {tool["name"] for tool in replies[3]["result"]["tools"]} == {"case_summary", "custody_event", "case_delta"}
+    delta = replies[12]["result"]["structuredContent"]
+    assert delta["previousCheckpointSHA256"] == previous and delta["latestCheckpointSHA256"] == proof["latestCheckpointSHA256"]
+    assert (delta["newCheckpoints"], delta["newEvents"], delta["firstNewOrdinal"], delta["lastNewOrdinal"]) == (1, 1, 3, 3)
+    assert replies[13]["error"]["code"] == -32602
+    assert str(case) not in enabled.stdout + enabled.stderr
     for target, pins in [
         (case, control[:2]),
         (case, control[:-1] + ["0" * 64]),
         (fixture / "Previous Prefix.aemcustodycase", control),
         (fixture / "Damaged Audio.aemcustodycase", control),
+        (case, control + ["--from-checkpoint", "0" * 64]),
     ]:
         rejected = subprocess.run([executable, "serve-mcp", str(target)] + pins,
                                   capture_output=True, timeout=15, input=b"")
@@ -91,6 +109,7 @@ def check(executable, fixture):
     assert json.loads(oversized.stdout)["error"]["code"] == -32700
     assert fingerprints(fixture) == baseline
     print("PASS pinned case summary and custody event references agree with the signed case and CASE/UCO.")
+    print("PASS the delta is available only with an earlier verified pin and reports exactly one new ordinal.")
     print("PASS all path, write, resource, ordinal, missing-pin, damaged, rollback and message-limit checks.")
     print("PASS the fixture files are byte-identical after the two successful queries and rejected requests.")
 

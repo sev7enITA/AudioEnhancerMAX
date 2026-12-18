@@ -27,6 +27,8 @@ The two pins are required. The server verifies the case, signed chain, and F01
 audio and receipt integrity once at startup and keeps the reduced snapshot in
 memory. A changed or extended case needs a new session and a new checkpoint pin.
 A client can call `case_summary` or `custody_event` with a one-based ordinal.
+To inspect an update, add `--from-checkpoint PREVIOUSLY_VERIFIED_SHA256` to the launch arguments. The server verifies that the earlier checkpoint belongs to the pinned history and exposes the read-only `case_delta` tool. It returns counts and any new ordinal range. Use `custody_event` to inspect individual events from that range.
+
 Responses include a persistent `evidenceReference` for the custody event.
 The `projectionReference` in an event response identifies the node in CASE/UCO
 projection version 2. The server returns digests and case verification state. It excludes paths, file names,
