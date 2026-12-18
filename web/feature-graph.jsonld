@@ -2518,8 +2518,8 @@
       "@id": "#wav-structure-inspection",
       "@type": "Feature",
       "name": {
-        "en": "RIFF and RF64 WAVE structure and local baseline comparison",
-        "it": "Struttura WAVE RIFF e RF64 e confronto locale con un riferimento"
+        "en": "WAV structure and baseline comparison",
+        "it": "Struttura WAV e confronto con la baseline"
       },
       "description": {
         "en": "Inspect top-level RIFF, RF64 and BW64 WAVE chunks in Verify and compare a saved report. The local command handles extended sizes and computes the exact whole-file SHA-256. BW64 metadata stays in the source file.",
