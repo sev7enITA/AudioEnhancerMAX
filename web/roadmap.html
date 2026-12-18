@@ -346,11 +346,11 @@
     <div>
         <p class="milestone-label">Experimental Labs · P0</p>
         <h3 id="f02-roadmap-title">F02 · Multi-source audio custody case</h3>
-        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.47 build 4.2.48</p>
     </div>
     <div class="milestone-body">
-        <p>Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.</p>
-        <p><strong>Next gate</strong> · Independent offline case handover. Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.</p>
+        <p>Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint. Compare a received case against a previously verified checkpoint before admitting new acquisitions to a review.</p>
+        <p><strong>Next gate</strong> · Independent offline case handover. Transfer to a second Mac using separately recorded previous and latest checkpoints and an independently supplied case key fingerprint. Verify additions and repeat the rollback check offline.</p>
         <div class="milestone-links"><a href="experimental-labs.html#f02">Labs research proposal</a> <a href="feature-atlas.html#f02">Feature Atlas</a> <a href="feature-graph.html#f02-macos-direct">Explore the feature graph</a></div>
     </div>
 </section>

@@ -752,8 +752,8 @@
         }
       ],
       "description": {
-        "en": "Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.",
-        "it": "Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente."
+        "en": "Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint. Compare a received case against a previously verified checkpoint before admitting new acquisitions to a review.",
+        "it": "Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente. Confronta il fascicolo ricevuto con un checkpoint già verificato per esaminare le nuove acquisizioni."
       }
     },
     {
@@ -920,7 +920,21 @@
       "version": "4.2.21",
       "buildNumber": "4.2.22",
       "revision": "e9f0f78",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f02-multi-source-qa"
+        },
+        {
+          "@id": "#f02-offline-cli-qa"
+        },
+        {
+          "@id": "#f02-atomic-append-qa"
+        },
+        {
+          "@id": "#f02-finder-qa"
+        }
+      ]
     },
     {
       "@id": "#f02-second-mac",
@@ -934,8 +948,8 @@
         "@id": "#second-mac-offline"
       },
       "description": {
-        "en": "Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.",
-        "it": "Trasferisci il fascicolo su un secondo Mac e comunica l’impronta della chiave e il digest dell’ultimo checkpoint tramite un canale separato. Ripeti offline la verifica integra e quella della troncatura."
+        "en": "Transfer to a second Mac using separately recorded previous and latest checkpoints and an independently supplied case key fingerprint. Verify additions and repeat the rollback check offline.",
+        "it": "Trasferisci il fascicolo su un secondo Mac con i checkpoint precedente e più recente registrati separatamente e l’impronta della chiave ottenuta in modo indipendente. Verifica le aggiunte e ripeti il controllo di troncatura offline."
       }
     },
     {
@@ -952,7 +966,7 @@
         "@id": "#proposal-f02"
       },
       "build": {
-        "@id": "#macos-direct-4-2-21-4-2-22"
+        "@id": "#macos-direct-4-2-47-4-2-48"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -960,16 +974,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f02-multi-source-qa"
-        },
-        {
-          "@id": "#f02-offline-cli-qa"
-        },
-        {
-          "@id": "#f02-atomic-append-qa"
-        },
-        {
-          "@id": "#f02-finder-qa"
+          "@id": "#f02-checkpoint-delta-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f02"
@@ -5243,6 +5248,56 @@
         "it": "Audacity 4.0.2 ha caricato Low Cut VST3 0.1.1 firmato, mostrato frequenza, trim e bypass e applicato 100 Hz e −4 dB con rete disabilitata. Il WAV stereo float da 144.000 frame ha coinciso con un riferimento indipendente entro 7,45 × 10⁻⁹ del fondo scala. L’app Development ha firmato gli hash esatti dei due file e li ha verificati con un’impronta chiave fornita separatamente. Lo stesso plug-in ha superato 47 controlli Steinberg e 28 confronti Pedalboard a impostazioni fisse."
       },
       "dataSHA256": "29eab20523102da25a7acca1eae6729f301c1b01808fee09322d0640e308c173"
+    },
+    {
+      "@id": "#macos-direct-4-2-47-4-2-48",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.47",
+      "buildNumber": "4.2.48",
+      "revision": "d4542c4",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f02-checkpoint-delta-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Verified case continuation in Finder and offline command",
+        "it": "Continuazione del fascicolo verificata in Finder e da comando offline"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-47-4-2-48"
+      },
+      "observedOn": [
+        {
+          "@id": "#finder-custody-case"
+        },
+        {
+          "@id": "#custody-case-cli"
+        }
+      ],
+      "verifies": [
+        {
+          "@id": "#f02-source-binding"
+        },
+        {
+          "@id": "#f02-pin"
+        }
+      ],
+      "description": {
+        "en": "Finder and the signed local command verified three F01 acquisitions across two signed checkpoints. A comparison pinned to the independently supplied case key and latest checkpoint reported one new checkpoint and one hash-matched acquisition. Rechecking the same checkpoint returned zero additions. The command rejected the authentic earlier prefix and an unrelated checkpoint while network and file writes were denied.",
+        "it": "Finder e il comando locale firmato hanno verificato tre acquisizioni F01 in due checkpoint firmati. Il confronto con chiave e ultimo checkpoint forniti separatamente ha rilevato un nuovo checkpoint e un’acquisizione con hash coincidente. Ripetendo il confronto sullo stesso checkpoint non risultano aggiunte. Il comando ha rifiutato il prefisso precedente autentico e un checkpoint estraneo con rete e scritture disabilitate."
+      },
+      "dataSHA256": "c680d5642b7ebdfbe8d977153bd70cd3152fa10324ae2ce0d59ab8a4643068a5"
     }
   ]
 }
