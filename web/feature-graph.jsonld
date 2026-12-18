@@ -1592,6 +1592,9 @@
         },
         {
           "@id": "#f05-signed-handoff-qa"
+        },
+        {
+          "@id": "#f05-bilingual-stream-regression"
         }
       ]
     },
@@ -6125,6 +6128,40 @@
         "en": "Bespoke Synth 1.3.0 scanned Low Cut 0.1.3 within its own process under the network-restricted profile. The AppKit surface rendered readable labels against the host. A 192,000-frame excerpt of the 48 kHz host capture measured −4.873 dB at 220 Hz with cutoff at 100 Hz and trim at −4 dB. The signed verifier reproduced every frame within PCM16 tolerance. The external scanner’s failure was observed under the restricted profile. The 30-minute device pilot remains open.",
         "it": "Bespoke Synth 1.3.0 ha scansionato Low Cut 0.1.3 nel proprio processo con rete bloccata. La superficie AppKit ha reso leggibili le etichette nell’host. Un estratto di 192.000 frame della cattura a 48 kHz ha prodotto −4,873 dB a 220 Hz con frequenza di taglio a 100 Hz e trim a −4 dB. Il verificatore firmato ha riprodotto tutti i frame entro la tolleranza PCM16. Nel profilo restrittivo è stato osservato l’esito negativo dello scanner esterno. Resta aperto il pilota di 30 minuti con dispositivo."
       }
+    },
+    {
+      "@id": "#f05-bilingual-stream-regression",
+      "@type": "Evidence",
+      "name": {
+        "en": "Bilingual Dialogue interruption and Studio streaming",
+        "it": "Interruzione in Dialogue e streaming Studio in due lingue"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-57-4-2-58"
+      },
+      "observedOn": [
+        {
+          "@id": "#f05-dialogue-surface"
+        },
+        {
+          "@id": "#f05-studio-surface"
+        }
+      ],
+      "verifies": [
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "fixture": "synthetic-bilingual-stream",
+      "description": {
+        "en": "All eight controlled Dialogue trials resumed at the exact interruption frame with matching PCM hashes and zero worklet underruns. Manual interruption reached the worklet in 12.6–15.7 ms. Synthetic speech cut playback in 240 ms in Italian and 58 ms in English, with resume at 458 and 460 ms from speech end. Two echo-and-tone controls produced no interruption. In Studio, all 20 preview checks across Chromium and WebKit linked the stream to the selected revision and delivered audio before preview generation completed. Timings are from the browser audio graph.",
+        "it": "Tutte le otto prove controllate in Dialogue sono ripartite dallo stesso campione, con impronte PCM coincidenti e senza underrun del worklet. L’interruzione manuale ha raggiunto il worklet in 12,6–15,7 ms. La voce sintetica ha interrotto la riproduzione in 240 ms in italiano e 58 ms in inglese. La ripresa è avvenuta dopo 458 e 460 ms dalla fine del parlato. Due controlli con eco e tono non hanno causato interruzioni. In Studio, tutte le 20 prove di anteprima tra Chromium e WebKit hanno legato lo stream alla revisione selezionata e riprodotto audio prima del termine della generazione. I tempi provengono dal grafo audio del browser."
+      },
+      "hashedArtifact": "bilingual-stream-regression.json",
+      "dataSHA256": "fa88bfacb5117d1c80261e0cdf8ae74b5833f978dea04619184771cc773276d7"
     }
   ]
 }
