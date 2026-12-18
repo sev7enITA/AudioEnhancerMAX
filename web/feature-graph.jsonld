@@ -2451,9 +2451,11 @@
       "exposedIn": {
         "@id": "#f08-media-verification"
       },
-      "governedBy": {
-        "@id": "#f08-bounded-layout"
-      },
+      "governedBy": [
+        {
+          "@id": "#f08-bounded-layout"
+        }
+      ],
       "supportsFormat": {
         "@id": "#f08-wave-structure-report"
       },

@@ -164,6 +164,15 @@
 <details class="card" data-effort="3" data-phase="P1" data-score="78" id="f08">
 <summary><span class="card-title">F08 · Ispezione strutturale e diff dei metadati</span>
 <span class="card-meta"><span class="card-phase">P1 · Primo rilascio pilota</span><span>78/100</span><span>3–6 settimane-persona</span></span></summary>
+<!-- feature-atlas-f08:start -->
+<div class="card-body" aria-label="F08 · Struttura WAV e confronto locale con un report">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.26 build 4.2.27</p>
+<p>Ispeziona i chunk RIFF/WAVE di primo livello e i campi numerici di formato in Verifica. Confronta le variazioni di intestazioni e offset con un report WAV salvato.</p>
+<p><strong>Prossima verifica</strong> · Altri formati e corpus di riferimento indipendente. Estendi la copertura a RF64 e ad altre famiglie di contenitori. Confronta i risultati con file prodotti all’esterno prima di dichiarare una conformità più ampia.</p>
+<p><a href="feature-atlas-it.html#f08">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f08-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f08" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f08:end -->
 <div class="card-body"><p>Mappa WAV/BWF, poi FLAC, MP3 e M4A. Offset, tracce, chunk, dati fuori flusso e anomalie con copertura esplicita. Parser difensivi isolati.</p><dl><dt>Origine</dt><dd>Tsurugi/Bento, Kali, BlackArch, MediaArea</dd><dt>Criterio di collaudo</dt><dd>100% dei fixture con difetti strutturali noti rilevati secondo specifica. P95 misurato per formato, 0 blocchi senza timeout; separare falsi positivi e formati non supportati.</dd><dt>Finder, CLI e altre app</dt><dd>Finder offre scheda breve. CLI routine batch. Studio apre direttamente la regione con offset/tempo dove disponibile.</dd><dt>Confronto</dt><dd><a href="https://mediaarea.net/MediaTrace">MediaInfo/MediaTrace</a> è il baseline strutturale. Distinzione con annotazioni, diff di revisione e catena conservata.</dd></dl><a class="card-anchor" href="#f08">Link alla scheda F08</a></div>
 </details>
 <details class="card" data-effort="2" data-phase="P1" data-score="80" id="f09">
