@@ -29,7 +29,7 @@
 <p class="lede">Legge un file audio locale e salva in Download una copia verificata del suo data fork e una ricevuta firmata.</p>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
+<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f03">F03 · Confronto allineato del residuo in Studio</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -82,6 +82,22 @@
 <section class="card" id="f02-finder-qa"><div class="card-body"><h3>Acquisizione Finder e riscontro indipendente</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Il menu contestuale di Finder ha creato un fascicolo con tre pacchetti F01 sintetici, tre eventi di ingresso e un checkpoint firmato. Il verificatore firmato ha letto lo stesso fascicolo con la rete negata e confermato entrambe le impronte attese mostrate dall’azione Finder.</p></div></section>
 <p><a href="experimental-labs-it.html#f02">Proposta in Experimental Labs</a> · <a href="roadmap.html#f02" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f02-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f02-status">Revisione tecnica DFIR</a></p>
 </section>
+<section id="f03" aria-labelledby="f03-atlas-title">
+<h2 id="f03-atlas-title">F03 · Confronto allineato del residuo in Studio</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.22 build 4.2.23</p>
+<p>Confronta una revisione Studio precedente con quella corrente sullo stesso passaggio della timeline. Ascolta l’originale, la revisione o la differenza campione per campione in stereo o su un singolo canale. Esporta tre WAV PCM24 e le evidenze del confronto.</p>
+<p><strong>Prossima verifica</strong> · Pilota indipendente di ascolto. Usa materiale di restauro rappresentativo con revisori per misurare il tempo di revisione e validare il collegamento di una decisione d’ascolto firmata a un passaggio preciso.</p>
+<p>I tre WAV usano lo stesso intervallo di campioni della timeline a 48 kHz. Il perimetro attuale copre un passaggio fino a 60 secondi. Il residuo è la differenza tra i campioni e può includere voce, cambi temporali ed effetti.</p>
+<h3>Controlli ed evidenze</h3>
+<ul><li><strong>Allineamento ai campioni della stessa timeline</strong> Renderizza entrambe le revisioni con il mixer di Studio sulla stessa griglia di campioni. Ricostruisci lo stato dei filtri dall’inizio della clip pertinente prima di estrarre il passaggio.</li>
+<li><strong>Headroom condiviso e ricostruzione</strong> Applica lo stesso gain a tutte le versioni se serve headroom. Rileggi tutti e tre i PCM24 e verifica che revisione più residuo ricostruiscano l’originale campione per campione.</li>
+<li><strong>Vincolo tra revisioni e output</strong> Lega il report alle due revisioni salvate e allo SHA-256 di ogni output. Le evidenze di ascolto restano da rivedere finché la revisione umana non è registrata separatamente.</li>
+<li><strong>Esecuzione locale</strong> L’acquisizione usa un supporto locale. Il verificatore del destinatario può essere eseguito offline.</li></ul>
+<section class="card" id="f03-listening-qa"><div class="card-body"><h3>Ascolto sincronizzato in Studio</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Sulla build di sviluppo firmata, Studio ha riprodotto lo stesso passaggio delle revisioni r2 e r3 in viewport desktop e mobile. Passando dall’originale alla revisione ha mantenuto la posizione. Passando al residuo durante l’ascolto ha ripreso dallo stesso punto.</p></div></section>
+<section class="card" id="f03-pcm-qa"><div class="card-body"><h3>Ricostruzione PCM24 e headroom condiviso</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>La dimostrazione in italiano ha generato tre WAV PCM24 da 426.282 campioni per canale a 48 kHz. Revisione più residuo hanno ricostruito esattamente ogni campione originale. I test hanno coperto anche il confronto su un canale con stato dei filtri e un cambio di polarità che richiedeva headroom comune.</p></div></section>
+<section class="card" id="f03-local-qa"><div class="card-body"><h3>Evidenze del confronto in locale</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>L’app firmata ha renderizzato e riprodotto le tre versioni con il traffico in uscita limitato al loopback. Il report ha legato le due revisioni salvate e i tre WAV. Il progetto è rimasto a r3 e il confronto risulta da rivedere.</p></div></section>
+<p><a href="experimental-labs-it.html#f03">Proposta in Experimental Labs</a> · <a href="roadmap.html#f03" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f03-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f03-status">Revisione tecnica DFIR</a></p>
+</section>
 <section id="f04" aria-labelledby="f04-atlas-title">
 <h2 id="f04-atlas-title">F04 · Verifica offline della copia audio</h2>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
@@ -100,7 +116,7 @@
 </section>
 </article>
 <aside class="toc" aria-label="Atlante delle funzionalità"><strong>Atlante delle funzionalità</strong><ul>
-<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>

@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -82,6 +82,22 @@
 <section class="card" id="f02-finder-qa"><div class="card-body"><h3>Finder intake and independent verification</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The Finder context menu created a case with three synthetic F01 packages, three admission events and one signed checkpoint. The signed verifier independently read that case with network access denied and confirmed both expected fingerprints shown by the Finder action.</p></div></section>
 <p><a href="experimental-labs.html#f02">Labs research proposal</a> · <a href="roadmap.html#f02" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f02-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f02-status">DFIR technical review</a></p>
 </section>
+<section id="f03" aria-labelledby="f03-atlas-title">
+<h2 id="f03-atlas-title">F03 · Aligned residual comparison in Studio</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.22 build 4.2.23</p>
+<p>Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence.</p>
+<p><strong>Next gate</strong> · Independent listening pilot. Use representative restoration material with reviewers to measure review time and validate binding a signed listening decision to a specific passage.</p>
+<p>The three WAVs use the same timeline frame range at 48 kHz. The current scope covers a selected passage up to 60 seconds. The residual is the sample difference and can include speech, timing changes and processing effects.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Same-timeline sample alignment</strong> Render both snapshots through the Studio mixer on the same timeline frame grid. Restore filter state from the relevant clip start before extracting the passage.</li>
+<li><strong>Shared headroom and reconstruction</strong> Apply one shared gain only when headroom is needed. Reread all three PCM24 files and verify that revision plus residual reconstructs the original sample by sample.</li>
+<li><strong>Revision and output binding</strong> Bind the report to the two saved revisions and each output SHA-256. Keep listening evidence marked unreviewed until a human review is recorded separately.</li>
+<li><strong>Local execution</strong> The supported acquisition uses local storage. The receiving verifier can run offline.</li></ul>
+<section class="card" id="f03-listening-qa"><div class="card-body"><h3>Synchronized Studio playback</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On the signed development build, desktop and narrow browser viewports played the same passage from r2 and r3. Changing from original to revision retained the playback position. Changing to residual during playback resumed from that position.</p></div></section>
+<section class="card" id="f03-pcm-qa"><div class="card-body"><h3>PCM24 reconstruction and shared headroom</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The Italian demonstration produced three 426,282-frame PCM24 WAVs at 48 kHz. Revision plus residual reconstructed every original sample exactly. Tests also covered a one-channel comparison with filter history and a polarity change requiring shared headroom.</p></div></section>
+<section class="card" id="f03-local-qa"><div class="card-body"><h3>Local-only comparison evidence</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed app rendered and played all variants with outgoing network access limited to loopback. The report bound both saved revisions and the three WAVs. The project remained at r3 and the comparison was recorded as unreviewed.</p></div></section>
+<p><a href="experimental-labs.html#f03">Labs research proposal</a> · <a href="roadmap.html#f03" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f03-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f03-status">DFIR technical review</a></p>
+</section>
 <section id="f04" aria-labelledby="f04-atlas-title">
 <h2 id="f04-atlas-title">F04 · Offline audio copy verification</h2>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
@@ -100,7 +116,7 @@
 </section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>

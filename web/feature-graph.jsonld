@@ -1101,6 +1101,364 @@
         "en": "The Finder context menu created a case with three synthetic F01 packages, three admission events and one signed checkpoint. The signed verifier independently read that case with network access denied and confirmed both expected fingerprints shown by the Finder action.",
         "it": "Il menu contestuale di Finder ha creato un fascicolo con tre pacchetti F01 sintetici, tre eventi di ingresso e un checkpoint firmato. Il verificatore firmato ha letto lo stesso fascicolo con la rete negata e confermato entrambe le impronte attese mostrate dall’azione Finder."
       }
+    },
+    {
+      "@id": "#proposal-f03",
+      "@type": "Proposal",
+      "name": {
+        "en": "Original, revision and residual listening",
+        "it": "Ascolto di originale, revisione e residuo"
+      },
+      "identifier": "F03",
+      "priority": "P1",
+      "localMilestone": {
+        "@id": "#f03-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f03"
+    },
+    {
+      "@id": "#studio-residual-comparison",
+      "@type": "Feature",
+      "name": {
+        "en": "Aligned residual comparison in Studio",
+        "it": "Confronto allineato del residuo in Studio"
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f03"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f03"
+      },
+      "exposedIn": {
+        "@id": "#f03-studio-surface"
+      },
+      "produces": [
+        {
+          "@id": "#f03-pcm-triplet"
+        },
+        {
+          "@id": "#f03-comparison-report"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f03-pcm-triplet"
+      },
+      "governedBy": [
+        {
+          "@id": "#f03-frame-alignment"
+        },
+        {
+          "@id": "#f03-common-gain"
+        },
+        {
+          "@id": "#f03-evidence-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "description": {
+        "en": "Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence.",
+        "it": "Confronta una revisione Studio precedente con quella corrente sullo stesso passaggio della timeline. Ascolta l’originale, la revisione o la differenza campione per campione in stereo o su un singolo canale. Esporta tre WAV PCM24 e le evidenze del confronto."
+      }
+    },
+    {
+      "@id": "#f03-studio-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Compare revisions in Project Studio",
+        "it": "Compare revisions in Project Studio"
+      },
+      "command": "Compare revisions",
+      "description": {
+        "en": "In Project Studio select Compare revisions, choose the original revision, interval and channel, and render the comparison. Switching versions keeps the playback position.",
+        "it": "In Project Studio apri Compare revisions, scegli revisione originale, intervallo e canale e genera il confronto. Il cambio di versione mantiene il punto di ascolto."
+      }
+    },
+    {
+      "@id": "#f03-pcm-triplet",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Three aligned PCM24 WAVs",
+        "it": "Tre WAV PCM24 allineati"
+      },
+      "format": "WAV PCM24",
+      "sampleRateHz": 48000,
+      "contains": [
+        {
+          "@id": "#f03-original-wav"
+        },
+        {
+          "@id": "#f03-revision-wav"
+        },
+        {
+          "@id": "#f03-residual-wav"
+        }
+      ],
+      "description": {
+        "en": "The three WAVs use the same timeline frame range at 48 kHz. The current scope covers a selected passage up to 60 seconds. The residual is the sample difference and can include speech, timing changes and processing effects.",
+        "it": "I tre WAV usano lo stesso intervallo di campioni della timeline a 48 kHz. Il perimetro attuale copre un passaggio fino a 60 secondi. Il residuo è la differenza tra i campioni e può includere voce, cambi temporali ed effetti."
+      }
+    },
+    {
+      "@id": "#f03-original-wav",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Original passage",
+        "it": "Passaggio originale"
+      },
+      "description": {
+        "en": "The selected earlier saved revision rendered over the comparison interval.",
+        "it": "La revisione precedente selezionata, renderizzata sull’intervallo del confronto."
+      }
+    },
+    {
+      "@id": "#f03-revision-wav",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Revised passage",
+        "it": "Passaggio revisionato"
+      },
+      "description": {
+        "en": "The current saved revision rendered over exactly the same interval and channel.",
+        "it": "La revisione corrente salvata, renderizzata sullo stesso intervallo e canale."
+      }
+    },
+    {
+      "@id": "#f03-residual-wav",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Residual passage",
+        "it": "Passaggio residuo"
+      },
+      "derivedFrom": [
+        {
+          "@id": "#f03-original-wav"
+        },
+        {
+          "@id": "#f03-revision-wav"
+        }
+      ],
+      "description": {
+        "en": "Subtract the revised PCM24 samples from the original PCM24 samples after any common gain adjustment.",
+        "it": "Sottrai i campioni PCM24 della revisione da quelli dell’originale dopo l’eventuale gain comune."
+      }
+    },
+    {
+      "@id": "#f03-comparison-report",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Revision comparison evidence",
+        "it": "Evidenze del confronto tra revisioni"
+      },
+      "binds": {
+        "@id": "#f03-pcm-triplet"
+      },
+      "description": {
+        "en": "The local JSON records the two revision hashes, available source and prepared PCM hashes, frame range, channel, common gain and SHA-256 of each WAV. A generated comparison starts unreviewed.",
+        "it": "Il JSON locale registra le impronte delle due revisioni, gli SHA-256 disponibili delle sorgenti e del PCM preparato, l’intervallo di campioni, il canale, il gain comune e lo SHA-256 di ogni WAV. Un nuovo confronto risulta da rivedere."
+      }
+    },
+    {
+      "@id": "#f03-frame-alignment",
+      "@type": "Control",
+      "name": {
+        "en": "Same-timeline sample alignment",
+        "it": "Allineamento ai campioni della stessa timeline"
+      },
+      "appliesTo": {
+        "@id": "#f03-pcm-triplet"
+      },
+      "description": {
+        "en": "Render both snapshots through the Studio mixer on the same timeline frame grid. Restore filter state from the relevant clip start before extracting the passage.",
+        "it": "Renderizza entrambe le revisioni con il mixer di Studio sulla stessa griglia di campioni. Ricostruisci lo stato dei filtri dall’inizio della clip pertinente prima di estrarre il passaggio."
+      }
+    },
+    {
+      "@id": "#f03-common-gain",
+      "@type": "Control",
+      "name": {
+        "en": "Shared headroom and reconstruction",
+        "it": "Headroom condiviso e ricostruzione"
+      },
+      "appliesTo": [
+        {
+          "@id": "#f03-pcm-triplet"
+        },
+        {
+          "@id": "#f03-residual-wav"
+        }
+      ],
+      "description": {
+        "en": "Apply one shared gain only when headroom is needed. Reread all three PCM24 files and verify that revision plus residual reconstructs the original sample by sample.",
+        "it": "Applica lo stesso gain a tutte le versioni se serve headroom. Rileggi tutti e tre i PCM24 e verifica che revisione più residuo ricostruiscano l’originale campione per campione."
+      }
+    },
+    {
+      "@id": "#f03-evidence-control",
+      "@type": "Control",
+      "name": {
+        "en": "Revision and output binding",
+        "it": "Vincolo tra revisioni e output"
+      },
+      "appliesTo": {
+        "@id": "#f03-comparison-report"
+      },
+      "description": {
+        "en": "Bind the report to the two saved revisions and each output SHA-256. Keep listening evidence marked unreviewed until a human review is recorded separately.",
+        "it": "Lega il report alle due revisioni salvate e allo SHA-256 di ogni output. Le evidenze di ascolto restano da rivedere finché la revisione umana non è registrata separatamente."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-22-4-2-23",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.22",
+      "buildNumber": "4.2.23",
+      "revision": "06f4641",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f03-listening-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent listening pilot",
+        "it": "Pilota indipendente di ascolto"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Use representative restoration material with reviewers to measure review time and validate binding a signed listening decision to a specific passage.",
+        "it": "Usa materiale di restauro rappresentativo con revisori per misurare il tempo di revisione e validare il collegamento di una decisione d’ascolto firmata a un passaggio preciso."
+      }
+    },
+    {
+      "@id": "#f03-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F03 · Studio residual comparison",
+        "it": "F03 · Confronto del residuo in Studio"
+      },
+      "feature": {
+        "@id": "#studio-residual-comparison"
+      },
+      "proposal": {
+        "@id": "#proposal-f03"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-22-4-2-23"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f03-listening-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f03-listening-qa"
+        },
+        {
+          "@id": "#f03-pcm-qa"
+        },
+        {
+          "@id": "#f03-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f03"
+    },
+    {
+      "@id": "#f03-listening-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Synchronized Studio playback",
+        "it": "Ascolto sincronizzato in Studio"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-italian-voice-and-background",
+      "build": {
+        "@id": "#macos-direct-4-2-22-4-2-23"
+      },
+      "verifies": [
+        {
+          "@id": "#f03-frame-alignment"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f03-studio-surface"
+      },
+      "description": {
+        "en": "On the signed development build, desktop and narrow browser viewports played the same passage from r2 and r3. Changing from original to revision retained the playback position. Changing to residual during playback resumed from that position.",
+        "it": "Sulla build di sviluppo firmata, Studio ha riprodotto lo stesso passaggio delle revisioni r2 e r3 in viewport desktop e mobile. Passando dall’originale alla revisione ha mantenuto la posizione. Passando al residuo durante l’ascolto ha ripreso dallo stesso punto."
+      }
+    },
+    {
+      "@id": "#f03-pcm-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "PCM24 reconstruction and shared headroom",
+        "it": "Ricostruzione PCM24 e headroom condiviso"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-italian-voice-and-background",
+      "build": {
+        "@id": "#macos-direct-4-2-22-4-2-23"
+      },
+      "verifies": [
+        {
+          "@id": "#f03-frame-alignment"
+        },
+        {
+          "@id": "#f03-common-gain"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f03-studio-surface"
+      },
+      "frameCount": 426282,
+      "sampleRateHz": 48000,
+      "reconstructionMaxLSB": 0,
+      "description": {
+        "en": "The Italian demonstration produced three 426,282-frame PCM24 WAVs at 48 kHz. Revision plus residual reconstructed every original sample exactly. Tests also covered a one-channel comparison with filter history and a polarity change requiring shared headroom.",
+        "it": "La dimostrazione in italiano ha generato tre WAV PCM24 da 426.282 campioni per canale a 48 kHz. Revisione più residuo hanno ricostruito esattamente ogni campione originale. I test hanno coperto anche il confronto su un canale con stato dei filtri e un cambio di polarità che richiedeva headroom comune."
+      }
+    },
+    {
+      "@id": "#f03-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Local-only comparison evidence",
+        "it": "Evidenze del confronto in locale"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-italian-voice-and-background",
+      "build": {
+        "@id": "#macos-direct-4-2-22-4-2-23"
+      },
+      "verifies": [
+        {
+          "@id": "#local-execution"
+        },
+        {
+          "@id": "#f03-evidence-control"
+        }
+      ],
+      "observedOn": {
+        "@id": "#f03-studio-surface"
+      },
+      "description": {
+        "en": "The signed app rendered and played all variants with outgoing network access limited to loopback. The report bound both saved revisions and the three WAVs. The project remained at r3 and the comparison was recorded as unreviewed.",
+        "it": "L’app firmata ha renderizzato e riprodotto le tre versioni con il traffico in uscita limitato al loopback. Il report ha legato le due revisioni salvate e i tre WAV. Il progetto è rimasto a r3 e il confronto risulta da rivedere."
+      }
     }
   ]
 }
