@@ -3,12 +3,13 @@ package com.audioenhancermax.worker
 import android.content.Intent
 import android.content.ClipData
 import android.content.Context
-import android.graphics.Color
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,7 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
@@ -30,6 +31,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,7 +58,7 @@ class MainActivity:ComponentActivity() {
     private val briefImporter=registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)model.importBrief(uri)}
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        enableEdgeToEdge(SystemBarStyle.dark(AndroidColor.TRANSPARENT), SystemBarStyle.dark(AndroidColor.TRANSPARENT))
         model=ViewModelProvider(this)[CompanionViewModel::class.java]
         verification = ViewModelProvider(this)[MediaVerificationViewModel::class.java]
         updates = ViewModelProvider(this)[CompanionUpdateViewModel::class.java]
@@ -133,6 +136,8 @@ internal fun CompanionScreen(
         DisposableEffect(vm) { onDispose { vm.cancelNearbyPairing() } }
     }
 
+    BackHandler(enabled = tab != 0 && !aboutOpen && !updatesOpen && !welcomeOpen) { tab = 0 }
+
     MaterialTheme(colorScheme = workspaceColorScheme) {
         if (welcomeOpen) {
             VersionWelcomeScreen(build) {
@@ -141,60 +146,82 @@ internal fun CompanionScreen(
             }
             return@MaterialTheme
         }
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Image(painterResource(R.drawable.aemax_original_mark), contentDescription = null, modifier = Modifier.size(29.dp))
-                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val wide = maxWidth >= 700.dp
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Image(painterResource(R.drawable.aemax_original_mark), contentDescription = null, modifier = Modifier.size(29.dp))
+                                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                        },
+                        actions = {
+                            IconButton(onClick = { context.startActivity(Intent(context, ReviewDeskActivity::class.java)) }) {
+                                Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "Review Desk", tint = WorkspaceIndigo)
+                            }
+                            IconButton(onClick = { aboutOpen = true }) {
+                                Icon(Icons.Default.Info, contentDescription = stringResource(R.string.about_title), tint = WorkspaceMuted)
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = WorkspaceBackground),
+                    )
+                },
+                bottomBar = {
+                    if (!wide) NavigationBar(containerColor = WorkspaceSurface) {
+                        CompanionDestination.entries.forEach { destination ->
+                            NavigationBarItem(
+                                selected = tab == destination.id,
+                                onClick = { tab = destination.id },
+                                icon = { Icon(destination.icon, contentDescription = null) },
+                                label = { Text(destination.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = destination.accent.copy(alpha = .16f),
+                                    selectedIconColor = destination.accent,
+                                    selectedTextColor = destination.accent,
+                                    unselectedIconColor = WorkspaceMuted,
+                                    unselectedTextColor = WorkspaceMuted,
+                                ),
+                            )
                         }
-                    },
-                    actions = {
-                        IconButton(onClick = { context.startActivity(Intent(context, ReviewDeskActivity::class.java)) }) {
-                            Icon(Icons.Default.Assignment, contentDescription = "Review Desk", tint = WorkspaceMint)
-                        }
-                        IconButton(onClick = { aboutOpen = true }) {
-                            Icon(Icons.Default.Info, contentDescription = stringResource(R.string.about_title), tint = WorkspaceMuted)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = WorkspaceBackground),
-                )
-            },
-            bottomBar = {
-                NavigationBar(containerColor = WorkspaceSurface) {
-                    listOf(
-                        Triple(0, "Studio", Icons.Default.GraphicEq),
-                        Triple(3, "Verify", Icons.Default.VerifiedUser),
-                        Triple(1, "Mac link", Icons.Default.Computer),
-                        Triple(2, "Music brief", Icons.Default.MusicNote),
-                    ).forEach { (index, label, icon) ->
-                        NavigationBarItem(
-                            selected = tab == index, onClick = { tab = index },
-                            icon = { Icon(icon, contentDescription = null) },
-                            label = { Text(label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = WorkspaceMint.copy(alpha = .15f),
-                                selectedIconColor = WorkspaceMint, selectedTextColor = WorkspaceMint,
-                                unselectedIconColor = WorkspaceMuted, unselectedTextColor = WorkspaceMuted,
-                            ),
-                        )
                     }
-                }
-            },
-        ) { padding ->
-            key(tab) {
-                Column(
-                    Modifier.fillMaxSize().padding(padding).imePadding()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp).padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    when (tab) {
-                        0 -> StudioScreen(vm, importAudio, share, { tab = 1 }, { tab = 3 })
-                        1 -> WorkspaceConnection(vm, share)
-                        2 -> MusicBriefScreen(vm, importBrief, share)
-                        3 -> VerifyContentScreen(verification, share)
+                },
+            ) { padding ->
+                Row(Modifier.fillMaxSize().padding(padding).imePadding()) {
+                    if (wide) NavigationRail(containerColor = WorkspaceSurface) {
+                        CompanionDestination.entries.forEach { destination ->
+                            NavigationRailItem(
+                                selected = tab == destination.id,
+                                onClick = { tab = destination.id },
+                                icon = { Icon(destination.icon, contentDescription = null) },
+                                label = { Text(destination.label) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    indicatorColor = destination.accent.copy(alpha = .16f),
+                                    selectedIconColor = destination.accent,
+                                    selectedTextColor = destination.accent,
+                                    unselectedIconColor = WorkspaceMuted,
+                                    unselectedTextColor = WorkspaceMuted,
+                                ),
+                            )
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                        key(tab) {
+                            Column(
+                                Modifier.widthIn(max = 780.dp).fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                when (tab) {
+                                    0 -> StudioScreen(vm, importAudio, share, { tab = 1 }, { tab = 3 })
+                                    1 -> WorkspaceConnection(vm, share)
+                                    2 -> MusicBriefScreen(vm, importBrief, share)
+                                    3 -> VerifyContentScreen(verification, share)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -220,4 +247,12 @@ internal fun CompanionScreen(
             )
         }
     }
+}
+
+
+private enum class CompanionDestination(val id: Int, val label: String, val icon: ImageVector, val accent: Color) {
+    Studio(0, "Studio", Icons.Default.GraphicEq, WorkspaceAmber),
+    Verify(3, "Verify", Icons.Default.VerifiedUser, WorkspaceMint),
+    MacLink(1, "Mac link", Icons.Default.Computer, WorkspaceIndigo),
+    Music(2, "Music brief", Icons.Default.MusicNote, WorkspaceIndigo),
 }

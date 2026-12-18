@@ -151,22 +151,32 @@ internal class MediaVerificationViewModel(app: Application) : AndroidViewModel(a
 @Composable
 internal fun VerifyContentScreen(model: MediaVerificationViewModel, share: (File) -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::verify) }
-    WorkspaceTitle("Verify Content", "Inspect media metadata, Content Credentials and audio on this device.")
-    if (model.sharedFile != null) {
-        WorkspaceCard {
-            WorkspaceSection("Shared file", Icons.Default.AudioFile)
-            Text("Open the shared file for verification.", color = WorkspaceMuted)
-            ActionButton("Verify shared file", !model.working && !model.saving, model::verifyShare)
-            TextButton(onClick = model::dismissShare) { Text("Dismiss") }
+    val canChoose = !model.working && !model.saving
+    fun chooseOriginal() {
+        picker.launch(arrayOf("audio/*", "video/*", "application/ogg", "application/octet-stream"))
+    }
+    if (model.result == null) {
+        WorkspaceHero(
+            "Verify an original file",
+            "Check its fingerprint and available Content Credentials on this device.",
+            WorkspaceGraphic.Verify,
+            WorkspaceMint,
+        ) {
+            if (model.sharedFile != null) {
+                ActionButton("Verify shared file", canChoose, model::verifyShare)
+                TextButton(onClick = model::dismissShare) { Text("Dismiss shared file") }
+            } else {
+                ActionButton("Choose a file", canChoose) { chooseOriginal() }
+                VerificationFormats()
+            }
         }
     } else {
-        WorkspaceCard {
-            WorkspaceSection("Choose an original file", Icons.Default.FolderOpen)
-            Text("WAV, MP3, FLAC, M4A, MP4 and MOV for C2PA. AAC, Ogg, AMR and 3GP for metadata and audio where supported. Up to 100 MiB.", color = WorkspaceMuted,
-                style = MaterialTheme.typography.bodySmall)
-            ActionButton("Choose a file", !model.working && !model.saving) {
-                picker.launch(arrayOf("audio/*", "video/*", "application/ogg", "application/octet-stream"))
-            }
+        WorkspaceTitle("Verification results")
+        OutlinedButton(onClick = ::chooseOriginal, enabled = canChoose,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Default.FolderOpen, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Verify another file")
         }
     }
     if (model.working) {
@@ -196,6 +206,18 @@ internal fun VerifyContentScreen(model: MediaVerificationViewModel, share: (File
             Text(if (model.saving) "Preparing report…" else "Share JSON report")
         }
         if (report.metadata != null) Text("The report includes technical media facts. Embedded text tags and cover EXIF stay on this device.",
+            color = WorkspaceMuted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun VerificationFormats() {
+    var showFormats by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { showFormats = !showFormats }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(if (showFormats) "Hide supported formats" else "Supported formats")
+    }
+    if (showFormats) {
+        Text("Up to 100 MiB. C2PA inspection supports WAV, MP3, FLAC, M4A, MP4 and MOV. Metadata and audio inspection also support AAC, Ogg, AMR and 3GP where available.",
             color = WorkspaceMuted, style = MaterialTheme.typography.bodySmall)
     }
 }

@@ -1,10 +1,12 @@
 package com.audioenhancermax.worker
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -13,12 +15,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.delay
@@ -27,9 +33,28 @@ import java.util.Locale
 
 @Composable
 internal fun WorkspaceConnection(vm: CompanionViewModel, share: (File) -> Unit) {
-    WorkspaceTitle("Mac link", if (vm.paired) null else "Pair over the same Wi-Fi or hotspot.")
-    LinkStatus(vm)
-    if (!vm.paired) PairingPanel(vm)
+    val detail = when {
+        vm.connected -> "Connected to ${vm.macName} over an encrypted link."
+        vm.paired -> "${vm.macName} is saved and currently offline."
+        else -> "Open Connections & Edge Cluster on the Mac. Use the same Wi-Fi or hotspot."
+    }
+    WorkspaceHero("Mac link", detail, WorkspaceGraphic.Link, if (vm.connected) WorkspaceMint else WorkspaceIndigo) {
+        if (!vm.paired) {
+            PairingPanel(vm)
+        } else {
+            if (!vm.connected) {
+                Button(onClick = vm::reconnect, enabled = !vm.busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Reconnect")
+                }
+            }
+            TextButton(onClick = vm::disconnect, enabled = !vm.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Forget Mac")
+            }
+        }
+    }
     if (vm.paired) {
         ContributionPanel(vm)
         MacTransferPanel(vm, share)
@@ -37,56 +62,14 @@ internal fun WorkspaceConnection(vm: CompanionViewModel, share: (File) -> Unit) 
     }
 }
 
-@Composable
-private fun LinkStatus(vm: CompanionViewModel) {
-    WorkspaceCard {
-        val primary = if (vm.connected) WorkspaceMint else WorkspaceMuted
-        Row(
-            Modifier.fillMaxWidth().background(
-                Brush.horizontalGradient(listOf(WorkspaceBackground, WorkspaceSurface)),
-                RoundedCornerShape(15.dp),
-            ).padding(vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Icon(Icons.Default.Smartphone, contentDescription = null, modifier = Modifier.size(35.dp), tint = primary)
-            Spacer(Modifier.width(14.dp))
-            Icon(if (vm.connected) Icons.Default.Lock else Icons.Default.WifiTethering,
-                contentDescription = null, modifier = Modifier.size(19.dp), tint = primary)
-            Spacer(Modifier.width(14.dp))
-            Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(42.dp), tint = primary)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).background(primary, CircleShape))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                when {
-                    vm.connected -> "Connected · encrypted"
-                    vm.paired -> "Saved Mac · offline"
-                    else -> "No Mac paired"
-                },
-                style = MaterialTheme.typography.labelMedium, color = primary,
-            )
-        }
-        if (vm.paired) {
-            Text(vm.macName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { vm.reconnect() }, enabled = !vm.connected && !vm.busy) { Text("Reconnect") }
-                TextButton(onClick = vm::disconnect, enabled = !vm.busy) { Text("Forget Mac") }
-            }
-        } else {
-            Text("Open Connections & Edge Cluster on the Mac, then choose how to find it here.", color = WorkspaceMuted)
-        }
-    }
-}
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PairingPanel(vm: CompanionViewModel) {
-    var showFallback by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     var scanError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val cameraUnavailable = "Allow camera access in Settings, or use the private pairing code."
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { text ->
             if (runCatching { Pairing.parse(text) }.isSuccess) {
@@ -97,11 +80,23 @@ private fun PairingPanel(vm: CompanionViewModel) {
             }
         }
         if (result.originalIntent?.getBooleanExtra("MISSING_CAMERA_PERMISSION", false) == true)
-            scanError = "Allow camera access in Settings, or paste the private pairing code."
+            scanError = cameraUnavailable
+    }
+
+    fun openScanner() {
+        scanner.launch(
+            ScanOptions().setCaptureActivity(PairingCaptureActivity::class.java)
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR shown on the Mac")
+                .setBeepEnabled(false).setBarcodeImageEnabled(false),
+        )
+    }
+
+    val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed) openScanner() else scanError = cameraUnavailable
     }
 
     val comparison = vm.nearbyComparison
-    WorkspaceCard {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (comparison != null) {
             WorkspaceSection("Compare codes", Icons.Default.Shield)
             Text(comparison.name, style = MaterialTheme.typography.titleSmall)
@@ -115,12 +110,11 @@ private fun PairingPanel(vm: CompanionViewModel) {
                 Button(onClick = vm::confirmNearbyCode, enabled = !comparison.awaitingMac && !vm.busy,
                     modifier = Modifier.weight(1f)) { Text("Codes match") }
             }
-            return@WorkspaceCard
+            return@Column
         }
-        WorkspaceSection("Pair nearby", Icons.Default.Wifi)
         if (vm.phoneDiscoverable) {
             DiscoverablePanel(vm)
-            return@WorkspaceCard
+            return@Column
         }
 
         Button(onClick = vm::findNearbyMacs, enabled = !vm.busy && !vm.nearbySearching,
@@ -148,33 +142,38 @@ private fun PairingPanel(vm: CompanionViewModel) {
         }
 
         HorizontalDivider(color = WorkspaceLine)
-        TextButton(onClick = { showFallback = !showFallback }) {
-            Text(if (showFallback) "Hide other pairing methods" else "Other pairing methods")
-        }
-        if (showFallback) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 vm.cancelNearbyPairing()
                 scanError = null
-                scanner.launch(
-                    ScanOptions().setCaptureActivity(PairingCaptureActivity::class.java)
-                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Scan the QR shown on the Mac")
-                        .setBeepEnabled(false).setBarcodeImageEnabled(false),
-                )
-            }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = null)
-                Spacer(Modifier.width(8.dp));Text("Scan a QR code")
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    openScanner()
+                } else {
+                    requestCamera.launch(Manifest.permission.CAMERA)
+                }
+            }, enabled = !vm.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Scan QR code")
             }
-            scanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            TextButton(onClick = { manual = !manual }, enabled = !vm.busy) { Text("Paste a private code") }
-            if (manual) {
-                OutlinedTextField(
-                    value = code, onValueChange = { code = it.take(4095) }, label = { Text("Private pairing code") },
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), enabled = !vm.busy,
-                )
-                Button(onClick = { vm.cancelNearbyPairing();vm.connect(code);code = "" },
-                    enabled = code.isNotBlank() && !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Pair with code") }
+            TextButton(onClick = { manual = !manual }, enabled = !vm.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (manual) "Hide private code" else "Use private code")
             }
         }
+        scanError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        if (manual) {
+            OutlinedTextField(
+                value = code, onValueChange = { code = it.take(4095) }, label = { Text("Private pairing code") },
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), enabled = !vm.busy,
+            )
+            Button(onClick = { vm.cancelNearbyPairing(); vm.connect(code); code = "" },
+                enabled = code.isNotBlank() && !vm.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Pair with code") }
+        }
+
     }
 }
 
@@ -223,10 +222,20 @@ private fun ContributionPanel(vm: CompanionViewModel) {
                 vm.macAcceptsWorker == false -> "Waiting for permission on the Mac"
                 else -> if (vm.workerState == "Paused") "Paused" else "Contribution off"
             },
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.titleMedium,
             color = if (vm.workerRunning) WorkspaceMint else WorkspaceMuted,
         )
         Text("This phone can process Voice EQ chunks while the app is open.", color = WorkspaceMuted, style = MaterialTheme.typography.bodySmall)
+        Button(
+            onClick = { if (vm.workerRunning) vm.stopWorker() else vm.startWorker() },
+            enabled = vm.workerRunning || (!vm.busy && vm.connected && vm.macAcceptsWorker != false),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) {
+            Icon(if (vm.workerRunning) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (vm.workerRunning) "Stop processing" else "Contribute Voice EQ")
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCell("Chunks returned", usage.chunks.toString(), Modifier.weight(1f))
             StatCell("Audio processed", String.format(Locale.US, "%.1f s", usage.audioSeconds), Modifier.weight(1f))
@@ -242,9 +251,7 @@ private fun ContributionPanel(vm: CompanionViewModel) {
         vm.workerNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = WorkspaceAmber) }
         if (vm.macAcceptsWorker == false)
             Text("Enable trusted local network processing in Mac Preferences.", style = MaterialTheme.typography.bodySmall, color = WorkspaceAmber)
-        WorkspaceToggle("Contribute Voice EQ", vm.workerRunning, !vm.busy && (vm.workerRunning || vm.connected && vm.macAcceptsWorker != false)) {
-            if (it) vm.startWorker() else vm.stopWorker()
-        }
+
     }
 }
 

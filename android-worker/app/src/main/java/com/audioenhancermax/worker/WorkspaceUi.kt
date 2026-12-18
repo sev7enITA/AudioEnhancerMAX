@@ -1,6 +1,11 @@
 package com.audioenhancermax.worker
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,16 +29,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-internal val WorkspaceBackground = Color(0xff0d151a)
-internal val WorkspaceSurface = Color(0xff152127)
-internal val WorkspaceLine = Color(0xff304048)
+internal val WorkspaceBackground = Color(0xff111218)
+internal val WorkspaceSurface = Color(0xff20212a)
+internal val WorkspaceLine = Color(0xff3c3e4d)
 internal val WorkspaceMint = Color(0xff68e5cb)
-internal val WorkspaceMuted = Color(0xffa8b9c0)
-internal val WorkspaceAmber = Color(0xffffb881)
+internal val WorkspaceMuted = Color(0xffb3b5c5)
+internal val WorkspaceAmber = Color(0xffffc381)
+internal val WorkspaceIndigo = Color(0xffb8baff)
 internal val workspaceColorScheme = darkColorScheme(
-    primary = WorkspaceMint, onPrimary = Color(0xff042c25),
-    secondary = Color(0xffb3baf8), onSecondary = Color(0xff162252),
-    secondaryContainer = Color(0xff273b45), onSecondaryContainer = Color(0xffe1f3f5),
+    primary = WorkspaceAmber, onPrimary = Color(0xff2e1a09),
+    secondary = WorkspaceIndigo, onSecondary = Color(0xff222143),
+    secondaryContainer = Color(0xff313149), onSecondaryContainer = Color(0xffe8e7ff),
     background = WorkspaceBackground, surface = WorkspaceSurface,
     onBackground = Color(0xffedf6f5), onSurface = Color(0xffedf6f5),
     onSurfaceVariant = WorkspaceMuted, outline = WorkspaceLine, outlineVariant = WorkspaceLine,
@@ -75,5 +81,36 @@ internal fun WorkspaceToggle(title: String, checked: Boolean, enabled: Boolean =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
+
+@Composable
+internal fun WorkspaceEntry(
+    title: String,
+    detail: String,
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = WorkspaceSurface,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint,
+                modifier = Modifier.size(36.dp).background(tint.copy(alpha = .14f), RoundedCornerShape(9.dp)).padding(8.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = WorkspaceMuted)
+            }
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        }
     }
 }

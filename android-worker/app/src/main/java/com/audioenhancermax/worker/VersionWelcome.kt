@@ -35,6 +35,10 @@ internal fun readInstalledBuild(context: Context): InstalledBuild {
 private data class BuildHighlight(val icon: ImageVector, val title: String, val description: String)
 
 private fun highlights(build: Long): List<BuildHighlight> = when (build) {
+    25L -> listOf(
+        BuildHighlight(Icons.Default.AudioFile, "Start with a recording", "Open Studio, Verify or Mac link directly from the first screen."),
+        BuildHighlight(Icons.Default.Fingerprint, "Actions for your screen", "Use the bottom bar on a phone or the side rail in a wider window. Mac link keeps pairing and processing controls together."),
+    )
     23L -> listOf(
         BuildHighlight(Icons.Default.AudioFile, "Review Desk", "Check SRT and WebVTT, edit chapters, and export matching WAV and subtitle clips."),
         BuildHighlight(Icons.Default.Fingerprint, "Listening evidence", "Compare two versions blind and include your decision and the file fingerprints in a local publishing pack."),

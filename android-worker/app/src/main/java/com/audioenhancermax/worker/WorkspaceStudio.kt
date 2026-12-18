@@ -39,11 +39,13 @@ internal fun StudioScreen(
     openConnection: () -> Unit,
     openVerification: () -> Unit,
 ) {
-    WorkspaceTitle("Studio", if (vm.wave == null) "Edit a recording on this device." else null)
     if (vm.wave == null) {
-        WorkspaceCard {
-            WorkspaceSection("Open a recording", Icons.Default.AudioFile)
-            Text("Choose a format filter or browse for an audio or video file.", color = WorkspaceMuted)
+        WorkspaceHero(
+            "Open a recording",
+            "Edit audio on this device.",
+            WorkspaceGraphic.Studio,
+            WorkspaceAmber,
+        ) {
             FileActions(vm, importAudio)
         }
     }
@@ -59,10 +61,15 @@ internal fun StudioScreen(
             }
         }
     }
-    OutlinedButton(onClick = openVerification, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Verify an original file")
+    if (vm.wave == null) {
+        WorkspaceEntry("Verify a file", "Fingerprint and credentials", Icons.Default.VerifiedUser, WorkspaceMint, openVerification)
+        WorkspaceEntry("Link a Mac", "Pair on the local network", Icons.Default.Computer, WorkspaceIndigo, openConnection)
+    } else {
+        OutlinedButton(onClick = openVerification, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Verify an original file")
+        }
     }
     if (vm.busy) {
         val progress = if (vm.restoringStudio) "Restoring Studio…" else "Working on audio"
@@ -71,22 +78,26 @@ internal fun StudioScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FileActions(vm: CompanionViewModel, importAudio: (AudioImportPolicy.Filter) -> Unit) {
     var formatsOpen by rememberSaveable { mutableStateOf(false) }
     var compatibilityOpen by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(
-            onClick = { importAudio(vm.importFilter) },
-            enabled = !vm.busy,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(if (vm.wave == null) "Import file" else "Replace file")
-        }
+    Button(
+        onClick = { importAudio(vm.importFilter) },
+        enabled = !vm.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) {
+        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(if (vm.wave == null) "Choose a file" else "Replace file")
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Box {
-            OutlinedButton(onClick = { formatsOpen = true }, enabled = !vm.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = { formatsOpen = true }, enabled = !vm.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(vm.importFilter.label)
                 Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(17.dp))
             }
@@ -102,11 +113,9 @@ private fun FileActions(vm: CompanionViewModel, importAudio: (AudioImportPolicy.
                 }
             }
         }
-    }
-    TextButton(onClick = { compatibilityOpen = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-        Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Import compatibility")
+        TextButton(onClick = { compatibilityOpen = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Import compatibility")
+        }
     }
     if (compatibilityOpen) {
         AlertDialog(
