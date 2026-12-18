@@ -57,6 +57,12 @@ flowchart LR
 
 [Open the Review Desk screenshot](docs/images/review-desk-4.1.16.jpg) · [Review Desk guide](https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Audio-and-review-workflows) · [Content Credentials demo and WAV samples](https://www.fabriziodegni.com/AudioEnhancerMAX/cai-ecosystem.html) · [CAI Ecosystem Explorer](https://contentauthenticity.org/ecosystem-explorer)
 
+| Clean | Studio | Verify |
+| --- | --- | --- |
+| [![Audio cleanup with waveform and processing controls](web/img/workflows/clean.webp)](web/img/workflows/clean.webp) | [![Project Studio with voice and music tracks](web/img/workflows/studio.webp)](web/img/workflows/studio.webp) | [![Media verification with credential and SHA-256 results](web/img/workflows/verify.webp)](web/img/workflows/verify.webp) |
+
+Screenshots from macOS development build 4.2.20 using demo media. [Explore the workflows on the official site](https://www.fabriziodegni.com/AudioEnhancerMAX/#workflow-previews).
+
 ## Capabilities and versions
 
 | Area | What you can do | Version evidence |

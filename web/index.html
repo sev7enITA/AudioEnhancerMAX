@@ -988,6 +988,7 @@
             .hero h1 .product-name { font-size: clamp(1.75rem, 8.6vw, 3rem); }
         }
     </style>
+    <link rel="stylesheet" href="css/workflow-gallery.css">
 <!-- discovery:start -->
 <title>AudioEnhancerMAX | Free Local Audio Editor for Mac</title>
 <meta name="description" content="Free, open-source audio editor for Apple Silicon Mac. Clean speech, review transcript edits and export audio with local processing and clear privacy controls.">
@@ -1119,10 +1120,11 @@
             <a href="governance.html" class="btn btn-secondary">Explore AI governance</a>
         </div>
         <div class="hero-resources">
-            <p><a href="cai-ecosystem.html">Now listed in the CAI Ecosystem Explorer <span aria-hidden="true">→</span></a></p>
+            <p><a class="aem-workflows__entry" href="#workflow-previews">See the workflows <img class="aem-workflow-link-icon" src="img/workflows/link.svg" width="21" height="21" alt=""></a></p>
+            <p><a href="cai-ecosystem.html">Now listed in the CAI Ecosystem Explorer <img class="aem-workflow-link-icon" src="img/workflows/link.svg" width="21" height="21" alt=""></a></p>
             <p><a href="#whats-new-427">What's new in 4.2.7</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2.7#in-italiano" lang="it" hreflang="it">Novità in italiano</a></p>
-            <p><a href="release-4-1-18.html">Mac 4.1.18 release notes and trailer <span aria-hidden="true">→</span></a></p>
-            <p><a href="support.html#contact">Share test feedback <span aria-hidden="true">→</span></a></p>
+            <p><a href="release-4-1-18.html">Mac 4.1.18 release notes and trailer <img class="aem-workflow-link-icon" src="img/workflows/link.svg" width="21" height="21" alt=""></a></p>
+            <p><a href="support.html#contact">Share test feedback <img class="aem-workflow-link-icon" src="img/workflows/link.svg" width="21" height="21" alt=""></a></p>
         </div>
         <div class="hero-stats">
             <div class="hero-stat">
@@ -1150,6 +1152,54 @@
                 <div class="label">Python + JS tests</div>
             </div>
         </div>
+    </div>
+</section>
+
+<section class="aem-workflows aem-workflows--home" id="workflow-previews" aria-labelledby="workflow-previews-title" tabindex="-1">
+    <div class="container">
+        <div class="aem-workflows__heading">
+            <h2 id="workflow-previews-title">AudioEnhancerMAX in action</h2>
+            <p>Prepare a recording, edit on a multitrack timeline or check a file’s fingerprint, signature and signer trust.</p>
+        </div>
+        <div class="aem-workflows__grid">
+            <figure class="aem-workflows__card">
+                <a class="aem-workflows__image" href="img/workflows/clean.webp" aria-label="Open the full-size Clean screenshot">
+                    <img src="img/workflows/clean.webp" width="1440" height="900" loading="lazy" decoding="async" alt="AudioEnhancerMAX shows the source waveform and processing preset beside the original file.">
+                </a>
+                <figcaption class="aem-workflows__caption">
+                    <span class="aem-workflows__badge"><img src="img/workflows/clean.svg" width="23" height="23" alt=""></span>
+                    <div>
+                        <h3>Clean</h3>
+                        <p>Inspect the source waveform and choose a cleanup preset before processing a separate revision.</p>
+                    </div>
+                </figcaption>
+            </figure>
+            <figure class="aem-workflows__card">
+                <a class="aem-workflows__image" href="img/workflows/studio.webp" aria-label="Open the full-size Studio screenshot">
+                    <img src="img/workflows/studio.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Two demo clips in the Studio timeline with the selected clip’s timing controls open.">
+                </a>
+                <figcaption class="aem-workflows__caption">
+                    <span class="aem-workflows__badge"><img src="img/workflows/studio.svg" width="23" height="23" alt=""></span>
+                    <div>
+                        <h3>Studio</h3>
+                        <p>Arrange clips across tracks and adjust timing and fades from the clip inspector.</p>
+                    </div>
+                </figcaption>
+            </figure>
+            <figure class="aem-workflows__card">
+                <a class="aem-workflows__image" href="img/workflows/verify.webp" aria-label="Open the full-size Verify screenshot">
+                    <img src="img/workflows/verify.webp" width="1180" height="620" loading="lazy" decoding="async" alt="The local verifier reports a valid test signature and matching fingerprint, with the signer unrecognized.">
+                </a>
+                <figcaption class="aem-workflows__caption">
+                    <span class="aem-workflows__badge"><img src="img/workflows/verify.svg" width="23" height="23" alt=""></span>
+                    <div>
+                        <h3>Verify</h3>
+                        <p>Compare the SHA-256 fingerprint and read separate results for the C2PA signature and signer trust.</p>
+                    </div>
+                </figcaption>
+            </figure>
+        </div>
+        <p class="aem-workflows__note">Open any screenshot to see it full size. Captured locally on Mac with demo audio in development 4.2.19 (build 4.2.20).</p>
     </div>
 </section>
 
@@ -1618,7 +1668,7 @@
     window.addEventListener('resize', () => { if (window.innerWidth > 768) closeMenu(); });
 
     // Smooth scroll for anchor links
-    document.querySelectorAll('a[href^="#"]').forEach(a => {
+    document.querySelectorAll('a[href^="#"]:not(.aem-workflows__entry)').forEach(a => {
         a.addEventListener('click', (e) => {
             const href = a.getAttribute('href');
             if (href === '#') return;

@@ -1,0 +1,174 @@
+.aem-workflows {
+    --workflow-accent: #a5e8f4;
+    --workflow-ink: #edf2ff;
+    --workflow-muted: #bac6d8;
+    --workflow-edge: #37445d;
+    color: var(--workflow-ink);
+    scroll-margin-top: 85px;
+}
+
+.aem-workflows--home {
+    padding-block: clamp(52px, 7vw, 94px);
+    border-block: 1px solid rgba(151, 185, 241, .14);
+    background: radial-gradient(ellipse at 9% 0%, #14223a 0%, transparent 52%), #0b101a;
+}
+
+.aem-workflows--features {
+    padding-block: 0 clamp(44px, 6vw, 68px);
+}
+
+.aem-workflows .aem-workflows__heading {
+    max-width: 700px;
+    margin: 0 0 26px;
+}
+
+.aem-workflows .aem-workflows__heading h2 {
+    margin: 0 0 9px;
+    color: var(--workflow-ink);
+    font-size: clamp(1.7rem, 3.8vw, 2.5rem);
+    letter-spacing: -.035em;
+    line-height: 1.12;
+}
+
+.aem-workflows .aem-workflows__heading p,
+.aem-workflows .aem-workflows__caption p {
+    margin: 0;
+    color: var(--workflow-muted);
+    line-height: 1.55;
+}
+
+.aem-workflows__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(12px, 2.1vw, 23px);
+}
+
+.aem-workflows .aem-workflows__card {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--workflow-edge);
+    border-radius: 14px;
+    background: #131b2b;
+}
+
+.aem-workflows .aem-workflows__image {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    place-items: center;
+    position: relative;
+    min-width: 0;
+    aspect-ratio: 16 / 10;
+    padding: 8px;
+    background: linear-gradient(160deg, #24284b, #101c2c 64%);
+    border-bottom: 1px solid var(--workflow-edge);
+}
+
+.aem-workflows__image::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 29px;
+    height: 29px;
+    border: 1px solid #536585;
+    border-radius: 6px;
+    background: #10192a url("../img/icons/zoom-in.svg") center / 17px no-repeat;
+    pointer-events: none;
+}
+
+.aem-workflows .aem-workflows__image:hover {
+    background: linear-gradient(160deg, #343764, #13263c 64%);
+}
+
+.aem-workflows .aem-workflows__image:focus-visible {
+    outline: 2px solid var(--workflow-accent);
+    outline-offset: -3px;
+}
+
+.aem-workflows__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 5px;
+    background: #0c111d;
+}
+
+.aem-workflows__caption {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 15px;
+}
+
+.aem-workflows .aem-workflows__caption h3 {
+    margin: 0 0 4px;
+    color: var(--workflow-ink);
+    font-size: 1.15rem;
+    line-height: 1.3;
+}
+
+.aem-workflows .aem-workflows__caption p {
+    font-size: .9rem;
+}
+
+.aem-workflows__badge {
+    display: grid;
+    width: 37px;
+    height: 37px;
+    place-items: center;
+    border: 1px solid #495575;
+    border-radius: 9px;
+    background: #202b45;
+}
+
+.aem-workflows__badge img {
+    display: block;
+    width: 23px;
+    height: 23px;
+}
+
+.aem-workflows .aem-workflows__note {
+    margin: 14px 0 0;
+    color: var(--workflow-muted);
+    font-size: .82rem;
+    line-height: 1.55;
+}
+
+.aem-workflows .aem-workflows__note a {
+    color: var(--workflow-accent);
+}
+
+.aem-workflow-link-icon {
+    display: inline-block;
+    width: 21px;
+    height: 21px;
+    margin-inline-start: .22em;
+    vertical-align: -.28em;
+}
+
+.aem-workflows__entry {
+    display: inline-block;
+    padding: 5px 11px;
+    border: 1px solid #52668a;
+    border-radius: 8px;
+    background: #17243b;
+    color: #b7edf7;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.aem-workflows__entry:hover,
+.aem-workflows__entry:focus-visible {
+    outline: 2px solid #b7edf7;
+    outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+    .aem-workflows__grid {
+        max-width: 600px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

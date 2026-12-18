@@ -1,0 +1,591 @@
+:root {
+  color-scheme: dark;
+  background: #11141a;
+}
+
+.aem-site {
+  --background: #11141a;
+  --surface: #181e28;
+  --line: #39434f;
+  --text: #f0f3f6;
+  --muted: #b6c0cc;
+  --accent: #b9f1f3;
+  --accent-hover: #d7fdff;
+  --accent-ink: #0e2025;
+  --development: #d8cafd;
+  margin: 0;
+  color: var(--text);
+  background: var(--background);
+  font: 1rem/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.aem-site *,
+.aem-site *::before,
+.aem-site *::after {
+  box-sizing: border-box;
+}
+
+.aem-site h1,
+.aem-site h2,
+.aem-site h3,
+.aem-site p,
+.aem-site figure {
+  margin: 0;
+}
+
+.aem-site h1,
+.aem-site h2,
+.aem-site h3 {
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.aem-site h1 {
+  font-size: clamp(2.75rem, 5.25vw, 4.65rem);
+  font-weight: 720;
+  letter-spacing: -.04em;
+}
+
+.aem-site h2 {
+  font-size: clamp(1.38rem, 2.25vw, 1.82rem);
+  letter-spacing: -.035em;
+}
+
+.aem-site h3 {
+  font-size: 1.14rem;
+  letter-spacing: -.02em;
+}
+
+.aem-site a {
+  color: var(--accent);
+  text-decoration-color: #749da2;
+  text-underline-offset: .24em;
+}
+
+.aem-site a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.aem-site :focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 4px;
+}
+
+.aem-site [id] {
+  scroll-margin-block: 1rem;
+}
+
+.aem-site .shell {
+  width: min(100% - clamp(2rem, 8vw, 7rem), 73rem);
+  margin-inline: auto;
+}
+
+.aem-site .skip {
+  position: absolute;
+  z-index: 2;
+  top: .75rem;
+  left: 1rem;
+  padding: .5rem .85rem;
+  transform: translateY(calc(-100% - 1rem));
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.aem-site .skip:focus {
+  transform: none;
+}
+
+.aem-site .site-header,
+.aem-site .site-footer {
+  border-color: var(--line);
+  border-style: solid;
+  border-width: 0;
+}
+
+.aem-site .site-header {
+  border-bottom-width: 1px;
+}
+
+.aem-site .header-layout,
+.aem-site .footer-layout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem 1.5rem;
+}
+
+.aem-site .header-layout {
+  min-height: 4.5rem;
+}
+
+.aem-site .brand {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .65rem;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 1.08rem;
+  font-weight: 720;
+  letter-spacing: -.04em;
+}
+
+.aem-site .brand-max {
+  color: var(--accent);
+}
+
+.aem-site .site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(.85rem, 3vw, 2rem);
+}
+
+.aem-site .site-nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--muted);
+  font-size: .94rem;
+  font-weight: 620;
+  text-decoration: none;
+}
+
+.aem-site .site-nav a:hover,
+.aem-site .site-nav [aria-current="page"] {
+  color: var(--text);
+  text-decoration-line: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: .45em;
+}
+
+.aem-site .hero {
+  display: grid;
+  grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr);
+  align-items: center;
+  gap: clamp(1.75rem, 4.5vw, 4.5rem);
+  padding-block: clamp(2.6rem, 5vw, 4.35rem) clamp(2rem, 4vw, 3.25rem);
+}
+
+.aem-site .hero h1 {
+  max-width: 11ch;
+}
+
+.aem-site .lede {
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.6vw, 1.19rem);
+  line-height: 1.55;
+}
+
+.aem-site .hero .lede {
+  max-width: 42ch;
+  margin-top: 1.2rem;
+}
+
+.aem-site .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+}
+
+.aem-site .hero .actions {
+  margin-top: 1.65rem;
+}
+
+.aem-site .button {
+  display: inline-flex;
+  min-height: 44px;
+  width: fit-content;
+  align-items: center;
+  gap: .65em;
+  padding: .55rem .95rem;
+  border: 1px solid #718491;
+  border-radius: 5px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: .925rem;
+  font-weight: 730;
+}
+
+.aem-site .button:hover {
+  border-color: var(--accent-hover);
+  color: var(--accent-hover);
+  background: var(--surface);
+}
+
+.aem-site .button-main {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.aem-site .button-main:hover {
+  border-color: var(--accent-hover);
+  color: var(--accent-ink);
+  background: var(--accent-hover);
+}
+
+.aem-site .hero-release {
+  margin-top: 1.15rem;
+  font-size: .9rem;
+}
+
+.aem-site .product-view {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.aem-site .product-view img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.aem-site .product-view figcaption {
+  padding: .55rem .9rem;
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .825rem;
+}
+
+.aem-site .platform-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+}
+
+.aem-site .platform-nav a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .2rem;
+  padding: .8rem clamp(.8rem, 2vw, 1.5rem);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.aem-site .platform-nav a + a {
+  border-inline-start: 1px solid var(--line);
+}
+
+.aem-site .platform-nav a:hover {
+  background: var(--surface);
+}
+
+.aem-site .platform-nav a:hover .platform-name {
+  color: var(--accent-hover);
+}
+
+.aem-site .platform-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+  font-size: 1.03rem;
+  font-weight: 680;
+}
+
+.aem-site .platform-name span {
+  color: var(--accent);
+}
+
+.aem-site .platform-version,
+.aem-site .version {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.aem-site .platform-development {
+  color: var(--development);
+}
+
+.aem-site .site-footer {
+  margin-top: clamp(2.7rem, 5.3vw, 3.8rem);
+  border-top-width: 1px;
+}
+
+.aem-site .footer-layout {
+  align-items: baseline;
+  padding-block: .9rem;
+}
+
+.aem-site .footer-layout a {
+  display: inline-block;
+  padding-block: .35rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: .87rem;
+}
+
+.aem-site .footer-layout a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.aem-site .footer-brand {
+  font-weight: 700;
+}
+
+.aem-site .footer-layout nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.1rem;
+}
+
+.aem-site .page-intro {
+  display: grid;
+  gap: .8rem;
+  padding-block: clamp(2rem, 4.75vw, 3.3rem) clamp(1.65rem, 3.6vw, 2.75rem);
+}
+
+.aem-site .page-intro h1 {
+  font-size: clamp(2.5rem, 5.1vw, 4.2rem);
+}
+
+.aem-site .release-channel {
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .81rem;
+  font-weight: 620;
+  letter-spacing: .01em;
+}
+
+.aem-site .release-channel.platform-development {
+  color: var(--development);
+}
+
+.aem-site .store-releases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.aem-site .store-release {
+  padding: clamp(1rem, 2.4vw, 1.8rem);
+}
+
+.aem-site .store-release + .store-release {
+  border-inline-start: 1px solid var(--line);
+}
+
+.aem-site .store-release h2 {
+  margin-block: .45rem .35rem;
+}
+
+.aem-site .store-release .actions {
+  margin-top: .9rem;
+  gap: .65rem 1rem;
+  font-size: .88rem;
+}
+
+.aem-site .directory {
+  margin-top: clamp(1.8rem, 4.5vw, 3rem);
+}
+
+.aem-site .directory > h2 {
+  margin-bottom: .85rem;
+}
+
+.aem-site .directory-row,
+.aem-site .feature-row {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr);
+  gap: .55rem clamp(1.5rem, 4vw, 3.25rem);
+  padding-block: 1.05rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.aem-site .directory-row:last-child,
+.aem-site .feature-row:last-child {
+  border-block-end: 1px solid var(--line);
+}
+
+.aem-site .directory-row h3 {
+  margin-block: .15rem .3rem;
+}
+
+.aem-site .directory-row p,
+.aem-site .feature-row p:not(.release-channel),
+.aem-site .check-list {
+  color: var(--muted);
+}
+
+.aem-site .directory-row p {
+  font-size: .94rem;
+}
+
+.aem-site .text-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem 1.05rem;
+  margin-top: .35rem;
+  font-size: .88rem;
+}
+
+.aem-site .text-links a {
+  padding-block: .15rem;
+}
+
+.aem-site .next-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem clamp(1.5rem, 5vw, 4.5rem);
+  margin-top: 1.45rem;
+}
+
+.aem-site .next-links div {
+  display: grid;
+  gap: .15rem;
+  font-size: .9rem;
+}
+
+.aem-site .next-links strong {
+  font-weight: 670;
+}
+
+.aem-site .feature-row {
+  padding-block: 1.15rem;
+}
+
+.aem-site .feature-row h2 {
+  max-width: 20ch;
+}
+
+.aem-site .feature-row .release-channel {
+  margin-bottom: .4rem;
+}
+
+.aem-site .feature-row p + p {
+  margin-top: .55rem;
+}
+
+.aem-site .feature-row .text-links {
+  margin-top: .55rem;
+}
+
+.aem-site .sample-note {
+  font-size: .9rem;
+}
+
+.aem-site .feature-tail,
+.aem-site .page-tail {
+  margin-top: 1.3rem;
+}
+
+.aem-site .page-intro-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .2rem 1.25rem;
+  font-size: .9rem;
+}
+
+.aem-site .linux-intro .lede {
+  max-width: 62ch;
+}
+
+.aem-site .check-list {
+  display: grid;
+  gap: .3rem;
+  padding-inline-start: 1.2rem;
+  margin: 0;
+}
+
+.aem-site .check-list li::marker {
+  color: var(--accent);
+}
+
+@media (max-width: 54rem) {
+  .aem-site .hero {
+    gap: 1.5rem;
+  }
+
+  .aem-site .hero h1 {
+    font-size: clamp(2.5rem, 6.3vw, 3.8rem);
+  }
+
+  .aem-site .store-release .button {
+    margin-inline-end: .5rem;
+  }
+}
+
+@media (max-width: 42rem) {
+  .aem-site .hero,
+  .aem-site .store-releases,
+  .aem-site .directory-row,
+  .aem-site .feature-row {
+    grid-template-columns: 1fr;
+  }
+
+  .aem-site .header-layout {
+    gap: 0 1.1rem;
+    padding-block: .45rem .3rem;
+  }
+
+  .aem-site .hero {
+    padding-block: 2rem 1.5rem;
+  }
+
+  .aem-site .hero h1 {
+    max-width: 15ch;
+  }
+
+  .aem-site .linux-intro h1 {
+    font-size: clamp(1.75rem, 8vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .aem-site .hero .lede {
+    margin-top: .8rem;
+  }
+
+  .aem-site .hero .actions {
+    margin-top: 1.05rem;
+  }
+
+  .aem-site .hero-release {
+    margin-top: .75rem;
+  }
+
+  .aem-site .platform-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aem-site .platform-nav a:nth-child(odd) {
+    border-inline-start: 0;
+  }
+
+  .aem-site .platform-nav a:nth-child(n + 3) {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .aem-site .store-release + .store-release {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 24rem) {
+  .aem-site .platform-nav a {
+    padding-inline: .55rem;
+  }
+
+  .aem-site .platform-name {
+    font-size: .95rem;
+  }
+
+  .aem-site .platform-version {
+    font-size: .8rem;
+  }
+}
