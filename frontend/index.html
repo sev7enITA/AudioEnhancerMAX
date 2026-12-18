@@ -876,6 +876,11 @@
                     <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
                     <button type="button" class="studio-button" id="studio-dub-open" disabled>Dub scene</button>
                     <button type="button" class="studio-button" id="studio-generate-effect">Generate effect</button>
+                    <div id="studio-mix-stream-controls" class="studio-action-list">
+                        <button type="button" class="studio-button" id="studio-mix-stream" disabled>Stream mix preview</button>
+                        <button type="button" class="studio-button" data-preview-stop hidden>Stop mix preview</button>
+                        <a class="studio-button" data-preview-evidence hidden>Mix streaming report</a>
+                    </div>
                 </div>
                 <div class="studio-footer">
                     <span id="studio-status" role="status">Ready.</span>
@@ -919,11 +924,6 @@
                         <button type="button" class="studio-button" id="studio-stop">
                             <span class="studio-stop-glyph" aria-hidden="true"></span>Stop
                         </button>
-                    </div>
-                    <div id="studio-mix-stream-controls" class="studio-action-list">
-                        <button type="button" class="studio-button" id="studio-mix-stream" disabled>Stream mix preview</button>
-                        <button type="button" class="studio-button" data-preview-stop hidden>Stop mix preview</button>
-                        <a class="studio-button" data-preview-evidence hidden>Mix streaming report</a>
                     </div>
                     <output id="studio-time" aria-label="Playhead time" aria-live="off">00:00.000</output>
                     <div class="studio-record-controls">
