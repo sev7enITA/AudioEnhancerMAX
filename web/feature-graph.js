@@ -83,6 +83,7 @@
   const wires = elements.diagram.querySelector("svg");
   const svgNS = "http://www.w3.org/2000/svg";
   const linkLimit = 4;
+  const lanePriorityTypes = ["Evidence", "Control", "Gate", "Feature"];
   const knownTypes = Object.keys(words.types);
   const data = new Map();
   const connections = new Map();
@@ -247,14 +248,23 @@
   }
 
   function drawLane(container, relations, reciprocal = []) {
-    const distinct = new Map(relations.map(edge => [edge.node["@id"], edge.node]));
+    const distinct = new Map();
+    for (const { node, predicate } of relations) {
+      if (!distinct.has(node)) distinct.set(node, []);
+      distinct.get(node).push(predicateName(predicate));
+    }
     const reciprocalNodes = new Set(reciprocal.map(edge => edge.node));
-    const ordered = [...distinct.values()].sort((first, second) =>
-      Number(reciprocalNodes.has(first)) - Number(reciprocalNodes.has(second))
-    );
+    const nodes = [...distinct.keys()].sort((first, second) =>
+      Number(reciprocalNodes.has(first)) - Number(reciprocalNodes.has(second)));
+    const representativeNodes = lanePriorityTypes
+      .map(category => nodes.find(node => type(node) === category))
+      .filter(Boolean);
+    const ordered = [...new Set([...representativeNodes, ...nodes])];
     const items = ordered.slice(0, linkLimit).map(node => {
       const item = create("li");
-      item.append(graphNode(node));
+      const card = graphNode(node);
+      card.append(create("span", "graph-edge-label", distinct.get(node).join(" · ")));
+      item.append(card);
       return item;
     });
     if (distinct.size > linkLimit) items.push(create("li", "graph-lane-more", words.more(distinct.size - linkLimit)));

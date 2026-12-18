@@ -165,6 +165,15 @@
   line-height: 1.25;
 }
 a.graph-node:hover { border-color: var(--accent); background: #293650; }
+.graph-edge-label {
+  margin-top: .13rem;
+  padding-top: .3rem;
+  border-top: 1px solid #53627a;
+  color: #b7d7e2;
+  font-size: .73rem;
+  font-weight: 500;
+}
+.graph-lane-out .graph-edge-label { color: #d3caef; }
 .graph-node-current {
   padding: .75rem;
   background: #16343f;
