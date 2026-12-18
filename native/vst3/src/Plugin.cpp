@@ -7,6 +7,7 @@
 #include "public.sdk/source/vst/vsteditcontroller.h"
 
 #include <atomic>
+#include <cstring>
 
 namespace aemax {
 using namespace Steinberg;
@@ -15,17 +16,20 @@ using namespace Steinberg::Vst;
 const FUID processorID(0xE94BF691, 0x54FA4A4E, 0x87FB09B5, 0xAA8C1250);
 const FUID controllerID(0xB74C214B, 0x4FF84B49, 0xBAC059D1, 0xE913D805);
 
+#ifdef __APPLE__
+IPlugView* createMacEditor(EditController* controller);
+#endif
+
 constexpr uint32 stateMagic = 0x4C434141;
 constexpr uint32 stateVersion = 1;
 constexpr uint32 defaultState = 49152;
 
 uint32 pack(const Settings& settings) noexcept {
-    const auto trim = static_cast<uint32>(std::llround(settings.trim * 65536.0));
-    return trim | (settings.cutoff << 17) | (static_cast<uint32>(settings.bypass) << 19);
+    return encodeTrim(settings.trim) | (settings.cutoff << 17) | (static_cast<uint32>(settings.bypass) << 19);
 }
 
 Settings unpack(uint32 state) noexcept {
-    return {static_cast<double>(state & 0x1FFFF) / 65536.0,
+    return {static_cast<double>(state & 0x1FFFF) / trimScale,
             (state >> 17) & 3, ((state >> 19) & 1) != 0};
 }
 
@@ -52,7 +56,12 @@ struct ParameterCursor {
         available = queue && index < queue->getPointCount()
             && queue->getPoint(index++, nextOffset, nextValue) == kResultTrue
             && std::isfinite(nextValue);
-        nextValue = std::clamp(nextValue, 0.0, 1.0);
+        if (available) {
+            nextValue = std::clamp(nextValue, 0.0, 1.0);
+            if (queue->getParameterId() == Trim) {
+                nextValue = encodeTrim(nextValue) / trimScale;
+            }
+        }
     }
 
     bool consume(int32 sample, double& value) {
@@ -234,6 +243,16 @@ public:
     static FUnknown* make(void*) {
         return static_cast<IEditController*>(new Controller);
     }
+
+    tresult PLUGIN_API setParamNormalized(ParamID tag, ParamValue value) override {
+        return std::isfinite(value) ? EditController::setParamNormalized(tag, value) : kInvalidArgument;
+    }
+
+#ifdef __APPLE__
+    IPlugView* PLUGIN_API createView(FIDString name) override {
+        return name && std::strcmp(name, ViewType::kEditor) == 0 ? createMacEditor(this) : nullptr;
+    }
+#endif
 
     tresult PLUGIN_API initialize(FUnknown* context) override {
         const auto result = EditController::initialize(context);

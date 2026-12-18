@@ -37,6 +37,12 @@ inline double filterWeight(unsigned position, double sampleRate) noexcept {
     return -std::expm1(-6.283185307179586 * cutoffHz[position] / sampleRate);
 }
 
+constexpr double trimScale = 65536.0;
+
+inline std::uint32_t encodeTrim(double normalized) noexcept {
+    return static_cast<std::uint32_t>(std::llround(normalized * trimScale));
+}
+
 inline double linearTrim(double normalized) noexcept {
     const double db = -18.0 + 24.0 * normalized;
     return std::pow(10.0, db / 20.0);

@@ -26,7 +26,7 @@ from app.services import studio_file_identity
 SCHEMA = "audioenhancermax.low-cut-bounce/v1"
 PLUGIN_ID = "com.fabriziodegni.audioenhancermax.vst3.lowcut"
 PROCESSOR_ID = "E94BF69154FA4A4E87FB09B5AA8C1250"
-EXPECTED_PLUGIN_VERSION = "0.1.0"
+SUPPORTED_PLUGIN_VERSIONS = {"0.1.0", "0.1.1"}
 HEX_DIGEST = re.compile(r"[a-f0-9]{64}")
 CUTOFFS = (0, 35, 70, 100)
 BLOCK = 65536
@@ -63,8 +63,9 @@ def _signed_bundle(bundle: Path) -> dict:
         _read_stable(root / "MacOS/AudioEnhancerMAX Low Cut") as binary,
     ):
         info = plistlib.load(manifest)
+        version = info.get("CFBundleShortVersionString")
         if (info.get("CFBundleIdentifier") != PLUGIN_ID
-                or info.get("CFBundleShortVersionString") != EXPECTED_PLUGIN_VERSION
+                or not isinstance(version, str) or version not in SUPPORTED_PLUGIN_VERSIONS
                 or info.get("AEMAXProcessorID") != PROCESSOR_ID
                 or info.get("CFBundleExecutable") != "AudioEnhancerMAX Low Cut"):
             raise ValueError("This bundle does not declare the supported Low Cut pilot version.")
@@ -84,7 +85,7 @@ def _signed_bundle(bundle: Path) -> dict:
     team = re.search(r"^TeamIdentifier=([A-Z0-9]{10})$", identity.stderr, re.MULTILINE)
     if not cdhash:
         raise ValueError("The VST3 code directory fingerprint is unavailable.")
-    return {"bundle_id": PLUGIN_ID, "version": EXPECTED_PLUGIN_VERSION,
+    return {"bundle_id": PLUGIN_ID, "version": version,
             "processor_id": PROCESSOR_ID, "binary_sha256": fingerprint,
             "moduleinfo_sha256": module_hash, "code_directory_hash": cdhash[1],
             "team_id": team[1] if team else None}

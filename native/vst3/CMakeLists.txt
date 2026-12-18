@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
-project(AEMAXLowCut VERSION 0.1.0 LANGUAGES C CXX)
+project(AEMAXLowCut VERSION 0.1.1 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
 
 set(VST3_SDK_DIR "" CACHE PATH "Local checkout of Steinberg VST3 SDK v3.8.1_build_84")
 if(NOT EXISTS "${VST3_SDK_DIR}/CMakeLists.txt")
@@ -23,12 +26,16 @@ target_link_libraries(${plugin} PRIVATE sdk)
 target_compile_definitions(${plugin} PRIVATE AEMAX_PLUGIN_VERSION="${PROJECT_VERSION}")
 smtg_target_add_plugin_resources(${plugin} RESOURCES "${VST3_SDK_DIR}/LICENSE.txt")
 if(APPLE)
+    find_library(AEMAX_APPKIT AppKit REQUIRED)
+    target_sources(${plugin} PRIVATE src/MacEditor.mm)
+    set_source_files_properties(src/MacEditor.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(${plugin} PRIVATE "${AEMAX_APPKIT}")
     set(bundle_id "com.fabriziodegni.audioenhancermax.vst3.lowcut")
     smtg_target_set_bundle(${plugin} BUNDLE_IDENTIFIER "${bundle_id}" COMPANY_NAME "AudioEnhancerMAX")
     set_target_properties(${plugin} PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in"
         MACOSX_BUNDLE_GUI_IDENTIFIER "${bundle_id}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-        MACOSX_BUNDLE_BUNDLE_VERSION "1"
+        MACOSX_BUNDLE_BUNDLE_VERSION "2"
     )
 endif()
