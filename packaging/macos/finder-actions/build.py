@@ -1,4 +1,4 @@
-"""Embed and sign AudioEnhancerMAX Finder Action Extensions."""
+"""Embed and sign the macOS Finder and Quick Look extensions."""
 import argparse
 import plistlib
 import re
@@ -9,10 +9,18 @@ from pathlib import Path
 
 
 SOURCE = Path(__file__).resolve().parent
+PACKAGE_TYPE = "com.fabriziodegni.audioenhancermax.verified-copy-package"
+PACKAGE_EXTENSION = "aemverifiedcopy"
+SWIFT_EXTENSION_FLAGS = [
+    "xcrun", "swiftc", "-O", "-application-extension", "-target", "arm64-apple-macos13.0",
+    "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain",
+]
+COMMON_SWIFT = [str(SOURCE / name) for name in ("AudioFacts.swift", "VerifiedCopy.swift", "VerifiedCopyPanel.swift")]
 ACTIONS = {
     "inspect": ("InspectAudio", "Inspect audio"),
     "fingerprint": ("AudioFingerprint", "Audio SHA-256"),
     "verified-copy": ("VerifiedCopy", "Create Verified Copy"),
+    "verify-copy": ("VerifyAudioCopy", "Verify Audio Copy"),
 }
 ACTIVATION = (
     'SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment, '
@@ -21,78 +29,133 @@ ACTIVATION = (
 )
 
 
+COPY_ACTIVATION = (
+    'extensionItems.@count == 1 AND SUBQUERY(extensionItems, $item, '
+    '$item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, '
+    'ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.folder" OR '
+    f'ANY $attachment.registeredTypeIdentifiers == "{PACKAGE_TYPE}").@count == 1).@count == 1'
+)
+
+PRIVACY = {
+    "NSPrivacyTracking": False,
+    "NSPrivacyCollectedDataTypes": [],
+    "NSPrivacyAccessedAPITypes": [{
+        "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+        "NSPrivacyAccessedAPITypeReasons": ["3B52.1"],
+    }],
+}
+
+
+def install_extension(extension, executable, details, plugins, identity, entitlements):
+    extension_contents = extension / "Contents"
+    (extension_contents / "MacOS").mkdir(parents=True)
+    shutil.copy2(executable, extension_contents / "MacOS" / executable.name)
+    (extension_contents / "Info.plist").write_bytes(plistlib.dumps(details))
+    resources = extension_contents / "Resources"
+    resources.mkdir()
+    (resources / "PrivacyInfo.xcprivacy").write_bytes(plistlib.dumps(PRIVACY))
+    subprocess.run([
+        "codesign", "--force", f"--sign={identity}", "--options", "runtime",
+        *(["--timestamp"] if identity != "-" else []),
+        "--entitlements", str(entitlements), str(extension),
+    ], check=True)
+    destination = plugins / extension.name
+    if destination.is_symlink():
+        raise RuntimeError(f"Cannot replace linked extension: {destination}")
+    if destination.exists():
+        shutil.rmtree(destination)
+    shutil.copytree(extension, destination)
+    subprocess.run(["codesign", "--verify", "--strict", str(destination)], check=True)
+
+
+def extension_info(app_info, suffix, title, executable):
+    return {
+        "CFBundleIdentifier": f'{app_info["CFBundleIdentifier"]}.{suffix}',
+        "CFBundlePackageType": "XPC!",
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleInfoDictionaryVersion": "6.0",
+        "CFBundleName": title,
+        "CFBundleDisplayName": f"AudioEnhancerMAX · {title}",
+        "CFBundleExecutable": executable.name,
+        "CFBundleShortVersionString": app_info["CFBundleShortVersionString"],
+        "CFBundleVersion": app_info["CFBundleVersion"],
+        "LSMinimumSystemVersion": "13.0",
+    }
+
+
+def register_package(contents, info):
+    exported = info.setdefault("UTExportedTypeDeclarations", [])
+    if not any(item.get("UTTypeIdentifier") == PACKAGE_TYPE for item in exported):
+        exported.append({
+            "UTTypeIdentifier": PACKAGE_TYPE,
+            "UTTypeDescription": "AudioEnhancerMAX Verified Copy",
+            "UTTypeConformsTo": ["com.apple.package", "public.content"],
+            "UTTypeTagSpecification": {"public.filename-extension": [PACKAGE_EXTENSION]},
+        })
+    document_types = info.setdefault("CFBundleDocumentTypes", [])
+    if not any(PACKAGE_TYPE in item.get("LSItemContentTypes", []) for item in document_types):
+        document_types.append({
+            "CFBundleTypeName": "AudioEnhancerMAX Verified Copy",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [PACKAGE_TYPE],
+            "LSTypeIsPackage": True,
+        })
+    (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+
+
 def build(app: Path, identity: str) -> None:
     if identity != "-" and not re.fullmatch(r"[a-zA-Z0-9][^\x00-\x1f\x7f]*", identity):
         raise ValueError("Provide a certificate name, a certificate hash, or - for local QA.")
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
+    register_package(contents, info)
     plugins = contents / "PlugIns"
     plugins.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="audioenhancermax-finder-") as directory:
-        executable = Path(directory) / "FinderAction"
+        staging = Path(directory)
+        executable = staging / "FinderAction"
+        read_only = SOURCE / "entitlements.plist"
         subprocess.run([
-            "xcrun", "swiftc", "-O", "-application-extension", "-target", "arm64-apple-macos13.0",
-            "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain", "-o", str(executable),
-            str(SOURCE / "AudioFacts.swift"), str(SOURCE / "FinderAction.swift"),
-            str(SOURCE / "VerifiedCopy.swift"), str(SOURCE / "CustodySigningKey.swift"),
+            *SWIFT_EXTENSION_FLAGS, "-o", str(executable), *COMMON_SWIFT,
+            str(SOURCE / "FinderAction.swift"), str(SOURCE / "CustodySigningKey.swift"),
         ], check=True)
         for action, (name, title) in ACTIONS.items():
-            extension = Path(directory) / f"{name}.appex"
-            extension_contents = extension / "Contents"
-            (extension_contents / "MacOS").mkdir(parents=True)
-            shutil.copy2(executable, extension_contents / "MacOS" / executable.name)
-            info_plist = {
-                "CFBundleIdentifier": f'{info["CFBundleIdentifier"]}.finder.{action}',
-                "CFBundlePackageType": "XPC!",
-                "CFBundleDevelopmentRegion": "en",
-                "CFBundleInfoDictionaryVersion": "6.0",
-                "CFBundleName": title,
-                "CFBundleDisplayName": f"AudioEnhancerMAX · {title}",
-                "CFBundleExecutable": executable.name,
-                "CFBundleShortVersionString": info["CFBundleShortVersionString"],
-                "CFBundleVersion": info["CFBundleVersion"],
-                "LSMinimumSystemVersion": "13.0",
-                "AEMAXFinderAction": action,
-                "NSExtension": {
-                    "NSExtensionPointIdentifier": "com.apple.ui-services",
-                    "NSExtensionPrincipalClass": "FinderActionController",
-                    "NSExtensionAttributes": {
-                        "NSExtensionServiceAllowsFinderPreviewItem": True,
-                        "NSExtensionServiceFinderPreviewLabel": title,
-                        "NSExtensionServiceRoleType": "NSExtensionServiceRoleTypeViewer",
-                        "NSExtensionActivationRule": ACTIVATION,
-                    },
+            details = extension_info(info, f"finder.{action}", title, executable)
+            details["AEMAXFinderAction"] = action
+            details["NSExtension"] = {
+                "NSExtensionPointIdentifier": "com.apple.ui-services",
+                "NSExtensionPrincipalClass": "FinderActionController",
+                "NSExtensionAttributes": {
+                    "NSExtensionServiceAllowsFinderPreviewItem": True,
+                    "NSExtensionServiceFinderPreviewLabel": title,
+                    "NSExtensionServiceRoleType": "NSExtensionServiceRoleTypeViewer",
+                    "NSExtensionActivationRule": COPY_ACTIVATION if action == "verify-copy" else ACTIVATION,
                 },
             }
-            (extension_contents / "Info.plist").write_bytes(plistlib.dumps(info_plist))
-            resources = extension_contents / "Resources"
-            resources.mkdir()
-            (resources / "PrivacyInfo.xcprivacy").write_bytes(plistlib.dumps({
-                "NSPrivacyTracking": False,
-                "NSPrivacyCollectedDataTypes": [],
-                "NSPrivacyAccessedAPITypes": [{
-                    "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
-                    "NSPrivacyAccessedAPITypeReasons": ["3B52.1"],
-                }],
-            }))
-            entitlements = SOURCE / "entitlements.plist"
+            entitlements = read_only
             if action == "verified-copy":
-                entitlements = Path(directory) / "verified-copy-entitlements.plist"
-                rights = plistlib.loads((SOURCE / "entitlements.plist").read_bytes())
+                entitlements = staging / "verified-copy-entitlements.plist"
+                rights = plistlib.loads(read_only.read_bytes())
                 rights["com.apple.security.files.downloads.read-write"] = True
                 entitlements.write_bytes(plistlib.dumps(rights))
-            subprocess.run([
-                "codesign", "--force", f"--sign={identity}", "--options", "runtime",
-                *(["--timestamp"] if identity != "-" else []),
-                "--entitlements", str(entitlements), str(extension),
-            ], check=True)
-            destination = plugins / extension.name
-            if destination.is_symlink():
-                raise RuntimeError(f"Cannot replace linked extension: {destination}")
-            if destination.exists():
-                shutil.rmtree(destination)
-            shutil.copytree(extension, destination)
-            subprocess.run(["codesign", "--verify", "--strict", str(destination)], check=True)
+            install_extension(staging / f"{name}.appex", executable, details, plugins, identity, entitlements)
+
+        preview = staging / "VerifiedCopyPreview"
+        subprocess.run([
+            *SWIFT_EXTENSION_FLAGS, "-o", str(preview), *COMMON_SWIFT,
+            str(SOURCE / "VerifiedCopyPreview.swift"),
+        ], check=True)
+        preview_info = extension_info(info, "quicklook.verified-copy", "Verified Copy Preview", preview)
+        preview_info["NSExtension"] = {
+            "NSExtensionPointIdentifier": "com.apple.quicklook.preview",
+            "NSExtensionPrincipalClass": "VerifiedCopyPreviewController",
+            "NSExtensionAttributes": {
+                "QLSupportedContentTypes": [PACKAGE_TYPE],
+                "QLIsDataBasedPreview": False,
+            },
+        }
+        install_extension(staging / "VerifiedCopyPreview.appex", preview, preview_info, plugins, identity, read_only)
 
         verifier = contents / "MacOS" / "aem-verify-copy"
         subprocess.run([

@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 @objc(FinderActionController)
 final class FinderActionController: NSViewController {
+    private lazy var verificationPanel = VerifiedCopyPanel()
+    private var action: String? { Bundle.main.object(forInfoDictionaryKey: "AEMAXFinderAction") as? String }
     private let titleLabel = NSTextField(labelWithString: "")
     private let detailLabel = NSTextField(wrappingLabelWithString: "")
     private lazy var copyButton = NSButton(title: "Copy", target: self, action: #selector(copyResult))
@@ -16,6 +18,16 @@ final class FinderActionController: NSViewController {
     private var closed = false
 
     override func loadView() {
+        if action == "verify-copy" {
+            let done = NSButton(title: "Done", target: self, action: #selector(finish))
+            let content = NSStackView(views: [verificationPanel, done])
+            content.orientation = .vertical
+            content.alignment = .centerX
+            content.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 12, right: 0)
+            view = content
+            preferredContentSize = NSSize(width: 530, height: 340)
+            return
+        }
         titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         detailLabel.isSelectable = true
         copyButton.isEnabled = false
@@ -41,7 +53,10 @@ final class FinderActionController: NSViewController {
     private func start(_ context: NSExtensionContext) {
         request = context
         _ = view
-        let action = Bundle.main.object(forInfoDictionaryKey: "AEMAXFinderAction") as? String
+        if action == "verify-copy" {
+            startVerification(context)
+            return
+        }
         let createsCopy = action == "verified-copy"
         let fingerprint = action == "fingerprint"
         titleLabel.stringValue = fingerprint ? "Audio SHA-256" : "Audio file details"
@@ -103,6 +118,56 @@ final class FinderActionController: NSViewController {
                 let output = Result { try Self.output(for: url, fingerprint: fingerprint) }
                 DispatchQueue.main.async { self?.show(output) }
             }
+        }
+    }
+
+    private func startVerification(_ context: NSExtensionContext) {
+        let unavailable = VerifiedCopy.Assessment(detail: "Select one local verified copy package or F01 folder in Finder.")
+        guard let items = context.inputItems as? [NSExtensionItem],
+              items.count == 1, let providers = items[0].attachments,
+              providers.count == 1 else {
+            verificationPanel.show(unavailable)
+            return
+        }
+        let provider = providers[0]
+        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { [weak self] item, _ in
+                let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
+                DispatchQueue.main.async { self?.verify(url, unavailable: unavailable) }
+            }
+        } else if let type = provider.registeredTypeIdentifiers.first(where: { identifier in
+            guard let type = UTType(identifier) else { return false }
+            return type.conforms(to: .directory) || type.conforms(to: .package)
+        }) {
+            provider.loadInPlaceFileRepresentation(forTypeIdentifier: type) { [weak self] url, inPlace, _ in
+                let original = inPlace ? url : nil
+                let scoped = original?.startAccessingSecurityScopedResource() == true
+                DispatchQueue.main.async {
+                    guard let self, !self.closed else {
+                        if scoped { original?.stopAccessingSecurityScopedResource() }
+                        return
+                    }
+                    if scoped { self.retainedSourceScope = original }
+                    self.verify(original, unavailable: unavailable)
+                }
+            }
+        } else {
+            verificationPanel.show(unavailable)
+        }
+    }
+
+    private func verify(_ url: URL?, unavailable: VerifiedCopy.Assessment) {
+        guard !closed else { return }
+        guard let url, url.isFileURL else { verificationPanel.show(unavailable); return }
+        let read = Task.detached {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return VerifiedCopy.assess(url)
+        }
+        task = Task { [weak self] in
+            let assessment = await withTaskCancellationHandler(operation: { await read.value }, onCancel: { read.cancel() })
+            guard let self, !self.closed else { return }
+            self.verificationPanel.show(assessment)
         }
     }
 

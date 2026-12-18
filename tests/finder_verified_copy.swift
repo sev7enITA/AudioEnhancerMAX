@@ -35,11 +35,30 @@ struct FinderVerifiedCopyTests {
         precondition(trust.eventsVerified == 3 && trust.signerTrust == "expected-key-matched" && unknown.signerTrust == "unconfirmed")
         print("PASS source and copy are identical; source modification date unchanged")
         print("PASS three custody events; valid signature with independent expected fingerprint and with no trust assertion")
+        precondition(directory.pathExtension == "aemverifiedcopy")
+        let wrongKey = String(repeating: "0", count: 64)
+        let intact = VerifiedCopy.assess(directory)
+        precondition(intact.integrity == .matches && intact.signature == .valid && intact.receipt?.events.count == 3)
+        precondition(intact.trust(expected: nil) == .unconfirmed)
+        precondition(intact.trust(expected: output.signerSHA256) == .matches)
+        precondition(intact.trust(expected: wrongKey) == .mismatch)
+        precondition(VerifiedCopy.normalizeFingerprint("  \(output.signerSHA256.uppercased())\n") == output.signerSHA256)
+        precondition(VerifiedCopy.normalizeFingerprint(String(repeating: "é", count: 64)) == nil)
+        let legacy = work.appendingPathComponent("F01 legacy folder", isDirectory: true)
+        try fm.copyItem(at: directory, to: legacy)
+        let legacyResult = VerifiedCopy.assess(legacy)
+        precondition(legacyResult.integrity == .matches && legacyResult.signature == .valid)
+        print("PASS F04 independent intact/key states, package and legacy folder")
+
         try reject("wrong trusted key") { _ = try VerifiedCopy.verify(directory, expectedSigner: String(repeating: "0", count: 64)) }
 
         let receipt = try Data(contentsOf: receiptFile)
         let changedAudio = Data([audio[0] ^ 1]) + audio.dropFirst()
         try changedAudio.write(to: audioFile)
+        let changedMedia = VerifiedCopy.assess(directory)
+        precondition(changedMedia.integrity == .mismatch && changedMedia.signature == .valid)
+        precondition(changedMedia.trust(expected: output.signerSHA256) == .matches)
+        print("PASS F04 tampered audio keeps receipt signature and key match independent")
         try reject("same-length media tampering") { _ = try VerifiedCopy.verify(directory, expectedSigner: output.signerSHA256) }
         try audio.write(to: audioFile)
 
@@ -49,6 +68,10 @@ struct FinderVerifiedCopyTests {
                                             signerSHA256: envelope.signerSHA256, payload: envelope.payload + Data([32]),
                                             signature: envelope.signature)
         try JSONEncoder().encode(changed).write(to: receiptFile)
+        let changedReceipt = VerifiedCopy.assess(directory)
+        precondition(changedReceipt.integrity == .unchecked && changedReceipt.signature == .invalid)
+        precondition(changedReceipt.trust(expected: output.signerSHA256) == .unchecked)
+        print("PASS F04 tampered receipt stops integrity and trust assertions")
         try reject("receipt re-encoding with modified signed bytes") { _ = try VerifiedCopy.verify(directory, expectedSigner: nil) }
         let report = try decoder.decode(VerifiedCopy.Receipt.self, from: envelope.payload)
         let truncated = VerifiedCopy.Receipt(schema: report.schema, acquisitionID: report.acquisitionID,
@@ -61,15 +84,29 @@ struct FinderVerifiedCopyTests {
         let forgedChain = VerifiedCopy.Envelope(algorithm: envelope.algorithm, publicKey: envelope.publicKey,
                                                signerSHA256: envelope.signerSHA256, payload: payload, signature: attestation)
         try JSONEncoder().encode(forgedChain).write(to: receiptFile)
+        let changedChain = VerifiedCopy.assess(directory)
+        precondition(changedChain.integrity == .unchecked && changedChain.signature == .valid && changedChain.receipt == nil)
+        precondition(changedChain.trust(expected: output.signerSHA256) == .matches)
+        print("PASS F04 signed malformed custody is distinct from an invalid signature")
         try reject("truncated custody chain with a cryptographically valid signature") {
             _ = try VerifiedCopy.verify(directory, expectedSigner: output.signerSHA256)
         }
         try receipt.write(to: receiptFile)
         try fm.removeItem(at: audioFile)
         try fm.createSymbolicLink(at: audioFile, withDestinationURL: source)
+        let unsupportedAudio = VerifiedCopy.assess(directory)
+        precondition(unsupportedAudio.integrity == .unavailable && unsupportedAudio.signature == .valid)
+        print("PASS F04 referenced symlink is unavailable and receipt signature stays valid")
         try reject("substituted symlink inside a verified directory") { _ = try VerifiedCopy.verify(directory, expectedSigner: nil) }
         try fm.removeItem(at: audioFile)
         try audio.write(to: audioFile)
+
+        try fm.removeItem(at: receiptFile)
+        let noReceipt = VerifiedCopy.assess(directory)
+        precondition(noReceipt.integrity == .unchecked && noReceipt.signature == .unchecked)
+        precondition(noReceipt.trust(expected: nil) == .unchecked)
+        try receipt.write(to: receiptFile)
+        print("PASS F04 missing receipt makes no positive assertions")
 
         let changedSource = work.appendingPathComponent("changed.wav")
         try original.write(to: changedSource)

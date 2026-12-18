@@ -6,6 +6,8 @@ import Foundation
 enum VerifiedCopy {
     static let schema = "audioenhancermax.verified-copy/v1"
     static let receiptName = "Receipt.json"
+    static let packageExtension = "aemverifiedcopy"
+    static let packageType = "com.fabriziodegni.audioenhancermax.verified-copy-package"
     private static let domain = Data("audioenhancermax.verified-copy.receipt/v1\n".utf8)
     private static let stages = ["finder-source-opened", "copy-readback-verified", "receipt-issued"]
 
@@ -57,6 +59,31 @@ enum VerifiedCopy {
         let signerSHA256: String
         let signerTrust: String
         let eventsVerified: Int
+    }
+
+    struct Assessment {
+        enum Integrity: Equatable { case unchecked, matches, mismatch, unavailable }
+        enum Signature: Equatable { case unchecked, valid, invalid }
+        enum Trust: Equatable { case unchecked, unconfirmed, matches, mismatch }
+
+        var integrity = Integrity.unchecked
+        var signature = Signature.unchecked
+        var signerSHA256: String?
+        var receipt: Receipt?
+        var detail: String?
+
+        func trust(expected: String?) -> Trust {
+            guard signature == .valid, let signerSHA256 else { return .unchecked }
+            guard let expected else { return .unconfirmed }
+            return signerSHA256 == expected ? .matches : .mismatch
+        }
+    }
+
+    static func normalizeFingerprint(_ input: String) -> String? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return value.utf8.count == 64 && value.utf8.allSatisfy {
+            (48...57).contains($0) || (97...102).contains($0)
+        } ? value : nil
     }
 
     enum Failure: LocalizedError {
@@ -189,7 +216,7 @@ enum VerifiedCopy {
         try requireLocal(parent)
         let id = UUID()
         let temporaryName = ".aemax-\(id.uuidString).partial"
-        let finalName = "Verified Copy \(id.uuidString)"
+        let finalName = "Verified Copy \(id.uuidString).\(packageExtension)"
         let audioName = "Audio.\(source.pathExtension.lowercased())"
         _ = try checkPOSIX(mkdirat(parent, temporaryName, 0o700))
         defer { unlinkat(parent, temporaryName, AT_REMOVEDIR) }
@@ -245,32 +272,111 @@ enum VerifiedCopy {
         }
     }
 
-    static func verify(_ directory: URL, expectedSigner: String?) throws -> Check {
+    private static func withLocalDirectory<T>(_ directory: URL, check: (Int32) throws -> T) throws -> T {
         try requireLocalPath(directory)
         let folder = try checkPOSIX(open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC))
         defer { close(folder) }
         try requireLocal(folder)
-        return try verify(folder, expectedSigner: expectedSigner)
+        return try check(folder)
+    }
+
+    static func assess(_ directory: URL) -> Assessment {
+        do {
+            return try withLocalDirectory(directory, check: assess)
+        } catch {
+            return Assessment(detail: error.localizedDescription)
+        }
+    }
+
+    static func verify(_ directory: URL, expectedSigner: String?) throws -> Check {
+        try withLocalDirectory(directory) { folder in
+            try verify(folder, expectedSigner: expectedSigner)
+        }
     }
 
     private static func verify(_ folder: Int32, expectedSigner: String?) throws -> Check {
+        let assessment = assess(folder)
+        try Task.checkCancellation()
+        guard assessment.signature == .valid, let fingerprint = assessment.signerSHA256 else {
+            throw Failure.invalidReceipt
+        }
+        let trust = assessment.trust(expected: expectedSigner)
+        if trust == .mismatch { throw Failure.unexpectedSigner }
+        guard let receipt = assessment.receipt else { throw Failure.invalidReceipt }
+        guard assessment.integrity == .matches else { throw Failure.copyMismatch }
+        return Check(acquisitionID: receipt.acquisitionID, bytes: receipt.copy.bytes, sha256: receipt.copy.sha256,
+                     signerSHA256: fingerprint, signerTrust: trust == .matches ? "expected-key-matched" : "unconfirmed",
+                     eventsVerified: receipt.events.count)
+    }
+
+    private static func assess(_ folder: Int32) -> Assessment {
+        var result = Assessment()
+        let raw: Data
+        do {
+            raw = try readReceipt(folder)
+        } catch Failure.invalidReceipt {
+            result.signature = .invalid
+            result.detail = "The receipt exceeds the size limit or changed during the read."
+            return result
+        } catch {
+            result.detail = "The local receipt could not be read."
+            return result
+        }
+        guard let envelope = try? JSONDecoder().decode(Envelope.self, from: raw),
+              envelope.algorithm == "Ed25519",
+              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: envelope.publicKey),
+              key.isValidSignature(envelope.signature, for: domain + envelope.payload) else {
+            result.signature = .invalid
+            result.detail = "The receipt does not contain a valid Ed25519 signature."
+            return result
+        }
+        let fingerprint = sha256(envelope.publicKey)
+        result.signature = .valid
+        result.signerSHA256 = fingerprint
+        guard envelope.signerSHA256 == fingerprint, let receipt = try? validateCustody(envelope) else {
+            result.detail = "The receipt metadata or custody chain is invalid."
+            return result
+        }
+        result.receipt = receipt
+        do {
+            _ = try readBack(folder, receipt.copyFilename, matching: receipt.copy)
+            result.integrity = .matches
+        } catch Failure.copyMismatch {
+            result.integrity = .mismatch
+            result.detail = "The audio bytes differ from the signed receipt."
+        } catch Failure.sourceChanged {
+            result.integrity = .mismatch
+            result.detail = "The audio changed during the read."
+        } catch {
+            result.integrity = .unavailable
+            result.detail = "The referenced local audio could not be read safely."
+        }
+        return result
+    }
+
+    private static func readReceipt(_ folder: Int32) throws -> Data {
         let reader = try openRead(folder, receiptName)
         defer { try? reader.close() }
-        let cap = 64 * 1024
-        guard try state(reader.fileDescriptor).info.st_size <= cap,
-              let raw = try reader.read(upToCount: cap + 1), raw.count <= cap else { throw Failure.invalidReceipt }
-        let decoder = JSONDecoder()
-        let envelope = try decoder.decode(Envelope.self, from: raw)
-        let fingerprint = sha256(envelope.publicKey)
-        guard envelope.algorithm == "Ed25519", envelope.signerSHA256 == fingerprint,
-              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: envelope.publicKey),
-              key.isValidSignature(envelope.signature, for: domain + envelope.payload) else { throw Failure.invalidReceipt }
-        if let expectedSigner, fingerprint != expectedSigner { throw Failure.unexpectedSigner }
-        let receipt = try decoder.decode(Receipt.self, from: envelope.payload)
+        let maximumBytes = 64 * 1024
+        let before = try state(reader.fileDescriptor)
+        guard before.info.st_size <= maximumBytes,
+              let raw = try reader.read(upToCount: maximumBytes + 1), raw.count == before.info.st_size else {
+            throw Failure.invalidReceipt
+        }
+        var current = stat()
+        _ = try checkPOSIX(fstatat(folder, receiptName, &current, AT_SYMLINK_NOFOLLOW))
+        guard try state(reader.fileDescriptor) == before, FileState(info: current) == before else {
+            throw Failure.invalidReceipt
+        }
+        return raw
+    }
+
+    private static func validateCustody(_ envelope: Envelope) throws -> Receipt {
+        let receipt = try JSONDecoder().decode(Receipt.self, from: envelope.payload)
         guard receipt.schema == schema, receipt.sourceAccess == "read-only", receipt.scope == "data-fork-bytes",
               receipt.clock == "local-system-clock", receipt.source == receipt.copy,
               receipt.copy.bytes >= 0, receipt.events.count == stages.count,
-              receipt.copyFilename.range(of: #"^Audio\.[a-z0-9]{1,24}$"#, options: .regularExpression) != nil else {
+              receipt.copyFilename.range(of: #"\AAudio\.[a-z0-9]{1,24}\z"#, options: .regularExpression) != nil else {
             throw Failure.invalidReceipt
         }
         let clock = ISO8601DateFormatter()
@@ -281,9 +387,6 @@ enum VerifiedCopy {
                   item.previousSHA256 == (try previous.map { sha256(try encode($0)) }) else { throw Failure.invalidReceipt }
             previous = item
         }
-        let verified = try readBack(folder, receipt.copyFilename, matching: receipt.copy)
-        return Check(acquisitionID: receipt.acquisitionID, bytes: verified.bytes, sha256: verified.sha256,
-                     signerSHA256: fingerprint, signerTrust: expectedSigner == nil ? "unconfirmed" : "expected-key-matched",
-                     eventsVerified: receipt.events.count)
+        return receipt
     }
 }
