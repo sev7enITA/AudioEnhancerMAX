@@ -209,13 +209,13 @@
 </section>
 <section id="f12" aria-labelledby="f12-atlas-title">
 <h2 id="f12-atlas-title">F12 · Proiezione di custodia CASE/UCO verificata</h2>
-<p><strong>QA locale</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
-<p>Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti.</p>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.41 build 4.2.42</p>
+<p>Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti. La proiezione v2 supera il validatore ufficiale CASE 1.5.0 offline sullo stesso fascicolo sintetico firmato.</p>
 <p><strong>Prossima verifica</strong> · Importazione ed esportazione nel sistema ricevente. Prova lo scambio effettivo con Autopsy o OpenRelik prima di dichiarare la compatibilità.</p>
 <p>Il profilo elenca gli ingressi ordinati e collega le impronte di ricevuta e audio al checkpoint.</p>
 <h3>Controlli ed evidenze</h3>
 <ul><li><strong>Proiezione verificata e validazione locale della struttura</strong> Verifica con blocco condiviso, rifiuta discrepanze con le impronte attese e valida il grafo con il profilo SHACL locale.</li></ul>
-<section class="card" id="f12-local-qa"><div class="card-body"><h3>Proiezione dalla CLI firmata e controlli SHACL</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>La CLI firmata ha esportato 100 triple per tre ingressi e due checkpoint con impronta attesa. Il profilo locale ha rifiutato un risultato audio mancante. La CLI ha rifiutato audio alterato e una catena autentica precedente.</p></div></section>
+<section class="card" id="f12-official-validation-qa"><div class="card-body"><h3>Proiezione del fascicolo firmato conforme a CASE 1.5.0</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>CASE Utilities 0.18.0 ha restituito zero rilievi con CASE 1.5.0 e il profilo di custodia locale, a rete bloccata. La proiezione ripetuta dello stesso fascicolo ha prodotto JSON-LD identico. Il validatore ha rifiutato i riferimenti di risultato mancanti o i facet anonimi. Audio alterato e rollback autentico sono stati bloccati prima della proiezione.</p></div></section>
 <p><a href="experimental-labs-it.html#f12">Proposta in Experimental Labs</a> · <a href="roadmap.html#f12" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f12-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f12-status">Revisione tecnica DFIR</a></p>
 </section>
 <section id="f13" aria-labelledby="f13-atlas-title">
@@ -287,7 +287,7 @@
 <section id="f19" aria-labelledby="f19-atlas-title">
 <h2 id="f19-atlas-title">F19 · Accesso in sola lettura al fascicolo con MCP locale</h2>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.31 build 4.2.32</p>
-<p>Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint.</p>
+<p>Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint. Development 4.2.41 build 4.2.42 lega inoltre gli eventi ai nodi CASE/UCO v2, conservando il riferimento di custodia originale.</p>
 <p><strong>Prossima verifica</strong> · Pilota con un client sotto controllo locale. Verifica con un client reale come vengono trattati i metadati prima di condividere fascicoli. Valuta permessi e inoltro dei risultati.</p>
 <p>Due strumenti restituiscono esiti e riferimenti agli ingressi. Le risposte omettono percorsi, nomi, audio, trascrizioni e orari.</p>
 <h3>Controlli ed evidenze</h3>

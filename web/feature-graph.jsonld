@@ -2937,8 +2937,8 @@
         "it": "Proiezione di custodia CASE/UCO verificata"
       },
       "description": {
-        "en": "Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers.",
-        "it": "Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti."
+        "en": "Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers. Projection version 2 passes the official offline CASE 1.5.0 validator on the same signed synthetic case.",
+        "it": "Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti. La proiezione v2 supera il validatore ufficiale CASE 1.5.0 offline sullo stesso fascicolo sintetico firmato."
       },
       "motivatedBy": {
         "@id": "#proposal-f12"
@@ -2972,6 +2972,9 @@
       },
       "localMilestone": {
         "@id": "#f12-macos-direct"
+      },
+      "supportedBy": {
+        "@id": "#f12-local-qa"
       }
     },
     {
@@ -3038,7 +3041,7 @@
         "@id": "#proposal-f12"
       },
       "build": {
-        "@id": "#macos-direct-4-2-30-4-2-31"
+        "@id": "#macos-direct-4-2-41-4-2-42"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -3046,7 +3049,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f12-local-qa"
+          "@id": "#f12-official-validation-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f12"
@@ -3278,8 +3281,8 @@
         "it": "Accesso in sola lettura al fascicolo con MCP locale"
       },
       "description": {
-        "en": "Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch.",
-        "it": "Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint."
+        "en": "Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch. Development 4.2.41 build 4.2.42 also links event replies to the CASE/UCO version 2 node while retaining the original custody reference.",
+        "it": "Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint. Development 4.2.41 build 4.2.42 lega inoltre gli eventi ai nodi CASE/UCO v2, conservando il riferimento di custodia originale."
       },
       "motivatedBy": {
         "@id": "#proposal-f19"
@@ -3316,6 +3319,9 @@
       },
       "localMilestone": {
         "@id": "#f19-macos-direct"
+      },
+      "supportedBy": {
+        "@id": "#f19-projection-reference-qa"
       }
     },
     {
@@ -4634,6 +4640,80 @@
         }
       ],
       "dataSHA256": "bb0b6d1e79ad96570f641e4e6bb2318b8665641e6e8a7e3f9f7c488f406c2719"
+    },
+    {
+      "@id": "#macos-direct-4-2-41-4-2-42",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.41",
+      "buildNumber": "4.2.42",
+      "revision": "8ee5144",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f12-official-validation-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed case projection passed CASE 1.5.0 validation",
+        "it": "Proiezione del fascicolo firmato conforme a CASE 1.5.0"
+      },
+      "description": {
+        "en": "CASE Utilities 0.18.0 reported zero results with CASE 1.5.0 and the local custody profile, with networking denied. The same case exported byte-identical JSON-LD on repeat. Missing result links or anonymous facets failed validation. Damaged audio and authentic rollback remained blocked before projection.",
+        "it": "CASE Utilities 0.18.0 ha restituito zero rilievi con CASE 1.5.0 e il profilo di custodia locale, a rete bloccata. La proiezione ripetuta dello stesso fascicolo ha prodotto JSON-LD identico. Il validatore ha rifiutato i riferimenti di risultato mancanti o i facet anonimi. Audio alterato e rollback autentico sono stati bloccati prima della proiezione."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-41-4-2-42"
+      },
+      "observedOn": {
+        "@id": "#f12-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f12-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "dataSHA256": "a53cd6f03a0bad22b85b61a1e5b39b5fc6fab283eb94777fd5bc83370ecde884"
+    },
+    {
+      "@id": "#f19-projection-reference-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Read-only MCP reference linked to the CASE projection",
+        "it": "Riferimento MCP in lettura legato alla proiezione CASE"
+      },
+      "description": {
+        "en": "The native offline regression resolved an event reply against its CASE v2 node by UUID and matched its checkpoint and audio hashes. The original reference stayed intact and the fixture directory remained byte-identical.",
+        "it": "Il collaudo nativo offline ha risolto l’evento sul nodo CASE v2 tramite UUID e ha confrontato le impronte del checkpoint e dell’audio. Il riferimento originale e i byte del fascicolo sono rimasti intatti."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-41-4-2-42"
+      },
+      "observedOn": {
+        "@id": "#f19-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f19-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ]
     }
   ]
 }

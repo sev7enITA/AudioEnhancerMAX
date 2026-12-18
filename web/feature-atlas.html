@@ -209,13 +209,13 @@
 </section>
 <section id="f12" aria-labelledby="f12-atlas-title">
 <h2 id="f12-atlas-title">F12 · Verified CASE/UCO custody projection</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
-<p>Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.41 build 4.2.42</p>
+<p>Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers. Projection version 2 passes the official offline CASE 1.5.0 validator on the same signed synthetic case.</p>
 <p><strong>Next gate</strong> · Recipient-tool import and export. Run an actual exchange with an Autopsy or OpenRelik pilot before claiming compatibility.</p>
 <p>The profile lists ordered admissions and binds receipt and audio SHA-256 to their checkpoint.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Verified projection and local shape validation</strong> Run the native verifier under a shared lock, reject a mismatch in either supplied pin and validate the exported graph against the local SHACL profile.</li></ul>
-<section class="card" id="f12-local-qa"><div class="card-body"><h3>Signed CLI projection and SHACL checks</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The bundled signed CLI exported 100 triples for three custody admissions and two pinned checkpoints. The local profile rejects a missing audio result. The CLI refused damaged audio and an authentic earlier prefix.</p></div></section>
+<section class="card" id="f12-official-validation-qa"><div class="card-body"><h3>Signed case projection passed CASE 1.5.0 validation</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>CASE Utilities 0.18.0 reported zero results with CASE 1.5.0 and the local custody profile, with networking denied. The same case exported byte-identical JSON-LD on repeat. Missing result links or anonymous facets failed validation. Damaged audio and authentic rollback remained blocked before projection.</p></div></section>
 <p><a href="experimental-labs.html#f12">Labs research proposal</a> · <a href="roadmap.html#f12" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f12-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f12-status">DFIR technical review</a></p>
 </section>
 <section id="f13" aria-labelledby="f13-atlas-title">
@@ -287,7 +287,7 @@
 <section id="f19" aria-labelledby="f19-atlas-title">
 <h2 id="f19-atlas-title">F19 · Read-only custody access over local MCP</h2>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.31 build 4.2.32</p>
-<p>Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch.</p>
+<p>Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch. Development 4.2.41 build 4.2.42 also links event replies to the CASE/UCO version 2 node while retaining the original custody reference.</p>
 <p><strong>Next gate</strong> · Pilot with a locally controlled client. Verify how a real client handles evidence metadata before onboarding cases. Review permission and forwarding behavior independently.</p>
 <p>A fixed pair of tools returns case results and admission references. Responses omit paths, filenames, audio, transcript content and clock values.</p>
 <h3>Controls and evidence</h3>
