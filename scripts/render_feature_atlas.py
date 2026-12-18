@@ -317,13 +317,20 @@ def milestone_block(nodes, scope, code, lang, placement):
         ("local-pilot", "observed"): {"en": "Observed in local pilot", "it": "Osservato nel pilota locale"},
         ("local-pilot", "passed"): {"en": "Passed in local pilot", "it": "Superato nel pilota locale"},
     }
+    evidence_ids = dict.fromkeys([
+        *(item["@id"] for item in evidence),
+        *linked_ids(feature.get("supportedBy")),
+        *linked_ids(milestone.get("supportedBy")),
+    ])
     checks = []
-    for item in evidence:
+    for identifier in evidence_ids:
+        item = nodes[identifier]
+        evidence_build = build_label(nodes[item["build"]["@id"]], lang)
         outcome = results.get((item["scope"], item["result"]), {}).get(lang, words["local_pass"])
         checks.append(
             f'<section class="card" id="{item["@id"][1:]}"><div class="card-body">'
             f'<h3>{localized(item, "name", lang)}</h3><p><strong>{outcome}</strong> · '
-            f'<time datetime="{item["recordedOn"]}">{item["recordedOn"]}</time></p>'
+            f'<time datetime="{item["recordedOn"]}">{item["recordedOn"]}</time> · {evidence_build}</p>'
             f'<p>{localized(item, "description", lang)}</p></div></section>'
         )
     checks_html = "\n".join(checks)

@@ -1529,6 +1529,9 @@
         },
         {
           "@id": "#f05-reviewer-response"
+        },
+        {
+          "@id": "#f05-signed-conversation-report"
         }
       ],
       "supportsFormat": {
@@ -1552,12 +1555,20 @@
         }
       ],
       "description": {
-        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command. An independently signed response can return per-clip listening decisions to the sender for the exact handoff.",
-        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline. Una risposta con firma indipendente restituisce al mittente le decisioni di ascolto per clip sul passaggio esatto."
+        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command. An independently signed response can return per-clip listening decisions to the sender for the exact handoff. Dialogue voice conversations can also export signed session reports for independent offline verification.",
+        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline. Una risposta con firma indipendente restituisce al mittente le decisioni di ascolto per clip sul passaggio esatto. Le conversazioni vocali di Dialogue possono esportare report di sessione firmati per la verifica offline indipendente."
       },
-      "supportedBy": {
-        "@id": "#f05-signed-handoff-qa"
-      }
+      "supportedBy": [
+        {
+          "@id": "#f05-signed-conversation-qa"
+        },
+        {
+          "@id": "#f05-conversation-preflight-qa"
+        },
+        {
+          "@id": "#f05-signed-handoff-qa"
+        }
+      ]
     },
     {
       "@id": "#f05-dialogue-surface",
@@ -5712,6 +5723,106 @@
         "it": "Il comando nativo firmato ha interoperato con lo SDK Python ufficiale con rete e scritture bloccate. Per il fascicolo passato da due a tre acquisizioni ha restituito solo l’ordinale 3. Due pin uguali hanno restituito zero variazioni. La configurazione predefinita ha esposto due strumenti e tutti i byte del fascicolo sono rimasti intatti."
       },
       "dataSHA256": "aa45ad0dd9bb777809c13852a41af5adf908ca6cc4318791c150e7ef70e56b0b"
+    },
+    {
+      "@id": "#macos-direct-4-2-54-4-2-55",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.54",
+      "buildNumber": "4.2.55",
+      "revision": "92dd5d2",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#macos-direct-4-2-55-4-2-56",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.55",
+      "buildNumber": "4.2.56",
+      "revision": "932994c",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-signed-conversation-report",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Signed Dialogue conversation report",
+        "it": "Report firmato della conversazione Dialogue"
+      },
+      "description": {
+        "en": "An installation Ed25519 key signs the minimized JSON. Separate offline verification checks the signature and independently supplied fingerprint. The report carries no raw microphone audio or transcript.",
+        "it": "Una chiave Ed25519 dell’installazione firma il JSON minimizzato. La verifica offline distingue la firma dalla corrispondenza con l’impronta ottenuta in modo indipendente. Il report omette audio grezzo del microfono e trascrizione."
+      }
+    },
+    {
+      "@id": "#f05-conversation-preflight-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Dialogue checked the engine before microphone access",
+        "it": "Dialogue ha verificato il motore prima del microfono"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-54-4-2-55"
+      },
+      "observedOn": {
+        "@id": "#f05-dialogue-surface"
+      },
+      "verifies": {
+        "@id": "#f05-private-evidence"
+      },
+      "description": {
+        "en": "Signed browser tests selected both languages in the strict Offline profile. The panel showed that the native speech helpers were disabled and issued zero microphone requests or WebSocket connections.",
+        "it": "I test dalla build firmata hanno selezionato entrambe le lingue nel profilo Offline restrittivo. Il pannello ha segnalato gli helper vocali disabilitati con zero richieste microfono e zero connessioni WebSocket."
+      },
+      "dataSHA256": "3931b8f5b150d22ef1f5f3d71cef21e47bf19b0ba11a59a47427669d459938cf"
+    },
+    {
+      "@id": "#f05-signed-conversation-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Two bilingual Dialogue reports verified offline",
+        "it": "Due report Dialogue bilingui verificati offline"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-55-4-2-56"
+      },
+      "observedOn": {
+        "@id": "#f05-dialogue-surface"
+      },
+      "produces": {
+        "@id": "#f05-signed-conversation-report"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-observed-model"
+        },
+        {
+          "@id": "#f05-private-evidence"
+        }
+      ],
+      "description": {
+        "en": "Two Italian and two English synthetic microphone turns recalled earlier context. Downloaded JSON bytes matched the saved reports. The signed verifier ran without egress and with only runtime scratch writable, matched separately derived origin fingerprints, rejected changed playback frames and reported a different key. On this Mac, endpoint-to-first-audio across four software turns ranged from 2.85 to 3.12 seconds.",
+        "it": "Due turni italiani e due inglesi con microfono sintetico hanno ripreso il contesto. I byte dei JSON scaricati coincidevano con i report salvati. Il verificatore firmato senza rete e con la sola area temporanea scrivibile ha confrontato le impronte di origine ricavate separatamente, rifiutato i frame alterati e segnalato una chiave diversa. Sul Mac di prova i quattro turni software hanno reso il primo audio fra 2,85 e 3,12 secondi dalla fine del parlato."
+      },
+      "dataSHA256": "57080e8919143ddc95323008e7979e7d9747a91a3bd6e7ff622175271924a7e8"
     }
   ]
 }
