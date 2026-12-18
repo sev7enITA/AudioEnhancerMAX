@@ -262,7 +262,7 @@ def milestone_block(nodes, scope, code, lang, placement):
     feature = nodes[milestone["feature"]["@id"]]
     words = COPY[lang]
     short = code.lower()
-    explorer_link = f'<a href="{EXPLORERS[lang]}#{short}-macos-direct">{words["explore"]}</a>'
+    explorer_link = f'<a href="{EXPLORERS[lang]}{milestone["@id"]}">{words["explore"]}</a>'
     label = localized(feature, "name", lang)
     version = build_label(build, lang)
     summary = localized(feature, "description", lang)
@@ -363,7 +363,7 @@ def render(directory):
     followups = {
         identifier[1:4].upper(): milestone_details(nodes, identifier)
         for identifier in sorted(nodes)
-        if re.fullmatch(r"#f[0-9]{2}-macos-direct", identifier) and identifier != "#f01-macos-direct"
+        if re.fullmatch(r"#f[0-9]{2}-(?:macos-direct|linux-guest)", identifier) and identifier != "#f01-macos-direct"
     }
 
     def read(name):

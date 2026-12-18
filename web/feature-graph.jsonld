@@ -3581,6 +3581,185 @@
         "it": "Su 38 coppie sintetiche IT/EN ha trovato 14 candidati attesi, 20 coppie non correlate erano sotto soglia e quattro controlli hanno prodotto astensione. Il p95 locale su sorgenti già preparate era 44 ms sul Mac di prova."
       },
       "dataSHA256": "199fe9e2e99920cbb26e0e4702b802a5a5eaecb9411e52ce81a23ba4ba820aed"
+    },
+    {
+      "@id": "#linux-f01-verifier-0-1-0",
+      "@type": "Build",
+      "name": {
+        "en": "Linux x86-64 verifier source",
+        "it": "Sorgente verificatore Linux x86-64"
+      },
+      "version": "0.1.0",
+      "buildNumber": "e54d4d1",
+      "revision": "e54d4d1",
+      "platform": "Linux x86-64",
+      "distribution": "source",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f14",
+      "@type": "Proposal",
+      "name": {
+        "en": "Offline F01 verification on Linux",
+        "it": "Verifica offline F01 su Linux"
+      },
+      "identifier": "F14",
+      "priority": "P2",
+      "motivates": {
+        "@id": "#f14-feature"
+      },
+      "localMilestone": {
+        "@id": "#f14-linux-guest"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f14"
+    },
+    {
+      "@id": "#f14-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Offline F01 verification on Linux",
+        "it": "Verifica offline F01 su Linux"
+      },
+      "description": {
+        "en": "Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently.",
+        "it": "Verifica un pacchetto F01 con una CLI portabile in sola lettura. Riporta separatamente integrità audio, firma Ed25519, sequenza di custodia e fiducia nella chiave attesa."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f14"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f14"
+      },
+      "exposedIn": {
+        "@id": "#f14-surface"
+      },
+      "dependsOn": [
+        {
+          "@id": "#verified-copy"
+        },
+        {
+          "@id": "#offline-copy-verification"
+        }
+      ],
+      "governedBy": [
+        {
+          "@id": "#f14-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f14-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f14-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f14-linux-guest"
+      }
+    },
+    {
+      "@id": "#f14-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Portable F01 verifier command",
+        "it": "Comando del verificatore portabile F01"
+      },
+      "command": "python3 scripts/verify_f01.py",
+      "description": {
+        "en": "Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently.",
+        "it": "Verifica un pacchetto F01 con una CLI portabile in sola lettura. Riporta separatamente integrità audio, firma Ed25519, sequenza di custodia e fiducia nella chiave attesa."
+      }
+    },
+    {
+      "@id": "#f14-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "F01 verification JSON",
+        "it": "JSON di verifica F01"
+      },
+      "description": {
+        "en": "The result includes the F01 acquisition and verification fields without audio, file names or filesystem paths.",
+        "it": "Il risultato include i campi di verifica e acquisizione F01 e omette audio, nomi e percorsi."
+      }
+    },
+    {
+      "@id": "#f14-control",
+      "@type": "Control",
+      "name": {
+        "en": "Independent key pin and stable read",
+        "it": "Impronta della chiave e lettura stabile"
+      },
+      "description": {
+        "en": "Read the signed receipt and its referenced regular audio file beneath the selected package directory. The explicit key pin is independent of audio and signature checks.",
+        "it": "Legge la ricevuta firmata e il file audio regolare nella directory selezionata. Il pin della chiave è indipendente dai controlli su audio e firma."
+      }
+    },
+    {
+      "@id": "#f14-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Physical Linux desktop pilots",
+        "it": "Piloti su Linux fisico"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Qualify two physical x86-64 machines, then test packaging and scoped file-manager actions on the supported distros.",
+        "it": "Qualifica due macchine x86-64 fisiche e prova pacchetti e azioni del file manager sulle distribuzioni indicate."
+      }
+    },
+    {
+      "@id": "#f14-linux-guest",
+      "@type": "Milestone",
+      "name": {
+        "en": "F14 · Offline F01 verification on Linux",
+        "it": "F14 · Verifica offline F01 su Linux"
+      },
+      "feature": {
+        "@id": "#f14-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f14"
+      },
+      "build": {
+        "@id": "#linux-f01-verifier-0-1-0"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f14-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f14-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f14"
+    },
+    {
+      "@id": "#f14-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Offline x86-64 guest parity",
+        "it": "Parità offline in un guest x86-64"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#linux-f01-verifier-0-1-0"
+      },
+      "verifies": {
+        "@id": "#f14-control"
+      },
+      "observedOn": {
+        "@id": "#f14-surface"
+      },
+      "description": {
+        "en": "15 declared F01 vectors matched the native Mac decisions and result fields in an Alpine Linux x86-64 guest without a network adapter. Cases included a wrong key, changed audio, a changed signature and a symlink.",
+        "it": "15 vettori F01 hanno riprodotto esiti e campi del verificatore Mac in un guest Alpine Linux x86-64 privo di rete. I casi includevano chiave diversa, audio e firma alterati e un link simbolico."
+      },
+      "dataSHA256": "be68ca47b4cc0d511a509b206e07055fcb45d4163554934e4f9c98b694bd4d70"
     }
   ]
 }

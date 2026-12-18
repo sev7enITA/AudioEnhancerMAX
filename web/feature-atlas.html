@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="#f07">F07 · Minimized Studio audio delivery</a><a class="button" href="#f08">F08 · WAV structure and local baseline comparison</a><a class="button" href="#f09">F09 · Versioned Studio delivery policy</a><a class="button" href="#f10">F10 · Studio WAV with Content Credentials</a><a class="button" href="#f12">F12 · Verified CASE/UCO custody projection</a><a class="button" href="#f13">F13 · Editable Studio FCPXML exchange</a><a class="button" href="#f16">F16 · Acoustic candidate comparison in Studio</a><a class="button" href="#f19">F19 · Read-only custody access over local MCP</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="#f07">F07 · Minimized Studio audio delivery</a><a class="button" href="#f08">F08 · WAV structure and local baseline comparison</a><a class="button" href="#f09">F09 · Versioned Studio delivery policy</a><a class="button" href="#f10">F10 · Studio WAV with Content Credentials</a><a class="button" href="#f12">F12 · Verified CASE/UCO custody projection</a><a class="button" href="#f13">F13 · Editable Studio FCPXML exchange</a><a class="button" href="#f14">F14 · Offline F01 verification on Linux</a><a class="button" href="#f16">F16 · Acoustic candidate comparison in Studio</a><a class="button" href="#f19">F19 · Read-only custody access over local MCP</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -218,6 +218,17 @@
 <section class="card" id="f13-local-qa"><div class="card-body"><h3>Signed Studio upload, exchange and DTD validation</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Studio UI exported two overlapping clips with exact sample trims and SHA-256 of the package. The FCPXML validated against Apple&#x27;s 1.10 DTD; the independent check resolved the WAV and its SHA-256.</p></div></section>
 <p><a href="experimental-labs.html#f13">Labs research proposal</a> · <a href="roadmap.html#f13" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f13-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f13-status">DFIR technical review</a></p>
 </section>
+<section id="f14" aria-labelledby="f14-atlas-title">
+<h2 id="f14-atlas-title">F14 · Offline F01 verification on Linux</h2>
+<p><strong>Local QA</strong> · Linux x86-64 verifier source 0.1.0 build e54d4d1</p>
+<p>Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently.</p>
+<p><strong>Next gate</strong> · Physical Linux desktop pilots. Qualify two physical x86-64 machines, then test packaging and scoped file-manager actions on the supported distros.</p>
+<p>The result includes the F01 acquisition and verification fields without audio, file names or filesystem paths.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Independent key pin and stable read</strong> Read the signed receipt and its referenced regular audio file beneath the selected package directory. The explicit key pin is independent of audio and signature checks.</li></ul>
+<section class="card" id="f14-local-qa"><div class="card-body"><h3>Offline x86-64 guest parity</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>15 declared F01 vectors matched the native Mac decisions and result fields in an Alpine Linux x86-64 guest without a network adapter. Cases included a wrong key, changed audio, a changed signature and a symlink.</p></div></section>
+<p><a href="experimental-labs.html#f14">Labs research proposal</a> · <a href="roadmap.html#f14" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f14-linux-guest">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f14-status">DFIR technical review</a></p>
+</section>
 <section id="f16" aria-labelledby="f16-atlas-title">
 <h2 id="f16-atlas-title">F16 · Acoustic candidate comparison in Studio</h2>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.32 build 4.2.33</p>
@@ -242,7 +253,7 @@
 </section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li><li><a href="#f10">F10</a></li><li><a href="#f12">F12</a></li><li><a href="#f13">F13</a></li><li><a href="#f16">F16</a></li><li><a href="#f19">F19</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li><li><a href="#f10">F10</a></li><li><a href="#f12">F12</a></li><li><a href="#f13">F13</a></li><li><a href="#f14">F14</a></li><li><a href="#f16">F16</a></li><li><a href="#f19">F19</a></li>
 </ul></aside>
 </div>
 </main>
