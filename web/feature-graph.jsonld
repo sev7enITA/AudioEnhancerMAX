@@ -1,0 +1,335 @@
+{
+  "@context": {
+    "@vocab": "https://www.fabriziodegni.com/AudioEnhancerMAX/feature-graph.jsonld#",
+    "name": {
+      "@id": "https://schema.org/name",
+      "@container": "@language"
+    },
+    "description": {
+      "@id": "https://schema.org/description",
+      "@container": "@language"
+    },
+    "recordedOn": {
+      "@type": "http://www.w3.org/2001/XMLSchema#date"
+    },
+    "url": {
+      "@id": "https://schema.org/url",
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "#proposal-f01",
+      "@type": "Proposal",
+      "name": {
+        "en": "Verified intake and chain-of-custody copy",
+        "it": "Ingestione verificata e copia con catena di custodia"
+      },
+      "identifier": "F01",
+      "priority": "P0",
+      "motivates": {
+        "@id": "#verified-copy"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f01"
+    },
+    {
+      "@id": "#verified-copy",
+      "@type": "Feature",
+      "name": {
+        "en": "Create Verified Copy",
+        "it": "Copia verificata"
+      },
+      "description": {
+        "en": "Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.",
+        "it": "Legge un file audio locale e salva in Download una copia verificata del suo data fork e una ricevuta firmata."
+      },
+      "exposedIn": {
+        "@id": "#finder-quick-action"
+      },
+      "produces": [
+        {
+          "@id": "#byte-preserving-copy"
+        },
+        {
+          "@id": "#custody-receipt"
+        }
+      ],
+      "verifiedThrough": {
+        "@id": "#offline-receipt-cli"
+      },
+      "governedBy": [
+        {
+          "@id": "#source-integrity"
+        },
+        {
+          "@id": "#custody-and-signer"
+        },
+        {
+          "@id": "#local-execution"
+        },
+        {
+          "@id": "#interrupted-write"
+        }
+      ]
+    },
+    {
+      "@id": "#finder-quick-action",
+      "@type": "Surface",
+      "name": {
+        "en": "Finder Quick Action",
+        "it": "Azione rapida Finder"
+      },
+      "identifier": "com.fabriziodegni.audioenhancermax.finder.verified-copy",
+      "command": "Create Verified Copy"
+    },
+    {
+      "@id": "#offline-receipt-cli",
+      "@type": "Surface",
+      "name": {
+        "en": "Offline receipt verifier",
+        "it": "Verificatore offline della ricevuta"
+      },
+      "command": "aem-verify-copy",
+      "partialCoverageOf": {
+        "@id": "#proposal-f04"
+      }
+    },
+    {
+      "@id": "#proposal-f04",
+      "@type": "Proposal",
+      "name": {
+        "en": "Independent verification",
+        "it": "Verifica indipendente"
+      },
+      "identifier": "F04",
+      "priority": "P0",
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f04"
+    },
+    {
+      "@id": "#byte-preserving-copy",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Data-fork copy",
+        "it": "Copia del data fork"
+      },
+      "description": {
+        "en": "The verified copy has the same data-fork bytes as the file at acquisition.",
+        "it": "La copia verificata conserva i byte del data fork del file al momento dell’acquisizione."
+      }
+    },
+    {
+      "@id": "#custody-receipt",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Signed custody receipt",
+        "it": "Ricevuta di custodia firmata"
+      },
+      "identifier": "audioenhancermax.verified-copy/v1",
+      "signatureAlgorithm": "Ed25519",
+      "description": {
+        "en": "The receipt links the source and copy digests to three ordered events, the build and the local clock.",
+        "it": "La ricevuta collega le impronte di sorgente e copia a tre eventi ordinati, alla build e all’orologio locale."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-18-4-2-19",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.18",
+      "buildNumber": "4.2.19",
+      "revision": "9307ead",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f01-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F01 · macOS Direct",
+        "it": "F01 · macOS Direct"
+      },
+      "feature": {
+        "@id": "#verified-copy"
+      },
+      "proposal": {
+        "@id": "#proposal-f01"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-18-4-2-19"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#second-mac-offline"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f01"
+    },
+    {
+      "@id": "#source-integrity",
+      "@type": "Control",
+      "name": {
+        "en": "Read-only source and copy integrity",
+        "it": "Sorgente in sola lettura e integrità della copia"
+      },
+      "description": {
+        "en": "Open the source read-only and compare SHA-256 after reading back the copy.",
+        "it": "Apri la sorgente in sola lettura e confronta SHA-256 dopo la rilettura della copia."
+      }
+    },
+    {
+      "@id": "#custody-and-signer",
+      "@type": "Control",
+      "name": {
+        "en": "Custody chain and signer trust",
+        "it": "Catena di custodia e fiducia nella chiave"
+      },
+      "description": {
+        "en": "Verify receipt signature, event chain and expected key separately. Human identity and the time of the original recording require separate evidence.",
+        "it": "Verifica separatamente firma della ricevuta, catena degli eventi e chiave attesa. Identità della persona e orario della registrazione originale richiedono altre evidenze."
+      }
+    },
+    {
+      "@id": "#local-execution",
+      "@type": "Control",
+      "name": {
+        "en": "Local execution",
+        "it": "Esecuzione locale"
+      },
+      "description": {
+        "en": "The supported acquisition uses local storage. The receiving verifier can run offline.",
+        "it": "L’acquisizione usa un supporto locale. Il verificatore del destinatario può essere eseguito offline."
+      }
+    },
+    {
+      "@id": "#interrupted-write",
+      "@type": "Control",
+      "name": {
+        "en": "Atomic publication and failure handling",
+        "it": "Pubblicazione atomica e gestione degli errori"
+      },
+      "description": {
+        "en": "Publish the completed directory in one rename and check that tested failures leave no published copy.",
+        "it": "Pubblica la cartella completa con una rinomina atomica e verifica che gli errori collaudati non lascino una copia pubblicata."
+      }
+    },
+    {
+      "@id": "#finder-wav-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Finder acquisition and byte comparison",
+        "it": "Acquisizione Finder e confronto dei byte"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-18-4-2-19"
+      },
+      "verifies": [
+        {
+          "@id": "#source-integrity"
+        }
+      ],
+      "description": {
+        "en": "Finder acquired one synthetic WAV on a Mac. The 768,044 data-fork bytes matched, and the source modification timestamp stayed the same.",
+        "it": "Finder ha acquisito un WAV sintetico su un Mac. I 768.044 byte del data fork coincidono e la data di modifica della sorgente è rimasta identica."
+      },
+      "byteCount": 768044,
+      "fixture": "synthetic-wav",
+      "dataSHA256": "edbfce90d9c95f8c486ee05b189a64f7dd7215f2aaf8877882d8d8c18568a0f6"
+    },
+    {
+      "@id": "#receipt-and-trust-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Receipt signature and key checks",
+        "it": "Controlli della firma e della chiave"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-18-4-2-19"
+      },
+      "verifies": [
+        {
+          "@id": "#custody-and-signer"
+        }
+      ],
+      "description": {
+        "en": "The verifier confirmed three custody events. OpenSSL independently confirmed the Ed25519 signature. A wrong expected key was rejected. With no expected key, trust remained unconfirmed.",
+        "it": "Il verificatore ha confermato tre eventi di custodia. OpenSSL ha verificato la firma Ed25519 con un motore indipendente. Una chiave attesa errata è stata respinta. Senza chiave attesa, la fiducia è rimasta non confermata."
+      },
+      "receiptSHA256": "33e60b9e823f8fccb8fca0e1d7e991c8001e75aa6101d86ba0aba2623dc8ba3a"
+    },
+    {
+      "@id": "#negative-cases-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Tampering, parallel writes and disk exhaustion",
+        "it": "Manomissione, concorrenza e disco pieno"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-18-4-2-19"
+      },
+      "verifies": [
+        {
+          "@id": "#source-integrity"
+        },
+        {
+          "@id": "#custody-and-signer"
+        },
+        {
+          "@id": "#interrupted-write"
+        }
+      ],
+      "description": {
+        "en": "The verifier rejected altered audio and receipts. Four concurrent acquisitions produced four distinct directories. Source mutation, signer failure and a full APFS volume were detected without publishing incomplete copies.",
+        "it": "Il verificatore ha respinto audio e ricevute alterati. Quattro acquisizioni parallele hanno prodotto quattro cartelle distinte. Sorgente mutata, errore della firma e saturazione di un volume APFS sono stati rilevati senza pubblicare copie incomplete."
+      }
+    },
+    {
+      "@id": "#offline-rehearsal-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Offline verification rehearsal",
+        "it": "Ripetizione della verifica offline"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-18-4-2-19"
+      },
+      "verifies": [
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "description": {
+        "en": "The receiving test passed with network access denied on the original Mac.",
+        "it": "La prova di ricezione è passata con la rete negata sul Mac di origine."
+      }
+    },
+    {
+      "@id": "#second-mac-offline",
+      "@type": "Gate",
+      "name": {
+        "en": "Offline verification on a second Mac",
+        "it": "Verifica offline sul secondo Mac"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.",
+        "it": "Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione."
+      }
+    }
+  ]
+}

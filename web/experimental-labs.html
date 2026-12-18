@@ -37,7 +37,7 @@
 </header>
 <div class="layout">
 <article class="body"><div><section id="quadro"><h2>Overview</h2><p>I would start with <strong>verifiable audio delivery from Finder to a second workstation</strong>. Recipients should be able to check the delivered bytes, the declared source, the changes and human decisions, where synthetic content was used, and where evidence is incomplete. The same evidence should travel with files worked on in Studio, a DAW, or a video editor.</p>
-<p>The baseline distinguishes the public macOS direct release 4.2.7 build 4.2.8 from the development test build 4.2.17 build 4.2.18. I would reuse the two Finder Quick Actions, File Identity, Project Capsules, export preflight, revision comparison, C2PA signing and verification, and local Dialogue receipts. The Linux comparison concerns patterns that can be transferred to files already acquired. Disk imaging, hardware write blockers, and system acquisition remain upstream laboratory tasks. <a href="experimental-labs-dfir.html">Original analysis and local findings</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/docs/features.md">Product baseline</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/packaging/macos/finder-actions/build.py">Existing Finder Actions</a></p>
+<p>The research baseline distinguished the public macOS direct release 4.2.7 build 4.2.8 from the development test build 4.2.17 build 4.2.18. I would reuse the two Finder Quick Actions, File Identity, Project Capsules, export preflight, revision comparison, C2PA signing and verification, and local Dialogue receipts. The Linux comparison concerns patterns that can be transferred to files already acquired. Disk imaging, hardware write blockers, and system acquisition remain upstream laboratory tasks. <a href="experimental-labs-dfir.html">Original analysis and local findings</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/docs/features.md">Product baseline</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/packaging/macos/finder-actions/build.py">Existing Finder Actions</a></p>
 <ul>
 <li>The score from 0 to 100 is a <strong>prioritization assessment</strong>. It combines five 1–5 ratings for governance, operational usefulness, demonstrable differentiation, integration with other apps, and feasibility. Formula: <code>7G + 5U + 4D + 2I + 2F</code>. The CSV includes all ratings. A security or compliance prerequisite may be P0 even if a P1 proposal has a higher score.</li>
 <li>The thresholds are <strong>acceptance targets</strong> to confirm with users and pilot files. Estimates are person-weeks for implementation and testing after the shared data contract is available. The estimates overlap where components are reused. Procurement, qualification, certification, and public distribution require separate estimates.</li>
@@ -63,6 +63,14 @@
 <details class="card" data-effort="2" data-phase="P0" data-score="96" id="f01">
 <summary><span class="card-title">F01 · Verified intake and chain-of-custody copy</span>
 <span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>2–4 person-weeks</span></span></summary>
+<!-- feature-atlas-f01:start -->
+<div class="card-body" aria-label="F01 · Create Verified Copy">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
+<p>Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
+<p><strong>Next gate</strong> · Offline verification on a second Mac. <a href="feature-atlas.html#f01">Feature Atlas</a> · <a href="roadmap.html#f01" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f01:end -->
 <div class="card-body"><p>Raw-file intake with an atomic private copy, SHA-256, protection status, and declared origin. Retain the bytes as received and recover safely after interruption.</p><dl><dt>Source</dt><dd>CAINE, DRIFT, PALADIN, Tsurugi</dd><dt>Acceptance criteria</dt><dd>100% of ingested files have matching source and copy hashes. Zero writes to the source during tests involving concurrent access, a full disk or changes to the source.</dd><dt>Finder, CLI and other apps</dt><dd>Finder "Prepare verified copy" opens the app with the selected file. CLI with receipt.</dd><dt>Comparison</dt><dd><a href="https://www.caine-live.net/download.html">CAINE</a> and <a href="https://sumuri.com/updates/">PALADIN</a> are reference points for protecting storage media. AudioEnhancerMAX starts with the file it receives.</dd></dl><a class="card-anchor" href="#f01">Link to proposal F01</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P0" data-score="96" id="f02">

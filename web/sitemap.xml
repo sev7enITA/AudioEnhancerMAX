@@ -22,7 +22,7 @@
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/support.html</loc>
@@ -81,4 +81,20 @@
     <xhtml:link rel="alternate" hreflang="it" href="https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs-dfir-it.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs-dfir.html"/>
   </url>
+<!-- feature-atlas-urls:start -->
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas-it.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html"/>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas-it.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas-it.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html"/>
+  </url>
+<!-- feature-atlas-urls:end -->
 </urlset>
