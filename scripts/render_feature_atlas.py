@@ -14,6 +14,13 @@ PAGES = {"en": "feature-atlas.html", "it": "feature-atlas-it.html"}
 EXPLORERS = {"en": "feature-graph.html", "it": "feature-graph-it.html"}
 LABS = {"en": "experimental-labs.html", "it": "experimental-labs-it.html"}
 REVIEWS = {"en": "experimental-labs-dfir.html", "it": "experimental-labs-dfir-it.html"}
+ROADMAP_WORKFLOWS = {
+    "custody": {"F01", "F02", "F04", "F08", "F12", "F14", "F19"},
+    "studio": {"F03", "F07", "F09", "F10", "F11", "F13", "F16", "F20"},
+    "ai": {"F05", "F06", "F10", "F11", "F15", "F18"},
+    "forensics": {"F03", "F08", "F16", "F17", "F18"},
+    "integrations": {"F01", "F04", "F12", "F13", "F14", "F19", "F20"},
+}
 
 COPY = {
     "en": {
@@ -99,7 +106,10 @@ def build_label(build, lang):
 
 def roadmap_milestone(code, label, priority, phase, content, links):
     short = code.lower()
-    return f'''<section class="roadmap-milestone" id="{short}" aria-labelledby="{short}-roadmap-title">
+    workflows = " ".join(workflow for workflow, codes in ROADMAP_WORKFLOWS.items() if code in codes)
+    if not workflows:
+        raise ValueError(f"{code} requires a Roadmap workflow")
+    return f'''<section class="roadmap-milestone" id="{short}" aria-labelledby="{short}-roadmap-title" data-workflows="{workflows}">
     <div>
         <p class="milestone-label">Experimental Labs · {priority}</p>
         <h3 id="{short}-roadmap-title">{code} · {label}</h3>
@@ -369,7 +379,7 @@ def render(directory):
     def read(name):
         return (directory / name).read_text(encoding="utf-8")
 
-    roadmap_html = update_block(read("roadmap.html"), "feature-atlas-f01", '<div class="milestone-list">',
+    roadmap_html = update_block(read("roadmap.html"), "feature-atlas-f01", '<div class="milestone-list" id="milestone-list">',
                                 status_block(nodes, build, gate, "en", "roadmap"))
     roadmap_html = update_block(roadmap_html, "feature-graph-roadmap-link", '<li><a href="experimental-labs.html">Experimental Labs</a></li>',
                                 '                <li><a href="feature-graph.html">Feature Graph</a></li>')

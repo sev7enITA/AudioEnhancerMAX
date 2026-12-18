@@ -85,6 +85,14 @@
         .group-heading p { max-width: 40rem; margin-top: .55rem; color: var(--muted); }
         .group-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .875rem; }
         .group-links a { white-space: nowrap; }
+        .milestone-filter { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem 1rem; margin-bottom: 1rem; }
+        .milestone-filter[hidden], .milestone-list [hidden], .pilot-index [hidden] { display: none; }
+        .milestone-filter label { display: grid; gap: .3rem; max-width: 100%; color: var(--muted); font-size: .875rem; }
+        .milestone-filter select {
+            max-width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .4rem;
+            background: var(--panel); color: var(--ink); font: inherit; color-scheme: dark;
+        }
+        .milestone-filter p { color: var(--muted); font-size: .875rem; padding-block-end: .6rem; }
         .milestone-picker {
             margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel);
         }
@@ -106,7 +114,7 @@
             display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
             gap: 1rem clamp(1.5rem, 5vw, 4rem); padding: 1.65rem .875rem;
         }
-        .roadmap-milestone + .roadmap-milestone { border-top: 1px solid var(--line); }
+        .roadmap-milestone:not([hidden]) ~ .roadmap-milestone:not([hidden]) { border-top: 1px solid var(--line); }
         .roadmap-milestone:target { background: var(--panel); box-shadow: inset 3px 0 var(--accent); }
         .milestone-label, .eyebrow, .section-tag, .section-label {
             color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .075em; text-transform: uppercase;
@@ -278,6 +286,19 @@
                     <a href="feature-graph.html">Explore connections</a>
                 </div>
             </div>
+            <div class="milestone-filter" id="milestone-filter" hidden>
+                <label for="roadmap-workflow">Filter by workflow
+                    <select id="roadmap-workflow" aria-controls="milestone-list">
+                        <option value="">All workflows</option>
+                        <option value="custody">Custody and verification</option>
+                        <option value="studio">Studio and delivery</option>
+                        <option value="ai">AI and provenance</option>
+                        <option value="forensics">Forensic analysis</option>
+                        <option value="integrations">Finder, tools and plug-ins</option>
+                    </select>
+                </label>
+                <p id="milestone-filter-result" role="status"></p>
+            </div>
             <details class="milestone-picker">
                 <summary>Jump to a milestone</summary>
                 <nav class="pilot-index" aria-label="Milestone shortcuts">
@@ -305,9 +326,9 @@
 <!-- roadmap-shortcuts:end -->
                 </nav>
             </details>
-            <div class="milestone-list">
+            <div class="milestone-list" id="milestone-list">
 <!-- feature-atlas-f01:start -->
-<section class="roadmap-milestone" id="f01" aria-labelledby="f01-roadmap-title">
+<section class="roadmap-milestone" id="f01" aria-labelledby="f01-roadmap-title" data-workflows="custody integrations">
     <div>
         <p class="milestone-label">Experimental Labs · P0</p>
         <h3 id="f01-roadmap-title">F01 · Create Verified Copy</h3>
@@ -321,7 +342,7 @@
 </section>
 <!-- feature-atlas-f01:end -->
 <!-- feature-atlas-f02:start -->
-<section class="roadmap-milestone" id="f02" aria-labelledby="f02-roadmap-title">
+<section class="roadmap-milestone" id="f02" aria-labelledby="f02-roadmap-title" data-workflows="custody">
     <div>
         <p class="milestone-label">Experimental Labs · P0</p>
         <h3 id="f02-roadmap-title">F02 · Multi-source audio custody case</h3>
@@ -335,7 +356,7 @@
 </section>
 <!-- feature-atlas-f02:end -->
 <!-- feature-atlas-f03:start -->
-<section class="roadmap-milestone" id="f03" aria-labelledby="f03-roadmap-title">
+<section class="roadmap-milestone" id="f03" aria-labelledby="f03-roadmap-title" data-workflows="studio forensics">
     <div>
         <p class="milestone-label">Experimental Labs · P1</p>
         <h3 id="f03-roadmap-title">F03 · Aligned residual comparison in Studio</h3>
@@ -349,7 +370,7 @@
 </section>
 <!-- feature-atlas-f03:end -->
 <!-- feature-atlas-f04:start -->
-<section class="roadmap-milestone" id="f04" aria-labelledby="f04-roadmap-title">
+<section class="roadmap-milestone" id="f04" aria-labelledby="f04-roadmap-title" data-workflows="custody integrations">
     <div>
         <p class="milestone-label">Experimental Labs · P0</p>
         <h3 id="f04-roadmap-title">F04 · Offline audio copy verification</h3>
@@ -363,7 +384,7 @@
 </section>
 <!-- feature-atlas-f04:end -->
 <!-- feature-atlas-f05:start -->
-<section class="roadmap-milestone" id="f05" aria-labelledby="f05-roadmap-title">
+<section class="roadmap-milestone" id="f05" aria-labelledby="f05-roadmap-title" data-workflows="ai">
     <div>
         <p class="milestone-label">Experimental Labs · P0</p>
         <h3 id="f05-roadmap-title">F05 · Local Dialogue and Studio governance</h3>
@@ -378,7 +399,7 @@
 </section>
 <!-- feature-atlas-f05:end -->
 <!-- feature-atlas-f06:start -->
-<section class="roadmap-milestone" id="f06" aria-labelledby="f06-roadmap-title">
+<section class="roadmap-milestone" id="f06" aria-labelledby="f06-roadmap-title" data-workflows="ai">
     <div>
         <p class="milestone-label">Experimental Labs · P0</p>
         <h3 id="f06-roadmap-title">F06 · Offline launch and signed environment inventory</h3>
@@ -392,7 +413,7 @@
 </section>
 <!-- feature-atlas-f06:end -->
 <!-- feature-atlas-f07:start -->
-<section class="roadmap-milestone" id="f07" aria-labelledby="f07-roadmap-title">
+<section class="roadmap-milestone" id="f07" aria-labelledby="f07-roadmap-title" data-workflows="studio">
     <div>
         <p class="milestone-label">Experimental Labs · P1</p>
         <h3 id="f07-roadmap-title">F07 · Minimized Studio audio delivery</h3>
@@ -406,7 +427,7 @@
 </section>
 <!-- feature-atlas-f07:end -->
 <!-- feature-atlas-f08:start -->
-<section class="roadmap-milestone" id="f08" aria-labelledby="f08-roadmap-title">
+<section class="roadmap-milestone" id="f08" aria-labelledby="f08-roadmap-title" data-workflows="custody forensics">
     <div>
         <p class="milestone-label">Experimental Labs · P1</p>
         <h3 id="f08-roadmap-title">F08 · RIFF and RF64 WAVE structure and local baseline comparison</h3>
@@ -420,7 +441,7 @@
 </section>
 <!-- feature-atlas-f08:end -->
 <!-- feature-atlas-f09:start -->
-<section class="roadmap-milestone" id="f09" aria-labelledby="f09-roadmap-title">
+<section class="roadmap-milestone" id="f09" aria-labelledby="f09-roadmap-title" data-workflows="studio">
     <div>
         <p class="milestone-label">Experimental Labs · P1</p>
         <h3 id="f09-roadmap-title">F09 · Versioned Studio delivery policy</h3>
@@ -434,7 +455,7 @@
 </section>
 <!-- feature-atlas-f09:end -->
 <!-- feature-atlas-f10:start -->
-<section class="roadmap-milestone" id="f10" aria-labelledby="f10-roadmap-title">
+<section class="roadmap-milestone" id="f10" aria-labelledby="f10-roadmap-title" data-workflows="studio ai">
     <div>
         <p class="milestone-label">Experimental Labs · P1</p>
         <h3 id="f10-roadmap-title">F10 · Studio WAV with Content Credentials</h3>
@@ -448,7 +469,7 @@
 </section>
 <!-- feature-atlas-f10:end -->
 <!-- feature-atlas-f11:start -->
-<section class="roadmap-milestone" id="f11" aria-labelledby="f11-roadmap-title">
+<section class="roadmap-milestone" id="f11" aria-labelledby="f11-roadmap-title" data-workflows="studio ai">
     <div>
         <p class="milestone-label">Experimental Labs · P2</p>
         <h3 id="f11-roadmap-title">F11 · AudioSeal delivery for locally generated Studio speech</h3>
@@ -462,7 +483,7 @@
 </section>
 <!-- feature-atlas-f11:end -->
 <!-- feature-atlas-f12:start -->
-<section class="roadmap-milestone" id="f12" aria-labelledby="f12-roadmap-title">
+<section class="roadmap-milestone" id="f12" aria-labelledby="f12-roadmap-title" data-workflows="custody integrations">
     <div>
         <p class="milestone-label">Experimental Labs · P2</p>
         <h3 id="f12-roadmap-title">F12 · Verified CASE/UCO custody projection</h3>
@@ -476,7 +497,7 @@
 </section>
 <!-- feature-atlas-f12:end -->
 <!-- feature-atlas-f13:start -->
-<section class="roadmap-milestone" id="f13" aria-labelledby="f13-roadmap-title">
+<section class="roadmap-milestone" id="f13" aria-labelledby="f13-roadmap-title" data-workflows="studio integrations">
     <div>
         <p class="milestone-label">Experimental Labs · P2</p>
         <h3 id="f13-roadmap-title">F13 · Editable Studio FCPXML exchange</h3>
@@ -490,7 +511,7 @@
 </section>
 <!-- feature-atlas-f13:end -->
 <!-- feature-atlas-f14:start -->
-<section class="roadmap-milestone" id="f14" aria-labelledby="f14-roadmap-title">
+<section class="roadmap-milestone" id="f14" aria-labelledby="f14-roadmap-title" data-workflows="custody integrations">
     <div>
         <p class="milestone-label">Experimental Labs · P2</p>
         <h3 id="f14-roadmap-title">F14 · Offline F01 verification on Linux</h3>
@@ -504,7 +525,7 @@
 </section>
 <!-- feature-atlas-f14:end -->
 <!-- feature-atlas-f15:start -->
-<section class="roadmap-milestone" id="f15" aria-labelledby="f15-roadmap-title">
+<section class="roadmap-milestone" id="f15" aria-labelledby="f15-roadmap-title" data-workflows="ai">
     <div>
         <p class="milestone-label">Experimental Labs · P2</p>
         <h3 id="f15-roadmap-title">F15 · Offline C2PA public enrollment preflight</h3>
@@ -518,7 +539,7 @@
 </section>
 <!-- feature-atlas-f15:end -->
 <!-- feature-atlas-f16:start -->
-<section class="roadmap-milestone" id="f16" aria-labelledby="f16-roadmap-title">
+<section class="roadmap-milestone" id="f16" aria-labelledby="f16-roadmap-title" data-workflows="studio forensics">
     <div>
         <p class="milestone-label">Experimental Labs · P2</p>
         <h3 id="f16-roadmap-title">F16 · Acoustic candidate comparison in Studio</h3>
@@ -532,7 +553,7 @@
 </section>
 <!-- feature-atlas-f16:end -->
 <!-- feature-atlas-f17:start -->
-<section class="roadmap-milestone" id="f17" aria-labelledby="f17-roadmap-title">
+<section class="roadmap-milestone" id="f17" aria-labelledby="f17-roadmap-title" data-workflows="forensics">
     <div>
         <p class="milestone-label">Experimental Labs · Research</p>
         <h3 id="f17-roadmap-title">F17 · Research measurement of 50/60 Hz components</h3>
@@ -546,7 +567,7 @@
 </section>
 <!-- feature-atlas-f17:end -->
 <!-- feature-atlas-f18:start -->
-<section class="roadmap-milestone" id="f18" aria-labelledby="f18-roadmap-title">
+<section class="roadmap-milestone" id="f18" aria-labelledby="f18-roadmap-title" data-workflows="ai forensics">
     <div>
         <p class="milestone-label">Experimental Labs · Research</p>
         <h3 id="f18-roadmap-title">F18 · Offline research speech screening</h3>
@@ -560,7 +581,7 @@
 </section>
 <!-- feature-atlas-f18:end -->
 <!-- feature-atlas-f19:start -->
-<section class="roadmap-milestone" id="f19" aria-labelledby="f19-roadmap-title">
+<section class="roadmap-milestone" id="f19" aria-labelledby="f19-roadmap-title" data-workflows="custody integrations">
     <div>
         <p class="milestone-label">Experimental Labs · Research</p>
         <h3 id="f19-roadmap-title">F19 · Read-only custody access over local MCP</h3>
@@ -574,7 +595,7 @@
 </section>
 <!-- feature-atlas-f19:end -->
 <!-- feature-atlas-f20:start -->
-<section class="roadmap-milestone" id="f20" aria-labelledby="f20-roadmap-title">
+<section class="roadmap-milestone" id="f20" aria-labelledby="f20-roadmap-title" data-workflows="studio integrations">
     <div>
         <p class="milestone-label">Experimental Labs · Research</p>
         <h3 id="f20-roadmap-title">F20 · Low Cut VST3 with signed bounce evidence</h3>
@@ -1116,17 +1137,43 @@
             });
             narrow.addEventListener('change', () => setMenu(false));
 
-            function revealArchive() {
+            const workflow = document.getElementById('roadmap-workflow');
+            const filterResult = document.getElementById('milestone-filter-result');
+            const milestones = [...document.querySelectorAll('.roadmap-milestone[data-workflows]')];
+            const shortcuts = new Map(
+                [...document.querySelectorAll('.pilot-index a')].map(link => [link.hash.slice(1), link])
+            );
+            function applyWorkflow() {
+                let count = 0;
+                for (const milestone of milestones) {
+                    const visible = !workflow.value || milestone.dataset.workflows.split(' ').includes(workflow.value);
+                    milestone.hidden = !visible;
+                    const shortcut = shortcuts.get(milestone.id);
+                    if (shortcut) shortcut.hidden = !visible;
+                    if (visible) count += 1;
+                }
+                filterResult.textContent = `${count} of ${milestones.length} milestones`;
+            }
+            workflow.addEventListener('change', applyWorkflow);
+            applyWorkflow();
+            document.getElementById('milestone-filter').hidden = false;
+
+            function revealLinkedSection() {
                 if (!location.hash) return;
                 const target = document.getElementById(location.hash.slice(1));
+                if (target?.classList.contains('roadmap-milestone') && target.hidden) {
+                    workflow.value = '';
+                    applyWorkflow();
+                    requestAnimationFrame(() => target.scrollIntoView());
+                }
                 const archive = target?.closest('details.archive');
                 if (archive && !archive.open) {
                     archive.open = true;
                     requestAnimationFrame(() => target.scrollIntoView());
                 }
             }
-            revealArchive();
-            window.addEventListener('hashchange', revealArchive);
+            revealLinkedSection();
+            window.addEventListener('hashchange', revealLinkedSection);
 
             const repoIssueUrl = "https://github.com/sev7enITA/AudioEnhancerMAX/issues/new";
             const issueBody = (feature, track) => [
