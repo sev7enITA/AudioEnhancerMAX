@@ -36,6 +36,10 @@ def test_offline_launch_is_reversible_and_inventory_is_bound(tmp_path, monkeypat
         "egress_measurement": "not-performed-by-inventory",
     }
     assert evidence["inventory"]["application"]["version"]
+    assert evidence["inventory"]["source_provenance"] == {
+        "revision": None, "worktree": "unavailable", "origin": None,
+    }
+    assert evidence["inventory"]["offline_policy_probe"]["test"] == "same-process-unix-socket-connect"
     assert evidence["inventory"]["models"]
     assert evidence["inventory"]["components"]["ffmpeg_libraries"]
     assert str(tmp_path) not in response.text
@@ -59,3 +63,25 @@ def test_offline_launch_is_reversible_and_inventory_is_bound(tmp_path, monkeypat
     ).status_code == 422
     monkeypatch.delenv("AEMAX_OFFLINE_PROFILE")
     assert runtime_settings.load_runtime_settings() == PREFERENCES
+
+
+def test_bundle_source_provenance_ignores_environment_and_validates_fields(tmp_path, monkeypatch):
+    import plistlib
+
+    from app.services import offline_inventory
+
+    app = tmp_path / "AudioEnhancerMAX.app" / "Contents"
+    executable = app / "MacOS" / "AudioEnhancerMAX"
+    executable.parent.mkdir(parents=True)
+    plist = app / "Info.plist"
+    monkeypatch.setattr(offline_inventory.sys, "platform", "darwin")
+    monkeypatch.setattr(offline_inventory.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(offline_inventory.sys, "executable", str(executable))
+    monkeypatch.setenv("AEMAX_SOURCE_COMMIT", "1" * 40)
+    expected = "a" * 40
+    plist.write_bytes(plistlib.dumps({"AEMAXSourceRevision": expected, "AEMAXSourceState": "clean"}))
+    assert offline_inventory._source_provenance() == {
+        "revision": expected, "worktree": "clean", "origin": "build-time-git-status",
+    }
+    plist.write_bytes(plistlib.dumps({"AEMAXSourceRevision": "invalid", "AEMAXSourceState": "clean"}))
+    assert offline_inventory._source_provenance()["revision"] is None

@@ -40,6 +40,14 @@ def _launch_offline(distribution: str, arguments: list[str] | None = None) -> No
         raise SystemExit("The macOS offline network profile could not start.") from exc
 
 
+def _verify_offline_policy(distribution: str) -> None:
+    from app.offline_policy import unix_socket_denial_observed
+
+    if (distribution != "direct" or not getattr(sys, "frozen", False)
+            or not unix_socket_denial_observed()):
+        raise SystemExit("AudioEnhancerMAX could not verify the Offline sandbox. Launch the direct Mac app with --offline.")
+
+
 def _bundle_metadata() -> tuple[str, str]:
     """Return the version/build advertised by the installed app bundle."""
     version = APP_VERSION
@@ -188,8 +196,10 @@ def main() -> int:
 
         return check_certificate_request(sys.argv[2:])
     if sys.argv[1:2] == ["--speech-screening"]:
+        distribution = _distribution_channel()
         if os.getenv("AEMAX_OFFLINE_PROFILE") != "1":
-            _launch_offline(_distribution_channel(), sys.argv[1:])
+            _launch_offline(distribution, sys.argv[1:])
+        _verify_offline_policy(distribution)
         from app.services.speech_screening import main as speech_screening
 
         return speech_screening(sys.argv[2:])
@@ -200,6 +210,8 @@ def main() -> int:
     if sys.argv[1:] == ["--offline"]:
         _launch_offline(distribution)
     offline = os.getenv("AEMAX_OFFLINE_PROFILE") == "1"
+    if offline:
+        _verify_offline_policy(distribution)
     if distribution == "app-store":
         os.environ.setdefault("AEMAX_APP_STORE", "1")
     support_dir = _support_dir(distribution)

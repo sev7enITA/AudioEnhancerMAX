@@ -4,6 +4,9 @@ from hashlib import file_digest
 import json
 from pathlib import Path
 import platform
+import plistlib
+import re
+import sys
 
 from app.config import (
     BUNDLED_WHISPER_MODEL_FILES,
@@ -12,6 +15,7 @@ from app.config import (
     SOURCE_BASE_DIR,
     bundled_whisper_model_available,
 )
+from app.offline_policy import unix_socket_denial_observed
 from app.services import studio_file_identity
 from app.services.capability_registry import get_capability_registry
 from app.services.runtime_settings import offline_profile_active, load_runtime_settings
@@ -71,6 +75,22 @@ def _models(distribution: str) -> list:
     ]
 
 
+def _source_provenance() -> dict:
+    absent = {"revision": None, "worktree": "unavailable", "origin": None}
+    if sys.platform != "darwin" or not getattr(sys, "frozen", False):
+        return absent
+    info = Path(sys.executable).resolve().parents[1] / "Info.plist"
+    try:
+        with info.open("rb") as stream:
+            observed = plistlib.load(stream)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return absent
+    revision, state = observed.get("AEMAXSourceRevision"), observed.get("AEMAXSourceState")
+    if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision) or state not in ("clean", "with-changes"):
+        return absent
+    return {"revision": revision, "worktree": state, "origin": "build-time-git-status"}
+
+
 def snapshot(*, version: str, build: str, channel: str) -> dict:
     import av
 
@@ -82,6 +102,12 @@ def snapshot(*, version: str, build: str, channel: str) -> dict:
         "captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "application": {"version": version, "build": build, "channel": channel,
                         "distribution": capabilities["distribution"]},
+        "source_provenance": _source_provenance(),
+        "offline_policy_probe": {
+            "test": "same-process-unix-socket-connect",
+            "result": ("not-requested" if not offline else
+                       "denied" if unix_socket_denial_observed() else "unconfirmed"),
+        },
         "platform": {"family": platform.system(), "architecture": platform.machine(),
                      "macos_version": platform.mac_ver()[0] or None},
         "policy": {

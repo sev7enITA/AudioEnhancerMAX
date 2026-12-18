@@ -39,7 +39,7 @@ def runtime_settings_status() -> dict[str, Any]:
 
 
 def offline_profile_active() -> bool:
-    """Identify a process started in the direct macOS offline launch profile."""
+    """Use the requested app-level permission scope for an Offline launch."""
     return os.getenv("AEMAX_OFFLINE_PROFILE") == "1"
 
 

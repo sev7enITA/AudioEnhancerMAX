@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 import os
+import re
 import runpy
 import subprocess
 from pathlib import Path
@@ -13,6 +14,23 @@ RELEASE = runpy.run_path(str(ROOT / "app" / "release.py"))
 VERSION = os.getenv("AEMAX_MARKETING_VERSION", RELEASE["APP_VERSION"])
 BUILD_NUMBER = os.getenv("AEMAX_BUILD_NUMBER", RELEASE["APP_BUILD"])
 APP_NAME = RELEASE["APP_NAME"]
+source_fields = {}
+if (ROOT / ".git").exists():
+    try:
+        status = subprocess.run(
+            ["git", "-C", str(ROOT), "status", "--porcelain=v2", "--branch", "--untracked-files=normal"],
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}, check=True,
+            capture_output=True, text=True, timeout=15,
+        ).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError):
+        status = []
+    commit = next((line.removeprefix("# branch.oid ") for line in status if line.startswith("# branch.oid ")), "")
+    if re.fullmatch(r"[a-f0-9]{40}", commit):
+        source_fields = {
+            "AEMAXSourceRevision": commit,
+            "AEMAXSourceState": "with-changes" if any(not line.startswith("#") for line in status) else "clean",
+        }
+
 DISTRIBUTION = os.getenv("AEMAX_DISTRIBUTION", "direct")
 if DISTRIBUTION not in {"direct", "app-store"}:
     raise SystemExit(f"Unknown distribution channel: {DISTRIBUTION}")
@@ -163,5 +181,6 @@ app = BUNDLE(
         "AEMAXReleaseChannel": RELEASE["RELEASE_CHANNEL"],
         "AEMAXReleaseLabel": RELEASE["RELEASE_LABEL"],
         "AEMAXReleaseTag": RELEASE["RELEASE_TAG"],
+        **source_fields,
     },
 )
