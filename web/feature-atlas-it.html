@@ -29,7 +29,7 @@
 <p class="lede">Legge un file audio locale e salva in Download una copia verificata del suo data fork e una ricevuta firmata.</p>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f03">F03 · Confronto allineato del residuo in Studio</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="#f05">F05 · Governance locale in Dialogue e Studio</a><a class="button" href="#f06">F06 · Avvio offline e inventario firmato dell’ambiente</a><a class="button" href="#f07">F07 · Consegna audio minimizzata in Studio</a><a class="button" href="#f08">F08 · Struttura WAV e confronto locale con un report</a><a class="button" href="#f09">F09 · Policy di consegna Studio versionata</a><a class="button" href="#f10">F10 · WAV Studio con Content Credentials</a><a class="button" href="#f12">F12 · Proiezione di custodia CASE/UCO verificata</a><a class="button" href="#f13">F13 · Scambio FCPXML modificabile da Studio</a><a class="button" href="#f19">F19 · Accesso in sola lettura al fascicolo con MCP locale</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
+<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f03">F03 · Confronto allineato del residuo in Studio</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="#f05">F05 · Governance locale in Dialogue e Studio</a><a class="button" href="#f06">F06 · Avvio offline e inventario firmato dell’ambiente</a><a class="button" href="#f07">F07 · Consegna audio minimizzata in Studio</a><a class="button" href="#f08">F08 · Struttura WAV e confronto locale con un report</a><a class="button" href="#f09">F09 · Policy di consegna Studio versionata</a><a class="button" href="#f10">F10 · WAV Studio con Content Credentials</a><a class="button" href="#f12">F12 · Proiezione di custodia CASE/UCO verificata</a><a class="button" href="#f13">F13 · Scambio FCPXML modificabile da Studio</a><a class="button" href="#f16">F16 · Confronto di similarità acustica in Studio</a><a class="button" href="#f19">F19 · Accesso in sola lettura al fascicolo con MCP locale</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -218,6 +218,17 @@
 <section class="card" id="f13-local-qa"><div class="card-body"><h3>Scambio da Studio firmato e validazione DTD</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Studio firmato ha esportato due clip sovrapposte con tagli al campione e SHA-256 del pacchetto. Il documento ha superato la DTD Apple 1.10 e la verifica indipendente ha risolto WAV e SHA-256.</p></div></section>
 <p><a href="experimental-labs-it.html#f13">Proposta in Experimental Labs</a> · <a href="roadmap.html#f13" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f13-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f13-status">Revisione tecnica DFIR</a></p>
 </section>
+<section id="f16" aria-labelledby="f16-atlas-title">
+<h2 id="f16-atlas-title">F16 · Confronto di similarità acustica in Studio</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.32 build 4.2.33</p>
+<p>Confronta due sorgenti preparate dello stesso progetto Studio. Esamina un prefisso limitato, misura la similarità a piccoli scostamenti e riporta separatamente SHA-256 dei file.</p>
+<p><strong>Prossima verifica</strong> · Corpus indipendente per la similarità acustica. Misura precisione, recall e astensione su parlato, musica, montaggi, dispositivi e codec indipendenti, con coppie alterate e non correlate.</p>
+<p>Registra revisione e media preparati, soglia, intervallo allineato, astensione e revisione umana in attesa, senza memorizzare le caratteristiche audio.</p>
+<h3>Controlli ed evidenze</h3>
+<ul><li><strong>Confronto acustico, identità dei byte e revisione umana</strong> Un candidato descrive la corrispondenza entro i primi 30 secondi e uno scarto fino a 1,5 secondi dopo la preparazione. Richiede ascolto e non attesta integrità o autenticità.</li></ul>
+<section class="card" id="f16-local-qa"><div class="card-body"><h3>Test in Studio firmato con parlato sintetico in due lingue</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Su 38 coppie sintetiche IT/EN ha trovato 14 candidati attesi, 20 coppie non correlate erano sotto soglia e quattro controlli hanno prodotto astensione. Il p95 locale su sorgenti già preparate era 44 ms sul Mac di prova.</p></div></section>
+<p><a href="experimental-labs-it.html#f16">Proposta in Experimental Labs</a> · <a href="roadmap.html#f16" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f16-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f16-status">Revisione tecnica DFIR</a></p>
+</section>
 <section id="f19" aria-labelledby="f19-atlas-title">
 <h2 id="f19-atlas-title">F19 · Accesso in sola lettura al fascicolo con MCP locale</h2>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.31 build 4.2.32</p>
@@ -231,7 +242,7 @@
 </section>
 </article>
 <aside class="toc" aria-label="Atlante delle funzionalità"><strong>Atlante delle funzionalità</strong><ul>
-<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li><li><a href="#f10">F10</a></li><li><a href="#f12">F12</a></li><li><a href="#f13">F13</a></li><li><a href="#f19">F19</a></li>
+<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li><li><a href="#f10">F10</a></li><li><a href="#f12">F12</a></li><li><a href="#f13">F13</a></li><li><a href="#f16">F16</a></li><li><a href="#f19">F19</a></li>
 </ul></aside>
 </div>
 </main>

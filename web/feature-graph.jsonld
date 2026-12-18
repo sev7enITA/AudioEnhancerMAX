@@ -3410,6 +3410,177 @@
         "it": "La CLI nativa firmata ha interoperato con lo SDK Python ufficiale con rete bloccata. I casi negativi hanno coperto percorsi fuori perimetro, scritture, ordinali non validi, pin mancanti, rollback e audio alterato."
       },
       "dataSHA256": "e52313d4333b5cc8433dec877a80011c23ccc0237a65ab8320c7789a8cc98deb"
+    },
+    {
+      "@id": "#macos-direct-4-2-32-4-2-33",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.32",
+      "buildNumber": "4.2.33",
+      "revision": "5cce217",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f16",
+      "@type": "Proposal",
+      "name": {
+        "en": "Acoustic candidate comparison in Studio",
+        "it": "Confronto di similarità acustica in Studio"
+      },
+      "identifier": "F16",
+      "priority": "P2",
+      "motivates": {
+        "@id": "#f16-feature"
+      },
+      "localMilestone": {
+        "@id": "#f16-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f16"
+    },
+    {
+      "@id": "#f16-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Acoustic candidate comparison in Studio",
+        "it": "Confronto di similarità acustica in Studio"
+      },
+      "description": {
+        "en": "Compare two prepared sources from the same Studio project. Screen a bounded prefix for similar audio at small offsets and report file SHA-256 separately.",
+        "it": "Confronta due sorgenti preparate dello stesso progetto Studio. Esamina un prefisso limitato, misura la similarità a piccoli scostamenti e riporta separatamente SHA-256 dei file."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f16"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f16"
+      },
+      "exposedIn": {
+        "@id": "#f16-surface"
+      },
+      "governedBy": [
+        {
+          "@id": "#f16-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f16-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f16-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f16-macos-direct"
+      }
+    },
+    {
+      "@id": "#f16-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Compare sources in Studio Assets",
+        "it": "Confronta sorgenti nelle risorse Studio"
+      },
+      "command": "Compare sources",
+      "description": {
+        "en": "Compare two prepared sources from the same Studio project. Screen a bounded prefix for similar audio at small offsets and report file SHA-256 separately.",
+        "it": "Confronta due sorgenti preparate dello stesso progetto Studio. Esamina un prefisso limitato, misura la similarità a piccoli scostamenti e riporta separatamente SHA-256 dei file."
+      }
+    },
+    {
+      "@id": "#f16-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Unsigned acoustic comparison report",
+        "it": "Report di confronto acustico non firmato"
+      },
+      "description": {
+        "en": "Records the exact saved revision and prepared inputs, threshold, alignment interval, abstention and pending human review without persisting audio features.",
+        "it": "Registra revisione e media preparati, soglia, intervallo allineato, astensione e revisione umana in attesa, senza memorizzare le caratteristiche audio."
+      }
+    },
+    {
+      "@id": "#f16-control",
+      "@type": "Control",
+      "name": {
+        "en": "Sample comparison, byte identity and human review",
+        "it": "Confronto acustico, identità dei byte e revisione umana"
+      },
+      "description": {
+        "en": "A candidate describes agreement within a 30-second prefix and an offset up to 1.5 seconds after preprocessing. It requires a listening decision and carries no integrity or authenticity claim.",
+        "it": "Un candidato descrive la corrispondenza entro i primi 30 secondi e uno scarto fino a 1,5 secondi dopo la preparazione. Richiede ascolto e non attesta integrità o autenticità."
+      }
+    },
+    {
+      "@id": "#f16-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent acoustic comparison corpus",
+        "it": "Corpus indipendente per la similarità acustica"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Measure precision, recall and abstention on independent speech, music, edits, devices and codecs with altered and unrelated pairs.",
+        "it": "Misura precisione, recall e astensione su parlato, musica, montaggi, dispositivi e codec indipendenti, con coppie alterate e non correlate."
+      }
+    },
+    {
+      "@id": "#f16-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F16 · Acoustic candidate comparison in Studio",
+        "it": "F16 · Confronto di similarità acustica in Studio"
+      },
+      "feature": {
+        "@id": "#f16-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f16"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-32-4-2-33"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f16-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f16-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f16"
+    },
+    {
+      "@id": "#f16-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Studio tests with synthetic speech in two languages",
+        "it": "Test in Studio firmato con parlato sintetico in due lingue"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-32-4-2-33"
+      },
+      "verifies": {
+        "@id": "#f16-control"
+      },
+      "observedOn": {
+        "@id": "#f16-surface"
+      },
+      "description": {
+        "en": "On 38 paired IT/EN synthetic examples, 14 expected candidates were found, 20 unrelated pairs scored below threshold and four controls abstained. The local end-to-end p95 for already prepared sources was 44 ms on the test Mac.",
+        "it": "Su 38 coppie sintetiche IT/EN ha trovato 14 candidati attesi, 20 coppie non correlate erano sotto soglia e quattro controlli hanno prodotto astensione. Il p95 locale su sorgenti già preparate era 44 ms sul Mac di prova."
+      },
+      "dataSHA256": "199fe9e2e99920cbb26e0e4702b802a5a5eaecb9411e52ce81a23ba4ba820aed"
     }
   ]
 }
