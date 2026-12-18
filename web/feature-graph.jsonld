@@ -1530,8 +1530,11 @@
         }
       ],
       "description": {
-        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision.",
-        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio."
+        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes.",
+        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip."
+      },
+      "supportedBy": {
+        "@id": "#f05-reviewer-preflight-qa"
       }
     },
     {
@@ -4538,6 +4541,51 @@
         "it": "Studio firmato ha esportato due clip e mostrato l’anteprima di un FCPXML compatibile modificato. La clip è passata dal campione 12.000 al 12.960 in una nuova revisione che conserva taglio e gain. Il report collega entrambe le revisioni e l’impronta dell’XML rientrato."
       },
       "dataSHA256": "84e4be8e312c7f581a9b383fca11396adc087bfbdf637b1eb46cd825ad7d9007"
+    },
+    {
+      "@id": "#macos-direct-4-2-39-4-2-40",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.39",
+      "buildNumber": "4.2.40",
+      "revision": "e2d24a1",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-reviewer-preflight-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Studio reviewer handoff preflight",
+        "it": "Preflight di consegna in Studio firmato"
+      },
+      "description": {
+        "en": "The signed app checked two synthetic voice sources, one muted and one unused in the timeline. The missing declaration produced a hold. The downloaded unsigned preflight bound the original revision without exposing the script or licence reference. Recipient authorization remains unrecorded.",
+        "it": "L’app firmata ha verificato due sorgenti vocali sintetiche, una muta e una assente dalla timeline. La dichiarazione mancante ha prodotto un esito di blocco. Il preflight non firmato ha legato la revisione originale senza esporre copione o riferimento di licenza. L’autorizzazione del destinatario resta da registrare."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-39-4-2-40"
+      },
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-private-evidence"
+        }
+      ],
+      "dataSHA256": "5fa4d5646ba0e4756d64badef5aa997332684b96ff306543e1448b311befd641"
     }
   ]
 }
