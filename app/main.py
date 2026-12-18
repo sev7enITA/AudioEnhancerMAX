@@ -39,7 +39,7 @@ from app.models.schemas import (
     VoiceProfileEnrollRequest, VoiceProfileUpdateRequest,
     SpeechEditorAnalyzeRequest, SpeechEditorUpdateRequest, SpeechEditorRenderRequest,
     SpeechEditorManualEditRequest, RevisionRequest, RuntimePrivacySettingsRequest,
-    ProjectCapsuleRequest, BlindABReviewRequest, SavedWorkspaces,
+    ProjectCapsuleRequest, BlindABReviewRequest, SavedWorkspaces, UsageProfileSettings,
 )
 from app.models.music import MusicBriefRequest, MusicRefineRequest
 from app.utils.audio_io import (
@@ -293,6 +293,29 @@ async def update_runtime_privacy_settings(request: RuntimePrivacySettingsRequest
         if not APP_STORE_MODE:
             from desktop.companion.control import suspend_workers
             suspend_workers()
+    return settings
+
+
+@app.get("/api/settings/usage-profile")
+def load_usage_profile(request: Request) -> UsageProfileSettings | None:
+    _require_local_credentials_request(request, "Usage profiles")
+    try:
+        return UsageProfileSettings.model_validate_json((DATA_DIR / "usage-profile.json").read_bytes())
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "Could not load the usage profile.") from exc
+
+
+@app.put("/api/settings/usage-profile")
+def save_usage_profile(request: Request, settings: UsageProfileSettings) -> UsageProfileSettings:
+    _require_local_credentials_request(request, "Usage profiles")
+    from app.services.artifact_store import atomic_json
+
+    try:
+        atomic_json(DATA_DIR / "usage-profile.json", settings.model_dump())
+    except OSError as exc:
+        raise HTTPException(503, "Could not save the usage profile.") from exc
     return settings
 
 

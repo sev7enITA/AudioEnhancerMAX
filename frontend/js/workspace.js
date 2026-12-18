@@ -63,6 +63,7 @@
         byId('open-another-source').disabled = busy;
         byId('close-studio-source').disabled = busy;
         byId('upload-zone').disabled = busy;
+        byId('studio-home-clean').disabled = busy;
         byId('go-to-rendered-export').hidden = !hasRevision;
         byId('go-to-rendered-export').disabled = busy;
         byId('download-original-audio').disabled = busy;
@@ -572,6 +573,12 @@
     const search = byId('command-search-input');
     const commandResults = byId('command-search-results');
 
+    function openClean() {
+        switchPanel('upload-panel');
+        if (state.fileId) selectStage('clean', true);
+        else byId('upload-zone').click();
+    }
+
     function renderCommands() {
         const needle = search.value.trim().toLowerCase();
         const targets = [...document.querySelectorAll('#workspace-dock .sidebar-nav-item[data-panel]')];
@@ -587,11 +594,7 @@
             {
                 label: 'Clean up audio',
                 visible: true,
-                run: () => {
-                    switchPanel('upload-panel');
-                    if (state.fileId) selectStage('clean', true);
-                    else byId('upload-zone').click();
-                },
+                run: openClean,
             },
         ];
         commandResults.replaceChildren();
@@ -730,7 +733,9 @@
     byId('workspace-history-reload').addEventListener('click', () => loadHistory());
     historyOlder.addEventListener('click', () => loadHistory(true));
     const verifier = byId('credentials-inspector');
-    const verifierButtons = [byId('home-verify-content'), byId('studio-verify-credentials')];
+    const homeVerifierButton = byId('home-verify-content');
+    const sessionVerifierButton = byId('studio-verify-credentials');
+    const verifierButtons = [homeVerifierButton, sessionVerifierButton];
     let verificationTrigger;
     function openVerifier(trigger = document.activeElement) {
         if (verifier.hidden) return false;
@@ -760,12 +765,13 @@
     });
 
     function syncVerifierButtons() {
-        for (const button of verifierButtons) button.hidden = verifier.hidden;
+        homeVerifierButton.disabled = verifier.hidden;
+        sessionVerifierButton.hidden = verifier.hidden;
     }
     const credentialObserver = new MutationObserver(syncVerifierButtons);
     credentialObserver.observe(verifier, {attributes: true, attributeFilter: ['hidden']});
     syncVerifierButtons();
 
-    window.aemWorkspace = {selectStage, attachWaveform, refreshTransport, refreshSession, refreshPresets, refreshRecipe, refreshHistory, sourceOpened, sourceClosed, resultOpened, showSourceAnalysis, seekTranscriptWord, openVerifier};
+    window.aemWorkspace = {selectStage, attachWaveform, refreshTransport, refreshSession, refreshPresets, refreshRecipe, refreshHistory, sourceOpened, sourceClosed, resultOpened, showSourceAnalysis, seekTranscriptWord, openClean, openVerifier};
     refreshSession();
 })();

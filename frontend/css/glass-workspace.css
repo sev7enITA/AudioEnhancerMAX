@@ -219,7 +219,7 @@ body:has(#project-studio-panel.active) .main-content {
     cursor: pointer;
 }
 .studio-home-action[hidden] { display: none; }
-.studio-home-action:hover {
+.studio-home-action:hover:not(:disabled) {
     background: #1c4557;
     border-color: var(--workbench-highlight);
 }
@@ -245,12 +245,20 @@ body:has(#project-studio-panel.active) .main-content {
     background: #163b4b;
 }
 .studio-home-workflows { grid-column: 1 / -1; min-width: 0; }
-.studio-home-workflows h2 { font-size: .94rem; color: var(--text-secondary); }
 .studio-home-workflow-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+    gap: 12px;
 }
+.studio-home-workflow-list .studio-home-action { min-height: 76px; }
+.studio-home-action:disabled { opacity: .63; cursor: default; }
+.studio-home-action:disabled .studio-home-chevron { visibility: hidden; }
+.studio-home-action[data-usage-recommended]:not(:disabled) {
+    border-inline-start: 3px solid var(--accent-primary-light);
+    padding-inline-start: 12px;
+}
+.studio-home-transcribe { align-self: flex-start; margin-top: 10px; }
+.usage-profile-note { margin: 4px 0 0; color: var(--text-secondary); font-size: .85rem; }
 .studio-home-recent ul { list-style: none; padding: 0; margin: 0; }
 .studio-home-recent li + li { border-top: 1px solid var(--workbench-edge); }
 .studio-home-recent li button {

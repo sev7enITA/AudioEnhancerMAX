@@ -303,6 +303,10 @@ body {
     white-space: normal;
 }
 .desktop-tool-tray .sidebar-nav-item::before { display: none; }
+.desktop-tool-tray .sidebar-nav-item[data-usage-recommended]:not([hidden]):not(:disabled) {
+    box-shadow: inset 3px 0 var(--accent-primary-light);
+}
+
 .desktop-tool-tray .studio-system-nav {
     display: flex;
     align-items: center;

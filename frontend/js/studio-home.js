@@ -78,9 +78,12 @@
     sample.addEventListener('click', () =>
         openInStudio(() => window.aemStudioProjects.openSample(), 'Opening the sample project…', sample));
     retry.addEventListener('click', refresh);
-    document.getElementById('studio-home-new-project').addEventListener('click', () => {
+    document.getElementById('studio-home-clean').addEventListener('click', () => {
+        window.aemWorkspace.openClean();
+    });
+    document.getElementById('studio-home-edit').addEventListener('click', () => {
         switchPanel('project-studio-panel');
-        document.getElementById('studio-project-new').click();
+        document.getElementById('project-studio-title').focus({preventScroll: true});
     });
     transcribeButton.addEventListener('click', () => {
         transcribe.click();

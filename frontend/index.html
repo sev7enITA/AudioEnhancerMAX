@@ -81,6 +81,18 @@
         <button class="dock-search" type="button" id="command-search-button" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
             <img src="/static/img/icons/search.svg" alt=""><span>Find a tool</span><kbd aria-hidden="true">⌘K</kbd>
         </button>
+        <details class="desktop-tool-profile">
+            <summary data-tip="Choose what the app highlights.">Usage profile</summary>
+            <div class="sidebar-intent-selector">
+                <label class="sr-only" for="user-intent-select">Usage profile</label>
+                <select class="sidebar-intent-select" id="user-intent-select" data-usage-profile-select>
+                    <option value="all">All tools</option>
+                    <option value="creator">Creator / Podcast</option>
+                    <option value="studio">Studio / Editing</option>
+                    <option value="verification">Verification / Custody</option>
+                </select>
+            </div>
+        </details>
         <details id="desktop-tool-directory" class="dock-tool-directory" open>
             <summary>All tools</summary>
             <div class="dock-directory-groups">
@@ -134,20 +146,6 @@
         </button>
     </div>
 
-        <details class="desktop-tool-profile">
-            <summary data-tip="Filter the Tools menu to match the kind of work you do.">Tool profile</summary>
-            <div class="sidebar-intent-selector">
-                <label class="sr-only" for="user-intent-select">Tool profile</label>
-                <select class="sidebar-intent-select" id="user-intent-select" onchange="applyIntentProfile(this.value)">
-                    <option value="all">All tools</option>
-                    <option value="podcast">Podcast &amp; voice cleanup</option>
-                    <option value="analysis">Transcription &amp; analysis</option>
-                    <option value="expert">Cluster &amp; DSP engineering</option>
-                    <option value="secure">Watermark &amp; local reports</option>
-                </select>
-                <div class="intent-indicator-badge" id="intent-badge" hidden>Full Mode</div>
-            </div>
-        </details>
     <div class="sidebar-section studio-system-nav">
         <button class="sidebar-nav-item" type="button" data-panel="settings-panel" data-tip="Review privacy preferences, available engines, and system readiness." onclick="switchPanel('settings-panel', this)">
             <span class="icon"><img class="icon-img" src="/static/img/icons/settings.svg" alt="" aria-hidden="true"></span> Settings
@@ -176,12 +174,28 @@
         <section class="studio-welcome" id="studio-welcome" aria-labelledby="studio-welcome-title">
             <header class="studio-home-heading">
                 <h1 id="studio-welcome-title">Home</h1>
-                <button class="btn btn-secondary" id="home-verify-content" type="button" aria-controls="credentials-inspector" aria-expanded="false"
-                    data-tip="Check the C2PA Content Credentials, signature and provenance information available in the file." hidden>
-                    <img class="icon-img btn-icon-svg" src="/static/img/icons/content-credentials.svg" alt="">
-                    Verify C2PA
-                </button>
             </header>
+            <section class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
+                <h2 class="sr-only" id="studio-home-workflows-heading">Start a workflow</h2>
+                <span id="usage-profile-recommended" hidden>Recommended for your usage profile.</span>
+                <div class="studio-home-workflow-list">
+                    <button class="studio-home-action" id="studio-home-clean" data-usage-action="creator" type="button">
+                        <img src="/static/img/icons/workspace-clean.svg" alt="">
+                        <span><strong>Clean</strong><small>Open audio and preview cleanup.</small></span>
+                        <span class="studio-home-chevron" aria-hidden="true"></span>
+                    </button>
+                    <button class="studio-home-action" id="studio-home-edit" data-usage-action="studio" type="button">
+                        <img src="/static/img/icons/workspace-cut.svg" alt="">
+                        <span><strong>Edit</strong><small>Arrange, trim, and mix in Studio.</small></span>
+                        <span class="studio-home-chevron" aria-hidden="true"></span>
+                    </button>
+                    <button class="studio-home-action" id="home-verify-content" data-usage-action="verification" type="button" aria-controls="credentials-inspector" aria-expanded="false" disabled>
+                        <img src="/static/img/icons/content-credentials.svg" alt="">
+                        <span><strong>Verify</strong><small>Check a file’s fingerprint and credentials.</small></span>
+                        <span class="studio-home-chevron" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </section>
             <section class="studio-home-import" aria-labelledby="studio-home-import-heading">
                 <h2 id="studio-home-import-heading">Open a recording</h2>
                 <p>Listen to the source, preview cleanup, and export a revision.</p>
@@ -190,6 +204,7 @@
                     <span><strong>Choose a file</strong><small>or drag audio or video here</small></span>
                 </button>
                 <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
+                <button class="btn btn-sm btn-ghost studio-home-transcribe" id="studio-home-transcribe" type="button">Transcribe speech</button>
             </section>
             <section class="studio-home-recent" id="studio-recent" aria-labelledby="studio-recent-heading">
                 <h2 id="studio-recent-heading">Recent projects</h2>
@@ -201,21 +216,6 @@
                     <span class="studio-home-chevron" aria-hidden="true"></span>
                 </button>
                 <button class="btn btn-sm btn-secondary" id="studio-recent-retry" type="button" hidden>Try again</button>
-            </section>
-            <section class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
-                <h2 id="studio-home-workflows-heading">Start a workflow</h2>
-                <div class="studio-home-workflow-list">
-                    <button class="studio-home-action" id="studio-home-new-project" type="button">
-                        <img src="/static/img/icons/workspace-capsule.svg" alt="">
-                        <span><strong>New Studio project</strong><small>Record, arrange, or mix on multiple tracks.</small></span>
-                        <span class="studio-home-chevron" aria-hidden="true"></span>
-                    </button>
-                    <button class="studio-home-action" id="studio-home-transcribe" type="button">
-                        <img src="/static/img/icons/workspace-transcribe.svg" alt="">
-                        <span><strong>Transcribe speech</strong><small>Turn a recording into text with timestamps.</small></span>
-                        <span class="studio-home-chevron" aria-hidden="true"></span>
-                    </button>
-                </div>
             </section>
         </section>
         <div id="studio-session" class="studio-session" hidden>
@@ -2008,6 +2008,20 @@ Start with a description. Refine styles, instruments and arrangement as needed."
     </div>
     <div class="panel-body settings-grid">
         <div class="settings-group">
+            <h3>Usage profile</h3>
+            <div class="setting-item">
+                <label for="settings-usage-profile">Highlight tools for</label>
+                <select class="setting-select" id="settings-usage-profile" data-usage-profile-select aria-describedby="usage-profile-note">
+                    <option value="all">All tools</option>
+                    <option value="creator">Creator / Podcast</option>
+                    <option value="studio">Studio / Editing</option>
+                    <option value="verification">Verification / Custody</option>
+                </select>
+            </div>
+            <p class="usage-profile-note" id="usage-profile-note">All activities have equal emphasis.</p>
+            <p class="usage-profile-note" id="usage-profile-status" role="status" hidden></p>
+        </div>
+        <div class="settings-group">
             <h3><img class="icon-img heading-icon" src="/static/img/icons/desktop-node.svg" alt="" aria-hidden="true">Processing</h3>
             <div class="setting-item">
                 <label for="setting-output-format">Default Output Format</label>
@@ -2450,6 +2464,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-dubbing.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
+<script src="/static/js/usage-profile.js"></script>
 <script src="/static/js/companion.js"></script>
 <script src="/static/js/music-assistant.js?v=1"></script>
 <script src="/static/js/workspace-dock.js"></script>

@@ -1,7 +1,7 @@
 """
 AudioEnhancerMAX by Fd - Pydantic Schemas
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List, Dict, Any, Literal
 from enum import Enum
 
@@ -160,6 +160,11 @@ class RuntimePrivacySettingsRequest(BaseModel):
     external_services_allowed: bool = Field(strict=True)
     ollama_editorial_allowed: bool = Field(strict=True)
     trusted_lan_processing_allowed: bool = Field(strict=True)
+
+
+class UsageProfileSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    profile: Literal["all", "creator", "studio", "verification"]
 
 
 WorkspaceTool = Literal[
