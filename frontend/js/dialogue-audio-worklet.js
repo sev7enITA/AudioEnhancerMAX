@@ -1,3 +1,5 @@
+import {DialogueMicrophone} from './dialogue-microphone-worklet.js';
+
 class DialogueAudio extends AudioWorkletProcessor {
     constructor() {
         super();
@@ -14,28 +16,36 @@ class DialogueAudio extends AudioWorkletProcessor {
         this.controls = [];
         this.finalFrame = null;
         this.ended = false;
+        this.microphone = new DialogueMicrophone();
         this.port.onmessage = ({data}) => {
             if (data.type === 'pcm') {
                 this.queue.push(data.pcm);
                 this.buffered += data.pcm.length;
             } else if (data.type === 'end') {
                 this.finalFrame = data.frame;
+            } else if (data.type === 'microphone') {
+                this.microphone.enable(data.enabled);
             } else {
                 this.controls.push(data);
             }
         };
     }
 
-    process(_inputs, outputs) {
+    process(inputs, outputs) {
         const channel = outputs[0]?.[0];
         if (!channel || this.ended) return true;
         for (const control of this.controls.splice(0)) {
             this.state = control.type === 'interrupt' ? 'paused' : 'playing';
             this.port.postMessage({type:'control', id:control.id, frame:this.cursor, graphFrame:currentFrame});
         }
-        if (this.state === 'paused') return true;
+        if (this.state === 'playing') this.play(channel);
+        this.microphone.process(inputs[0]?.[0], channel, currentFrame, this.port);
+        return true;
+    }
+
+    play(channel) {
         if (!this.primed) {
-            if (this.buffered < sampleRate / 10 && this.finalFrame === null) return true;
+            if (this.buffered < sampleRate / 10 && this.finalFrame === null) return;
             this.primed = true;
         }
         let written = 0;
@@ -73,7 +83,6 @@ class DialogueAudio extends AudioWorkletProcessor {
             if (empty && !this.waiting && this.firstSignal) this.underruns++;
             this.waiting = empty;
         }
-        return true;
     }
 }
 

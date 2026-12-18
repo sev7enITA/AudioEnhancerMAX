@@ -115,3 +115,49 @@ def test_live_can_stop_without_finalizing_a_mix(local, tmp_path):
             pass
         assert item["report"]["status"] == "stopped" and item["report"]["render"] is None
         assert not list(tmp_path.glob("*.wav"))
+
+
+def test_voice_controls_are_bound_to_detector_edges_without_saving_input(local, monkeypatch, tmp_path):
+    class Detector:
+        blocks = 0
+        echo_blocks = 0
+        policy = {"engine": "test"}
+
+        def detect(self, packet):
+            self.blocks += 1
+            return {"edge": "speech_start" if self.blocks == 1 else "speech_end",
+                    "candidate_graph_frame": packet[0], "detected_graph_frame": packet[0] + 768}
+
+    monkeypatch.setattr(dialogue_live.dialogue_voice_activity, "VoiceActivity", Detector)
+
+    def receive(wire, kind):
+        while (item := wire.receive_json())["type"] == "audio":
+            pass
+        assert item["type"] == kind, item
+        return item
+
+    with connect(local) as wire:
+        wire.send_json(START)
+        assert wire.receive_json()["type"] == "start"
+        assert wire.receive_json()["type"] == "audio"
+        wire.send_json({"type": "microphone_on", "capture_id": 1, "echo_cancellation": True})
+        assert receive(wire, "microphone_ready")["capture_id"] == 1
+        wire.send_bytes(b"synthetic test marker")
+        edge = receive(wire, "voice_edge")["event"]
+        wire.send_json({"type": "interrupt", "id": 1, "source": "voice", "edge_id": edge["id"]})
+        assert receive(wire, "ack")["event"]["source"] == "voice"
+        wire.send_json({"type": "checkpoint", "id": 1, "frame": 120})
+        wire.send_bytes(b"next synthetic test marker")
+        edge = receive(wire, "voice_edge")["event"]
+        wire.send_json({"type": "resume", "id": 2, "source": "voice", "edge_id": edge["id"], "frame": 120})
+        assert receive(wire, "ack")["event"]["resume_frame"] == 120
+        wire.send_json({"type": "stop"})
+        report = receive(wire, "receipt")["report"]
+
+    assert report["status"] == "stopped"
+    assert report["voice_interruption"]["microphone_audio_saved"] is False
+    assert report["voice_interruption"]["captures"][0]["blocks"] == 2
+    assert [entry["source"] for entry in report["events"]] == ["voice", "voice"]
+    assert "synthetic test marker" not in json.dumps(report)
+    for artifact in tmp_path.glob("*"):
+        assert b"synthetic test marker" not in artifact.read_bytes()

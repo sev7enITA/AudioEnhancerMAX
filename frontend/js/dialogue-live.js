@@ -2,6 +2,8 @@ window.aemDialogueLive = function (controls, tell) {
     const interrupt = controls.querySelector('[data-live-interrupt]');
     const resume = controls.querySelector('[data-live-resume]');
     const stopButton = controls.querySelector('[data-live-stop]');
+    const voice = controls.querySelector('[data-live-voice]');
+    const voiceStatus = document.getElementById('dialogue-microphone-status');
     const evidence = controls.querySelector('[data-live-evidence]');
     const RATE = 24000;
     const milliseconds = value => Math.round(value * 100) / 100;
@@ -14,9 +16,15 @@ window.aemDialogueLive = function (controls, tell) {
         interrupt.disabled = phase !== 'playing';
         resume.disabled = phase !== 'paused';
         stopButton.disabled = phase === 'stopping' || phase === 'finishing';
+        voice.hidden = !phase || !navigator.mediaDevices?.getUserMedia;
+        voice.disabled = !phase || ['opening', 'stopping', 'finishing'].includes(phase);
+        voice.setAttribute('aria-pressed', String(Boolean(active?.mic)));
+        voice.textContent = active?.mic ? 'Turn off microphone' : 'Enable voice interruption';
+        if (!phase) voiceStatus.hidden = true;
     }
 
     function closeAudio(session) {
+        stopMicrophone(session);
         if (session.node) session.node.disconnect();
         if (session.context.state !== 'closed') void session.context.close().catch(() => {});
     }
@@ -57,7 +65,8 @@ window.aemDialogueLive = function (controls, tell) {
             return null;
         }
         const ready = context.resume().then(() => null, error => error);
-        active = {context, ready, started, phase:'opening', offset:0, events:[], checkpoint:null, pending:null};
+        active = {context, ready, started, phase:'opening', offset:0, events:[], checkpoint:null, pending:null,
+            captureId:0, voiceOwner:null, lastUsedEdge:0};
         buttons();
         return active;
     }
@@ -66,18 +75,92 @@ window.aemDialogueLive = function (controls, tell) {
         session.socket.send(JSON.stringify(packet));
     }
 
-    function control(kind) {
+    function microphoneStatus(message) {
+        voiceStatus.hidden = !message;
+        voiceStatus.textContent = message;
+    }
+
+    function stopMicrophone(session, notify = false, message = '') {
+        const mic = session.mic;
+        if (!mic) return;
+        session.mic = null;
+        session.latestEdge = session.voiceOwner = null;
+        mic.source?.disconnect();
+        mic.media?.getTracks().forEach(track => track.stop());
+        session.node?.port.postMessage({type:'microphone', enabled:false});
+        if (notify && mic.requested && session.socket?.readyState === WebSocket.OPEN) {
+            transmit(session, {type:'microphone_off'});
+        }
+        microphoneStatus(message);
+        if (active === session) buttons();
+    }
+
+    async function toggleMicrophone() {
+        const session = active;
+        if (!session || voice.disabled) return;
+        if (session.mic) {
+            stopMicrophone(session, true, 'Microphone off. The playback controls are available.');
+            return;
+        }
+        const mic = {id:++session.captureId};
+        session.mic = mic;
+        buttons();
+        microphoneStatus('Requesting microphone access for local speech detection…');
+        try {
+            const media = await navigator.mediaDevices.getUserMedia({video:false, audio:{
+                echoCancellation:true, noiseSuppression:true, autoGainControl:false, channelCount:{ideal:1},
+            }});
+            if (session.mic !== mic || active !== session || session.phase === 'finishing') {
+                media.getTracks().forEach(track => track.stop());
+                return;
+            }
+            mic.media = media;
+            const track = media.getAudioTracks()[0];
+            if (!track || track.readyState !== 'live') throw new Error('No active microphone.');
+            track.addEventListener('ended', () => {
+                if (session.mic === mic) stopMicrophone(session, true, 'Microphone disconnected. Use the playback controls.');
+            }, {once:true});
+            mic.requested = true;
+            transmit(session, {type:'microphone_on', capture_id:mic.id,
+                echo_cancellation:track.getSettings?.().echoCancellation ?? null});
+        } catch {
+            if (session.mic === mic) stopMicrophone(session, false, 'Microphone access is unavailable. Use the playback controls.');
+        }
+    }
+
+    function control(kind, edge = null) {
         const session = active;
         if (!session || session.phase !== (kind === 'interrupt' ? 'playing' : 'paused')) return;
-        const entry = {id:session.events.length + 1, type:kind, sentAt:performance.now()};
+        const entry = {id:session.events.length + 1, type:kind, sentAt:performance.now(),
+            source:edge ? 'voice' : 'manual'};
+        if (edge) {
+            entry.edge_id = edge.id;
+            entry.detected_graph_frame = edge.detected_graph_frame;
+            entry.candidate_graph_frame = edge.candidate_graph_frame;
+            session.lastUsedEdge = edge.id;
+        } else if (session.latestEdge) {
+            session.lastUsedEdge = session.latestEdge.id;
+        }
+        session.voiceOwner = kind === 'interrupt' && edge ? edge.capture_id : null;
         session.events.push(entry);
         session.pending = entry;
         session.phase = kind === 'interrupt' ? 'interrupting' : 'resuming';
         buttons();
         session.node.port.postMessage({type:kind, id:entry.id});
-        const packet = {type:kind, id:entry.id};
+        const packet = {type:kind, id:entry.id, source:entry.source};
+        if (edge) packet.edge_id = edge.id;
         if (kind === 'resume') packet.frame = session.checkpoint;
         transmit(session, packet);
+    }
+
+    function reactToVoice(session) {
+        const edge = session.latestEdge;
+        if (!edge || edge.id <= session.lastUsedEdge || edge.capture_id !== session.mic?.id) return;
+        if (session.context.currentTime * RATE - edge.detected_graph_frame > RATE / 2) return;
+        if (edge.edge === 'speech_start' && session.phase === 'playing') control('interrupt', edge);
+        if (edge.edge === 'speech_end' && session.phase === 'paused' && session.voiceOwner === edge.capture_id) {
+            control('resume', edge);
+        }
     }
 
     function finishControl(session) {
@@ -86,11 +169,12 @@ window.aemDialogueLive = function (controls, tell) {
         session.pending = null;
         session.phase = entry.type === 'interrupt' ? 'paused' : 'playing';
         if (session.phase === 'paused') {
-            tell(`Live audio interrupted · output ≈ ${Math.round(entry.estimated_output_ms)} ms · frame ${entry.frame}`);
+            tell(`Live audio interrupted${entry.source === 'voice' ? ' by speech' : ''} · frame ${entry.frame}`);
         } else {
-            tell(`Live audio resumed · frame ${entry.frame}`);
+            tell(`Live audio resumed${entry.source === 'voice' ? ' after silence' : ''} · frame ${entry.frame}`);
         }
         buttons();
+        reactToVoice(session);
     }
 
     function output(session, graphFrame) {
@@ -99,7 +183,14 @@ window.aemDialogueLive = function (controls, tell) {
 
     function graphEvent(session, packet) {
         if (session.phase === 'stopping') return;
-        if (packet.type === 'signal') {
+        if (packet.type === 'microphone') {
+            if (!session.mic?.running) return;
+            if (session.socket.bufferedAmount > 24576) {
+                stopMicrophone(session, true, 'Speech detection fell behind. Use the playback controls.');
+            } else {
+                session.socket.send(packet.data);
+            }
+        } else if (packet.type === 'signal') {
             session.first = milliseconds(Math.max(0, output(session, packet.graphFrame).time - session.started));
             if (session.phase === 'playing') tell(`Live audio playing · first audio ≈ ${Math.round(session.first)} ms`);
         } else if (packet.type === 'played') {
@@ -121,6 +212,7 @@ window.aemDialogueLive = function (controls, tell) {
             finishControl(session);
         } else if (packet.type === 'finish') {
             session.phase = 'finishing';
+            stopMicrophone(session);
             if (session.pending) {
                 session.pending.playback_finished_before_control = true;
                 session.pending = null;
@@ -184,7 +276,7 @@ window.aemDialogueLive = function (controls, tell) {
             if (active !== session || session.phase === 'stopping') throw aborted();
             if (audioError) throw new Error('The browser could not start live audio playback.');
             const node = new AudioWorkletNode(session.context, 'aem-dialogue-audio', {
-                numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[1],
+                numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit', outputChannelCount:[1],
             });
             session.node = node;
             node.connect(session.context.destination);
@@ -219,6 +311,18 @@ window.aemDialogueLive = function (controls, tell) {
                             if (!entry || packet.event.id !== entry.id) throw new Error('The live server acknowledgement is inconsistent.');
                             entry.server_ack_ms = milliseconds(performance.now() - entry.sentAt);
                             if (session.phase !== 'finishing') finishControl(session);
+                        } else if (packet.type === 'microphone_ready' && session.mic?.id === packet.capture_id) {
+                            const mic = session.mic;
+                            mic.source = session.context.createMediaStreamSource(mic.media);
+                            mic.source.connect(node);
+                            mic.running = true;
+                            node.port.postMessage({type:'microphone', enabled:true});
+                            microphoneStatus('Microphone on · speech pauses playback and silence resumes it.');
+                        } else if (packet.type === 'microphone_unavailable' && session.mic?.id === packet.capture_id) {
+                            stopMicrophone(session, false, 'Local speech detection is unavailable. Use the playback controls.');
+                        } else if (packet.type === 'voice_edge' && session.mic?.id === packet.event.capture_id) {
+                            session.latestEdge = packet.event;
+                            reactToVoice(session);
                         } else if (packet.type === 'receipt') {
                             if (packet.report.session_id !== session.id) throw new Error('The live session receipt is inconsistent.');
                             const browser = publish(session, packet);
@@ -246,5 +350,9 @@ window.aemDialogueLive = function (controls, tell) {
     interrupt.addEventListener('click', () => control('interrupt'));
     resume.addEventListener('click', () => control('resume'));
     stopButton.addEventListener('click', stop);
+    voice.addEventListener('click', () => void toggleMicrophone());
+    document.addEventListener('visibilitychange', () => {
+        if (active && document.hidden) stopMicrophone(active, true, 'Microphone off while Dialogue is in the background.');
+    });
     return {begin, clear, stop, stream};
 };

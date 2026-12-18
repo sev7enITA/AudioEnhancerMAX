@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from app.config import APP_STORE_MODE
 from app.models.schemas import DialogueRequest
-from app.services import audio_preview, dialogue
+from app.services import audio_preview, dialogue, dialogue_voice_activity
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
 from app.utils.audio_io import get_output_path
@@ -39,10 +39,12 @@ def authorized(socket: WebSocket) -> bool:
     )
 
 
-async def read_message(socket: WebSocket, limit: int) -> dict:
+async def read_message(socket: WebSocket, limit: int, *, microphone: bool = False) -> dict | bytes:
     packet = await asyncio.wait_for(socket.receive(), timeout=IDLE_SECONDS)
     if packet["type"] == "websocket.disconnect":
         raise WebSocketDisconnect(packet.get("code", 1006))
+    if microphone and packet.get("bytes") is not None:
+        return packet["bytes"]
     raw = packet.get("text")
     if raw is None or len(raw) > limit:
         raise ValueError("Invalid live Dialogue message size or format.")
@@ -75,6 +77,10 @@ class Session:
         self.events = []
         self.digest = sha256()
         self.rendered = None
+        self.detector = None
+        self.microphone_runs = []
+        self.voice_edges = []
+        self.last_voice_command = 0
 
     def enqueue(self, packet):
         if self.cancelled.is_set():
@@ -138,6 +144,19 @@ class Session:
         self.command_id = command_id
         receipt = {"type": kind, "id": command_id, "received_ms": received_ms,
                    "ack_ms": self.preview.elapsed(), "sent_frame": self.sent, "reported_played_frame": self.played}
+        source = packet.get("source", "manual")
+        if source == "voice":
+            edge_id = packet.get("edge_id")
+            expected = "speech_start" if kind == "interrupt" else "speech_end"
+            if (type(edge_id) is not int or not self.last_voice_command < edge_id <= len(self.voice_edges)
+                    or self.voice_edges[edge_id - 1]["edge"] != expected
+                    or kind == "resume" and self.interruption["source"] != "voice"):
+                raise ValueError("The live command does not match local speech activity.")
+            self.last_voice_command = edge_id
+            receipt["edge_id"] = edge_id
+        elif source != "manual":
+            raise ValueError("The live command has an invalid source.")
+        receipt["source"] = source
         if kind == "interrupt":
             self.interruption = receipt
         else:
@@ -145,13 +164,77 @@ class Session:
         self.events.append(receipt)
         await self.socket.send_json({"type": "ack", "event": receipt})
 
+    def close_microphone(self, reason):
+        if self.detector is not None:
+            self.microphone_runs[-1].update(
+                ended_ms=self.preview.elapsed(), end_reason=reason,
+                blocks=self.detector.blocks, echo_suppressed_blocks=self.detector.echo_blocks,
+            )
+            self.detector = None
+
+    async def open_microphone(self, packet):
+        if self.detector is not None or len(self.microphone_runs) >= 32:
+            raise ValueError("The microphone must be off before enabling voice interruption.")
+        capture_id = packet.get("capture_id")
+        if type(capture_id) is not int or capture_id < 1:
+            raise ValueError("The microphone capture identifier is invalid.")
+        try:
+            self.detector = await asyncio.to_thread(dialogue_voice_activity.VoiceActivity)
+        except Exception:
+            LOG.exception("Local voice activity detector unavailable")
+            async with self.changed:
+                await self.socket.send_json({"type": "microphone_unavailable", "capture_id": capture_id})
+            return
+        echo = packet.get("echo_cancellation")
+        self.microphone_runs.append({
+            "capture_id": capture_id, "started_ms": self.preview.elapsed(),
+            "echo_cancellation": echo if type(echo) is bool else None,
+            "policy": self.detector.policy,
+        })
+        async with self.changed:
+            await self.socket.send_json({"type": "microphone_ready", "capture_id": capture_id, "policy": self.detector.policy})
+
+    async def microphone_block(self, packet):
+        if self.detector is None:
+            raise ValueError("Enable live voice interruption before sending microphone audio.")
+        capture_id = self.microphone_runs[-1]["capture_id"]
+        try:
+            edge = await asyncio.to_thread(self.detector.detect, packet)
+        except ValueError:
+            raise
+        except Exception:
+            LOG.exception("Local voice activity inference stopped")
+            async with self.changed:
+                self.close_microphone("detector_error")
+                await self.socket.send_json({"type": "microphone_unavailable", "capture_id": capture_id})
+            return
+        if edge:
+            if len(self.voice_edges) >= LIMIT:
+                async with self.changed:
+                    self.close_microphone("event_limit")
+                    await self.socket.send_json({"type": "microphone_unavailable", "capture_id": capture_id})
+                return
+            edge.update(id=len(self.voice_edges) + 1, capture_id=capture_id, elapsed_ms=self.preview.elapsed())
+            self.voice_edges.append(edge)
+            async with self.changed:
+                await self.socket.send_json({"type": "voice_edge", "event": edge})
+
     async def commands(self) -> tuple[str, str | None]:
         while True:
-            packet = await read_message(self.socket, 512)
+            packet = await read_message(self.socket, 512, microphone=True)
+            if isinstance(packet, bytes):
+                await self.microphone_block(packet)
+                continue
             received_ms = self.preview.elapsed()
             action = packet.get("type")
+            if action == "microphone_on":
+                await self.open_microphone(packet)
+                continue
             async with self.changed:
-                if action == "played":
+                if action == "microphone_off":
+                    self.close_microphone("disabled")
+                    await self.socket.send_json({"type": "microphone_off"})
+                elif action == "played":
                     frame = self.cursor(packet)
                     if self.cut is not None and frame != self.cut:
                         raise ValueError("The live audio cursor changed during interruption.")
@@ -187,6 +270,10 @@ class Session:
             "sample_rate": dialogue.RATE, "flow_window_frames": WINDOW, "source_queue_blocks": SOURCE_QUEUE_BLOCKS,
             "sent_frames": self.sent, "reported_played_frames": self.played,
             "delivered_pcm_sha256": self.digest.hexdigest(), "events": self.events,
+            "voice_interruption": {
+                "transport": "loopback_in_memory", "microphone_audio_saved": False,
+                "captures": self.microphone_runs, "edges": self.voice_edges,
+            },
             "elapsed_ms": self.preview.elapsed(),
             "render": self.rendered if status == "complete" else None,
         }
@@ -231,6 +318,7 @@ class Session:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
 
+        self.close_microphone(status)
         report = self.receipt(status)
         path = get_output_path(self.preview.id, "_dialogue_live", ".json")
         try:

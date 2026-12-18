@@ -44,6 +44,7 @@ La pagina pubblica indica 10.000 caratteri per generazione. La guida prodotto ne
 4. La build di sviluppo 4.2.13 (4.2.14) aggiunge il doppiaggio locale di scene Studio, con testo localizzato modificabile, timing in campioni e confronto di due mix che condividono gli effetti. Vedi [Doppiaggio locale in Project Studio](../../docs/studio-dubbing.md).
 5. La build di sviluppo 4.2.14 (4.2.15) riproduce le anteprime locali mentre Dialogue completa il copione o Studio miscela la timeline. I report identificano il PCM inviato e le misure dal server e dal browser. Vedi [Anteprima audio locale in streaming](../../docs/studio-streaming-preview.md).
 6. La build di sviluppo 4.2.15 (4.2.16) aggiunge il canale bidirezionale di Dialogue. Il player interrompe e riprende allo stesso frame, con misure distinte per il motore audio e il server. Vedi [Dialogue in streaming bidirezionale](../../docs/dialogue-live-stream.md).
+7. La build di sviluppo 4.2.16 (4.2.17) aggiunge il rilevamento locale della voce in Dialogue, con interruzione automatica e ripresa al silenzio. Vedi [Interruzione vocale automatica in Dialogue](../../docs/dialogue-voice-interruption.md).
 
 ## Verifica della build di sviluppo
 

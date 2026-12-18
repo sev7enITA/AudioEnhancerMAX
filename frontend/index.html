@@ -1733,9 +1733,11 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                         <div id="dialogue-live-controls" class="dialogue-actions" role="group" aria-label="Live Dialogue playback">
                             <button type="button" class="btn btn-secondary" data-live-interrupt hidden>Interrupt audio</button>
                             <button type="button" class="btn btn-primary" data-live-resume hidden>Resume audio</button>
+                            <button type="button" class="btn btn-secondary" aria-pressed="false" aria-describedby="dialogue-microphone-status" data-live-voice hidden>Enable voice interruption</button>
                             <button type="button" class="btn btn-secondary" data-live-stop hidden>End session</button>
                             <a class="btn btn-secondary" data-live-evidence hidden>Live session report</a>
                         </div>
+                        <p id="dialogue-microphone-status" class="speech-voice-status" role="status" hidden></p>
                         <p id="dialogue-status" class="speech-voice-status" role="status"></p>
                         <section id="dialogue-preview" hidden aria-labelledby="dialogue-preview-label">
                             <h3 id="dialogue-preview-label">Turn preview</h3>
