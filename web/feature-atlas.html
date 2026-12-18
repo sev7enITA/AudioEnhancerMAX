@@ -220,13 +220,13 @@
 </section>
 <section id="f13" aria-labelledby="f13-atlas-title">
 <h2 id="f13-atlas-title">F13 · Editable Studio FCPXML exchange</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
-<p>Package a saved Studio revision as an audio timeline with sample-accurate trims and relative prepared WAV media.</p>
-<p><strong>Next gate</strong> · Final Cut Pro import and round trip. Confirm media relinking and timing in Final Cut Pro, then test import back into Studio with the recipient workflow.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.38 build 4.2.39</p>
+<p>Export sample-accurate editable timing and relative PCM sources. Review a compatible returned FCPXML before applying timing changes in a new Studio revision.</p>
+<p><strong>Next gate</strong> · Final Cut Pro import and round trip. Test the export in Final Cut Pro and qualify which host re-export settings preserve media links, clip names, lanes and timing.</p>
 <p>Includes FCPXML, the complete prepared PCM WAVs and the exchange report. Mix settings, effects and captions are outside this export.</p>
 <h3>Controls and evidence</h3>
-<ul><li><strong>Explicit media scope and export hashes</strong> The interface discloses audio outside the trims. The report binds the exported XML, prepared media and ZIP to the saved revision. Approval requires a separate workflow.</li></ul>
-<section class="card" id="f13-local-qa"><div class="card-body"><h3>Signed Studio upload, exchange and DTD validation</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Studio UI exported two overlapping clips with exact sample trims and SHA-256 of the package. The FCPXML validated against Apple&#x27;s 1.10 DTD; the independent check resolved the WAV and its SHA-256.</p></div></section>
+<ul><li><strong>Explicit media scope and export hashes</strong> The exchange binds the saved project, relative media and XML digest. Timing review checks the source revision, source clip identities and exactly reviewed return bytes before saving a new revision.</li></ul>
+<section class="card" id="f13-return-timing-qa"><div class="card-body"><h3>Signed Studio review and application of returned timing</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Studio UI exported the two-clip exchange and previewed a compatible edited FCPXML. The reviewed clip moved from frame 12,000 to 12,960 in a new revision with original source trim and gain preserved. Both revisions and the returned XML digest are in the report.</p></div></section>
 <p><a href="experimental-labs.html#f13">Labs research proposal</a> · <a href="roadmap.html#f13" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f13-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f13-status">DFIR technical review</a></p>
 </section>
 <section id="f14" aria-labelledby="f14-atlas-title">

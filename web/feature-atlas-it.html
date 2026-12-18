@@ -220,13 +220,13 @@
 </section>
 <section id="f13" aria-labelledby="f13-atlas-title">
 <h2 id="f13-atlas-title">F13 · Scambio FCPXML modificabile da Studio</h2>
-<p><strong>QA locale</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
-<p>Esporta una revisione Studio come timeline audio con tagli al campione e percorsi relativi ai WAV preparati.</p>
-<p><strong>Prossima verifica</strong> · Importazione e round trip in Final Cut Pro. Verifica ricollegamento e timing in Final Cut Pro, poi prova il rientro in Studio con il flusso del destinatario.</p>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.38 build 4.2.39</p>
+<p>Esporta timing modificabile al campione e sorgenti PCM relative. Esamina un FCPXML compatibile di rientro prima di applicare le modifiche in una nuova revisione Studio.</p>
+<p><strong>Prossima verifica</strong> · Importazione e round trip in Final Cut Pro. Prova l’export in Final Cut Pro e verifica quali impostazioni di riesportazione conservano riferimenti, nomi delle clip, corsie e timing.</p>
 <p>Contiene FCPXML, WAV PCM preparati per intero e il report. Impostazioni del mix, effetti e sottotitoli sono fuori dal perimetro dell’export.</p>
 <h3>Controlli ed evidenze</h3>
-<ul><li><strong>Perimetro dei media e impronte dell’export</strong> L’interfaccia indica che il pacchetto contiene audio oltre i tagli. Il report collega XML, media preparati e ZIP alla revisione salvata. L’approvazione richiede un flusso separato.</li></ul>
-<section class="card" id="f13-local-qa"><div class="card-body"><h3>Scambio da Studio firmato e validazione DTD</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Studio firmato ha esportato due clip sovrapposte con tagli al campione e SHA-256 del pacchetto. Il documento ha superato la DTD Apple 1.10 e la verifica indipendente ha risolto WAV e SHA-256.</p></div></section>
+<ul><li><strong>Perimetro dei media e impronte dell’export</strong> Lo scambio collega progetto salvato, media relativi e impronta XML. La revisione del timing verifica revisione, identità delle clip e byte del rientro prima di salvare una nuova revisione.</li></ul>
+<section class="card" id="f13-return-timing-qa"><div class="card-body"><h3>Revisione e applicazione del timing in Studio firmato</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Studio firmato ha esportato due clip e mostrato l’anteprima di un FCPXML compatibile modificato. La clip è passata dal campione 12.000 al 12.960 in una nuova revisione che conserva taglio e gain. Il report collega entrambe le revisioni e l’impronta dell’XML rientrato.</p></div></section>
 <p><a href="experimental-labs-it.html#f13">Proposta in Experimental Labs</a> · <a href="roadmap.html#f13" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f13-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f13-status">Revisione tecnica DFIR</a></p>
 </section>
 <section id="f14" aria-labelledby="f14-atlas-title">

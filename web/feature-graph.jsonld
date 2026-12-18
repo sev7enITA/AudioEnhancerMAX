@@ -3095,8 +3095,8 @@
         "it": "Scambio FCPXML modificabile da Studio"
       },
       "description": {
-        "en": "Package a saved Studio revision as an audio timeline with sample-accurate trims and relative prepared WAV media.",
-        "it": "Esporta una revisione Studio come timeline audio con tagli al campione e percorsi relativi ai WAV preparati."
+        "en": "Export sample-accurate editable timing and relative PCM sources. Review a compatible returned FCPXML before applying timing changes in a new Studio revision.",
+        "it": "Esporta timing modificabile al campione e sorgenti PCM relative. Esamina un FCPXML compatibile di rientro prima di applicare le modifiche in una nuova revisione Studio."
       },
       "motivatedBy": {
         "@id": "#proposal-f13"
@@ -3160,8 +3160,8 @@
         "it": "Perimetro dei media e impronte dell’export"
       },
       "description": {
-        "en": "The interface discloses audio outside the trims. The report binds the exported XML, prepared media and ZIP to the saved revision. Approval requires a separate workflow.",
-        "it": "L’interfaccia indica che il pacchetto contiene audio oltre i tagli. Il report collega XML, media preparati e ZIP alla revisione salvata. L’approvazione richiede un flusso separato."
+        "en": "The exchange binds the saved project, relative media and XML digest. Timing review checks the source revision, source clip identities and exactly reviewed return bytes before saving a new revision.",
+        "it": "Lo scambio collega progetto salvato, media relativi e impronta XML. La revisione del timing verifica revisione, identità delle clip e byte del rientro prima di salvare una nuova revisione."
       }
     },
     {
@@ -3173,8 +3173,8 @@
       },
       "result": "pending",
       "description": {
-        "en": "Confirm media relinking and timing in Final Cut Pro, then test import back into Studio with the recipient workflow.",
-        "it": "Verifica ricollegamento e timing in Final Cut Pro, poi prova il rientro in Studio con il flusso del destinatario."
+        "en": "Test the export in Final Cut Pro and qualify which host re-export settings preserve media links, clip names, lanes and timing.",
+        "it": "Prova l’export in Final Cut Pro e verifica quali impostazioni di riesportazione conservano riferimenti, nomi delle clip, corsie e timing."
       }
     },
     {
@@ -3191,7 +3191,7 @@
         "@id": "#proposal-f13"
       },
       "build": {
-        "@id": "#macos-direct-4-2-30-4-2-31"
+        "@id": "#macos-direct-4-2-38-4-2-39"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -3199,10 +3199,13 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f13-local-qa"
+          "@id": "#f13-return-timing-qa"
         }
       ],
-      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f13"
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f13",
+      "supportedBy": {
+        "@id": "#f13-local-qa"
+      }
     },
     {
       "@id": "#f13-local-qa",
@@ -4495,6 +4498,46 @@
         "it": "Verify firmato ha allineato tre finestre sintetiche a un riferimento importato, con offset dichiarato e residuo assoluto medio di 1,99 mHz. Un offset senza sovrapposizione ha prodotto astensione. Il report ha collegato entrambe le impronte e indicato provenienza del riferimento non confermata."
       },
       "dataSHA256": "3d2c1e59a4f2508ab1c4d3307026fd07098a0d221e56e109a470416f222232df"
+    },
+    {
+      "@id": "#macos-direct-4-2-38-4-2-39",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.38",
+      "buildNumber": "4.2.39",
+      "revision": "4f9cb30",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f13-return-timing-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Studio review and application of returned timing",
+        "it": "Revisione e applicazione del timing in Studio firmato"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-38-4-2-39"
+      },
+      "verifies": {
+        "@id": "#f13-control"
+      },
+      "observedOn": {
+        "@id": "#f13-surface"
+      },
+      "description": {
+        "en": "The signed Studio UI exported the two-clip exchange and previewed a compatible edited FCPXML. The reviewed clip moved from frame 12,000 to 12,960 in a new revision with original source trim and gain preserved. Both revisions and the returned XML digest are in the report.",
+        "it": "Studio firmato ha esportato due clip e mostrato l’anteprima di un FCPXML compatibile modificato. La clip è passata dal campione 12.000 al 12.960 in una nuova revisione che conserva taglio e gain. Il report collega entrambe le revisioni e l’impronta dell’XML rientrato."
+      },
+      "dataSHA256": "84e4be8e312c7f581a9b383fca11396adc087bfbdf637b1eb46cd825ad7d9007"
     }
   ]
 }
