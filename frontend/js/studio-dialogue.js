@@ -14,6 +14,9 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     const sceneName = field('scene-name');
     const sceneStart = field('scene-start');
     const continuityHelp = field('continuity-help');
+    const streamPlayer = window.aemAudioPreview(field('stream-controls'), time => {
+        status.textContent = `Playing local take · first audio ≈ ${Math.round(time)} ms`;
+    });
     const scenePrefix = 'Scene · ';
     let active = '';
     let revision = 0;
@@ -32,6 +35,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
     }
 
     function discardPreview(message = '') {
+        streamPlayer.clear();
         if (audition) clearAudio(audio);
         audition = null;
         status.textContent = message;
@@ -105,6 +109,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
 
     function update({project, clip, asset, unsaved} = {}) {
         pending = Boolean(unsaved);
+        if (pending) streamPlayer.stop();
         const source = asset?.dialogue;
         pane.hidden = !source;
         const key = source ? [project.id, clip.id, asset.id].join('/') : '';
@@ -172,7 +177,7 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         try {
             await task(key);
         } catch (error) {
-            if (active === key) status.textContent = error.message;
+            if (active === key) status.textContent = error.name === 'AbortError' ? 'Take preview stopped.' : error.message;
         } finally {
             running = false;
             adjustControls();
@@ -186,22 +191,32 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         discardPreview(continuity ? 'Synthesizing with the verified reference…' : 'Synthesizing this turn locally…');
         currentAudio.pause();
         const requestedRevision = revision;
-        const result = await prepare(clip.id, {
+        const session = streamPlayer.begin();
+        const draft = {
             turn:{text:line.value, voice_id:option.value, language:option.dataset.language || 'en',
                 voice_profile_id:option.dataset.profileId || null},
             pronunciation:glossary.value,
             pronunciation_ipa:ipa.value,
             continuity,
-        });
+        };
+        let result;
+        try {
+            result = await prepare(clip.id, draft, session, streamPlayer);
+        } catch (error) {
+            streamPlayer.stop();
+            throw error;
+        }
         if (active !== key || revision !== requestedRevision || pending) return;
         audition = {render_id:result.render_id, revision:requestedRevision};
         audio.src = result.audio_url;
         audio.hidden = false;
-        status.textContent = result.ipa_matches ? `Preview ready. Applied IPA to ${result.ipa_matches} ${result.ipa_matches === 1 ? 'match' : 'matches'}.`
+        const message = result.ipa_matches ? `Preview ready. Applied IPA to ${result.ipa_matches} ${result.ipa_matches === 1 ? 'match' : 'matches'}.`
             : ipa.value.trim() ? 'Preview ready. No IPA entry matched this turn.'
             : result.continuity?.prior_turn ? 'Preview ready. Used the reference and an earlier take in this scene.'
             : result.continuity ? 'Preview ready. Used the fixed voice reference.'
             : 'Preview ready. Listen before replacing this clip.';
+        const first = result.browser?.estimated_first_output_ms;
+        status.textContent = message + (first == null ? '' : ` First audio ≈ ${Math.round(first)} ms.`);
     }));
     field('apply').addEventListener('click', () => run(async () => {
         const {project, clip} = snapshot();
@@ -217,5 +232,5 @@ window.aemStudioDialogue = function ({snapshot, prepare, mutate, markScene}) {
         status.textContent = 'Scene start saved.';
     }));
 
-    return {update, pause: () => {audio.pause(); currentAudio.pause();}};
+    return {update, pause: () => {streamPlayer.stop(); audio.pause(); currentAudio.pause();}};
 };

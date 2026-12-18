@@ -920,6 +920,11 @@
                             <span class="studio-stop-glyph" aria-hidden="true"></span>Stop
                         </button>
                     </div>
+                    <div id="studio-mix-stream-controls" class="studio-action-list">
+                        <button type="button" class="studio-button" id="studio-mix-stream" disabled>Stream mix preview</button>
+                        <button type="button" class="studio-button" data-preview-stop hidden>Stop mix preview</button>
+                        <a class="studio-button" data-preview-evidence hidden>Mix streaming report</a>
+                    </div>
                     <output id="studio-time" aria-label="Playhead time" aria-live="off">00:00.000</output>
                     <div class="studio-record-controls">
                         <button id="studio-record-start" type="button" class="studio-button"><span class="studio-record-dot" aria-hidden="true"></span> Record mic</button>
@@ -1084,6 +1089,10 @@
                                         <div class="studio-action-list">
                                             <button type="button" class="studio-button" id="studio-dialogue-preview">Preview new take</button>
                                             <button type="button" class="studio-button" id="studio-dialogue-apply" disabled>Replace this clip</button>
+                                        </div>
+                                        <div id="studio-dialogue-stream-controls" class="studio-action-list">
+                                            <button type="button" class="studio-button" data-preview-stop hidden>Stop take preview</button>
+                                            <a class="studio-button" data-preview-evidence hidden>Take streaming report</a>
                                         </div>
                                         <audio id="studio-dialogue-audio" controls aria-label="New take preview" hidden></audio>
                                         <p class="studio-panel-description" id="studio-dialogue-status" role="status"></p>
@@ -1712,10 +1721,15 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 </details>
                                 <div class="dialogue-actions">
                                     <button type="submit" class="btn btn-primary" id="dialogue-render">Render dialogue</button>
+                                    <button type="button" class="btn btn-secondary" id="dialogue-stream">Stream preview</button>
                                     <button type="button" class="btn btn-secondary" id="dialogue-restart" hidden>Render from scratch</button>
                                 </div>
                             </fieldset>
                         </form>
+                        <div id="dialogue-stream-controls" class="dialogue-actions">
+                            <button type="button" class="btn btn-secondary" data-preview-stop hidden>Stop dialogue preview</button>
+                            <a class="btn btn-secondary" data-preview-evidence hidden>Streaming report</a>
+                        </div>
                         <p id="dialogue-status" class="speech-voice-status" role="status"></p>
                         <section id="dialogue-preview" hidden aria-labelledby="dialogue-preview-label">
                             <h3 id="dialogue-preview-label">Turn preview</h3>
@@ -2397,6 +2411,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <!-- --- Application Scripts --- -->
 <script src="/static/js/context-tips.js"></script>
 <script src="/static/js/app.js"></script>
+<script src="/static/js/audio-preview.js"></script>
 <script src="/static/js/dialogue.js"></script>
 <script src="/static/js/workspace.js"></script>
 <script src="/static/js/saved-workspaces.js"></script>

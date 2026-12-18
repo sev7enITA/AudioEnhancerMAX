@@ -154,7 +154,7 @@ def anchored_turn(folder: Path, seed: int, turn, steps):
     return dialogue._synthesize_turn(turn, steps, synthesize=passage)
 
 
-def preview(project: dict, target: dict, draft: TurnDraft, choice, request, version: str, build: str) -> tuple:
+def preview(project: dict, target: dict, draft: TurnDraft, choice, request, version: str, build: str, *, stream=None) -> tuple:
     pcm, spoken, evidence = build_prompt(project, target, draft, choice)
     with tempfile.TemporaryDirectory(prefix="aemax-continuity-") as directory:
         folder = Path(directory)
@@ -162,7 +162,7 @@ def preview(project: dict, target: dict, draft: TurnDraft, choice, request, vers
         (folder / "reference.txt").write_text(spoken, encoding="utf-8")
         rendered = dialogue.render_dialogue(
             request, version=version, build=build, render_turn=partial(anchored_turn, folder, evidence.seed),
-            continuity=evidence.model_dump(),
+            continuity=evidence.model_dump(), preview=stream,
         )
     return rendered, evidence.model_dump()
 

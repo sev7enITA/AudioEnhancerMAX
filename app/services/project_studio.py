@@ -834,12 +834,8 @@ class ClipRender:
         mix[first - block_start:last - block_start] += audio * env[:, None]
 
 
-def render_audio(project: dict, destination: Path, fmt: str, progress, *,
-                 window: tuple[int, int] | None = None, bypass_effects: bool = False,
-                 prepared_pcm: dict[str, Path] | None = None) -> dict:
-    """Mix into a private temporary path without holding the complete project in RAM."""
-    from contextlib import ExitStack
-
+def mix_blocks(project: dict, *, window=None, bypass_effects=False, prepared_pcm=None, block=BLOCK, check=None):
+    """Render sequential stereo blocks using the same clip and track path for export and preview."""
     muted_tracks = {track["id"] for track in project["tracks"] if track["muted"]}
     clips = sorted(
         (clip for clip in project["clips"] if clip["track_id"] not in muted_tracks),
@@ -849,38 +845,70 @@ def render_audio(project: dict, destination: Path, fmt: str, progress, *,
         raise ValueError("Add an unmuted audio clip before rendering.")
     assets = {item["id"]: item for item in project["assets"]}
     first, last = window or (0, round(max(map(clip_end, clips)) * RATE))
-    audible_clips = [clip for clip in clips if round(clip["start"] * RATE) < last
-                     and round(clip_end(clip) * RATE) > first
-                     and not (bypass_effects and assets[clip["asset_id"]].get("sound_effect"))]
+    audible = [clip for clip in clips if round(clip["start"] * RATE) < last
+               and round(clip_end(clip) * RATE) > first
+               and not (bypass_effects and assets[clip["asset_id"]].get("sound_effect"))]
+    with ExitStack() as stack:
+        fades = crossfades(clips)
+        streams = {}
+        for asset_id in dict.fromkeys(clip["asset_id"] for clip in audible):
+            if check:
+                check()
+            prepared = (prepared_pcm or {}).get(asset_id)
+            if prepared is not None and sha256_file(prepared) != assets[asset_id]["pcm_sha256"]:
+                raise ValueError("A prepared Studio source no longer matches its audio evidence.")
+            path = prepared if prepared is not None else checked_pcm(project["id"], assets[asset_id])
+            streams[asset_id] = stack.enter_context(sf.SoundFile(path))
+        renderers = [ClipRender(clip, streams[clip["asset_id"]], fades[clip["id"]]) for clip in audible]
+        for offset in range(first, last, block):
+            if check:
+                check()
+            stop = min(last, offset + block)
+            mix = np.zeros((stop - offset, 2), dtype=np.float32)
+            for renderer in renderers:
+                renderer.apply(mix, offset, stop)
+            yield mix, (stop - first) / (last - first)
+
+
+def render_audio(project: dict, destination: Path, fmt: str, progress, *,
+                 window: tuple[int, int] | None = None, bypass_effects: bool = False,
+                 prepared_pcm: dict[str, Path] | None = None) -> dict:
+    """Mix into a private temporary path without holding the complete project in RAM."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f".{uuid4().hex}.{fmt}")
     peak = 0.0
+    frames = 0
     try:
-        with ExitStack() as stack:
-            fades = crossfades(clips)
-            paths = {}
-            for asset_id in {clip["asset_id"] for clip in audible_clips}:
-                prepared = (prepared_pcm or {}).get(asset_id)
-                if prepared is not None and sha256_file(prepared) != assets[asset_id]["pcm_sha256"]:
-                    raise ValueError("A prepared Studio source no longer matches its audio evidence.")
-                paths[asset_id] = prepared if prepared is not None else checked_pcm(project["id"], assets[asset_id])
-            streams = {key: stack.enter_context(sf.SoundFile(path)) for key, path in paths.items()}
-            renderers = [ClipRender(clip, streams[clip["asset_id"]], fades[clip["id"]]) for clip in audible_clips]
-            output = stack.enter_context(sf.SoundFile(temporary, "w", RATE, 2, format=fmt.upper(), subtype="PCM_24"))
-            for offset in range(first, last, BLOCK):
-                stop = min(last, offset + BLOCK)
-                mix = np.zeros((stop - offset, 2), dtype=np.float32)
-                for renderer in renderers:
-                    renderer.apply(mix, offset, stop)
+        blocks = mix_blocks(project, window=window, bypass_effects=bypass_effects, prepared_pcm=prepared_pcm)
+        with closing(blocks), sf.SoundFile(temporary, "w", RATE, 2, format=fmt.upper(), subtype="PCM_24") as output:
+            for mix, fraction in blocks:
                 peak = max(peak, float(np.max(np.abs(mix))))
+                frames += len(mix)
                 output.write(np.clip(mix, -1, 1))
-                progress((stop - first) / (last - first))
+                progress(fraction)
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)
-    return {"duration": (last - first) / RATE, "peak": round(peak, 4), "clipped": peak > 1,
+    return {"duration": frames / RATE, "peak": round(peak, 4), "clipped": peak > 1,
             "sha256": sha256_file(destination), "revision": project["revision"]}
 
+
+def preview_mix(project: dict, preview) -> dict:
+    """Audition a frozen revision as 16-bit PCM without modifying the project."""
+    muted = {track["id"] for track in project["tracks"] if track["muted"]}
+    active = {clip["asset_id"] for clip in project["clips"] if clip["track_id"] not in muted}
+    source_hashes = {item["id"]: {"original": item["sha256"], "studio_pcm": item.get("pcm_sha256")}
+                     for item in project["assets"] if item["id"] in active}
+    document = {key: project[key] for key in StudioDocument.model_fields}
+    blocks = mix_blocks(project, block=RATE // 5, check=preview.check)
+    peak = 0.0
+    with closing(blocks):
+        for mix, _ in blocks:
+            peak = max(peak, float(np.max(np.abs(mix))))
+            preview.pcm(np.clip(np.rint(mix * 32768), -32768, 32767).astype(np.int16))
+    return {"project_id": project["id"], "revision": project["revision"],
+            "document_sha256": hashlib.sha256(studio_file_identity.canonical(document)).hexdigest(),
+            "sources": source_hashes, "clipped": peak > 1, "duration": preview.frames / RATE}
 
 def consolidate(project: dict, destination: Path, progress) -> dict:
     """Capture a portable folder as a ZIP, including the original byte-for-byte sources."""

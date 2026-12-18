@@ -44,6 +44,7 @@
     let nextMeterUpdate = 0;
     let audioContext;
     let meterChannels = [];
+    let mixStreaming = false;
 
     const tell = message => { status.textContent = message; };
     const selectedClip = () => project?.clips.find(clip => clip.id === selected);
@@ -92,6 +93,44 @@
         apply:(preview_id, revision) => changeSavedProject(`${location()}/dubbing/apply`,
             {preview_id, revision}, () => selected),
     });
+    const mixPlayer = window.aemAudioPreview(el('studio-mix-stream-controls'), time => {
+        tell(`Playing mix preview · first audio ≈ ${Math.round(time)} ms`);
+    });
+
+    function updateMixStreamButton() {
+        const active = new Set(project?.tracks.filter(track => !track.muted).map(track => track.id));
+        el('studio-mix-stream').disabled = mixStreaming || !project?.clips.some(clip => active.has(clip.track_id));
+    }
+
+    async function streamMix() {
+        if (mixStreaming || !project) return;
+        const id = project.id;
+        pause();
+        dialogue.pause();
+        effects.pause();
+        dubbing.pause();
+        const session = mixPlayer.begin();
+        if (!session) throw new Error('Streaming playback is unavailable in this browser. Use Play to preview the timeline.');
+        mixStreaming = true;
+        updateMixStreamButton();
+        try {
+            await flush();
+            if (project?.id !== id) return mixPlayer.stop();
+            const revision = project.revision;
+            tell(`Preparing local mix preview · revision ${revision}`);
+            const result = await mixPlayer.stream(session, `${location()}/preview/stream`, {revision});
+            const first = result.browser.estimated_first_output_ms;
+            tell(`Mix preview · r${revision}${first === null ? '' : ` · first audio ≈ ${Math.round(first)} ms`}` +
+                (result.clipped ? ' · Level exceeded 0 dBFS' : ''));
+        } catch (error) {
+            mixPlayer.stop();
+            if (error.name !== 'AbortError') throw error;
+            tell('Mix streaming stopped.');
+        } finally {
+            mixStreaming = false;
+            updateMixStreamButton();
+        }
+    }
 
     async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
         if (!/^\/api\/studio\/(?:projects|trusted-signers)(?:\/[A-Za-z0-9_-]+)*(?:\?[A-Za-z0-9_=&%-]+)?$/.test(url)) {
@@ -135,6 +174,7 @@
         project.caption_sync_pending = Boolean(project.captions.length || project.caption_timeline?.length);
         if (!selectedClip()) selected = null;
         if (affectsAudio) clearPreview();
+        else mixPlayer.clear();
         pending.push({document: copy(asDocument(project)), label});
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => perform(flush), 450);
@@ -192,6 +232,7 @@
     }
 
     function clearPreview() {
+        mixPlayer.clear();
         audio.pause();
         video.pause();
         clearInterval(reverseTimer);
@@ -269,6 +310,7 @@
         el('studio-add-marker').disabled = project.markers.length >= 128;
         el('studio-export').disabled = !project.clips.length;
         el('studio-play').disabled = !project.clips.length;
+        updateMixStreamButton();
         const option = select.options[select.selectedIndex];
         if (option && option.value === project.id) option.text = project.name;
         el('studio-use-current').disabled = !state.fileId;
@@ -772,6 +814,8 @@
 
     async function play(rate = 1) {
         if (!project || !project.clips.length) return;
+        mixPlayer.stop();
+        dialogue.pause();
         preparePlaybackMeter();
         clearInterval(reverseTimer);
         reverseTimer = null;
@@ -791,6 +835,7 @@
     }
 
     function pause() {
+        mixPlayer.stop();
         const wasPlaying = !audio.paused;
         playToken += 1;
         audio.pause();
@@ -843,11 +888,14 @@
             kind === 'render' ? 'Audio render complete' : 'Portable project folder is ready to download');
     }
 
-    async function prepareDialogueTake(clipId, draft) {
+    async function prepareDialogueTake(clipId, draft, session, player) {
         const id = project.id;
+        pause();
         await flush();
         if (project.id !== id || selected !== clipId) throw new Error('Select the dialogue clip again.');
-        return request(`${location()}/dialogue/${studioId(clipId)}/preview`, {revision:project.revision, ...draft});
+        const url = `${location()}/dialogue/${studioId(clipId)}/preview`;
+        const payload = {revision:project.revision, ...draft};
+        return session ? player.stream(session, url + '/stream', payload) : request(url, payload);
     }
 
     async function markDialogueScene(clipId, name) {
@@ -1206,6 +1254,7 @@
         });
     });
     on('studio-play', () => transport({detail:{action:'toggle'}}));
+    on('studio-mix-stream', streamMix);
     on('studio-stop', () => { pause(); seek(0); });
     on('studio-export', () => exportFile('render'));
     on('studio-consolidate', () => exportFile('consolidate'));
@@ -1402,6 +1451,7 @@
     function activateStudio() {
         if (panel.classList.contains('active')) perform(() => loadStudio());
         else {
+            mixPlayer.stop();
             dialogue.pause();
             effects.pause();
             dubbing.pause();

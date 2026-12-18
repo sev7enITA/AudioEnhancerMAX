@@ -22,6 +22,9 @@
     const studioConfirm = document.getElementById('dialogue-studio-confirm');
     const studioCancel = document.getElementById('dialogue-studio-cancel');
     const maxTurns = 24;
+    const streamPlayer = window.aemAudioPreview(document.getElementById('dialogue-stream-controls'), time => {
+        status.textContent = `Playing local preview · first audio ≈ ${Math.round(time)} ms`;
+    });
     let previousRender = null;
     let renderedScript = null;
     let destination = null;
@@ -65,6 +68,7 @@
     }
 
     function markChanged() {
+        streamPlayer.clear();
         preview.querySelector('audio').pause();
         preview.hidden = true;
         toStudio.disabled = true;
@@ -93,7 +97,7 @@
         };
     }
 
-    async function render({previewIndex, regenerateIndex, fromScratch = false} = {}) {
+    async function render({previewIndex, regenerateIndex, fromScratch = false, streaming = false} = {}) {
         if (controls.disabled) return;
         const allRows = [...turns.children];
         const rows = previewIndex === undefined ? allRows : [allRows[previewIndex]];
@@ -119,15 +123,24 @@
         toStudio.disabled = true;
         form.setAttribute('aria-busy', 'true');
         status.textContent = previewIndex === undefined ? 'Rendering dialogue on this Mac…' : 'Rendering turn on this Mac…';
+        preview.querySelector('audio').pause();
+        result.querySelector('audio').pause();
+        if (!streaming) streamPlayer.clear();
+        const session = streaming ? streamPlayer.begin() : null;
         try {
-            const response = await fetch('/api/tts/dialogue', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(payload),
-            });
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(typeof data.detail === 'string' ? data.detail : 'Check the dialogue script and voice selections.');
+            let data;
+            if (session) {
+                data = await streamPlayer.stream(session, '/api/tts/dialogue/stream', payload);
+            } else {
+                const response = await fetch('/api/tts/dialogue', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload),
+                });
+                data = await response.json();
+                if (!response.ok) {
+                    throw new Error(typeof data.detail === 'string' ? data.detail : 'Check the dialogue script and voice selections.');
+                }
             }
 
             const playback = previewIndex === undefined ? result : preview;
@@ -136,9 +149,11 @@
             const ipaStatus = !payload.pronunciation_ipa.trim() ? ''
                 : data.ipa_matches ? ` Applied IPA to ${data.ipa_matches} ${data.ipa_matches === 1 ? 'match' : 'matches'}.`
                 : ' No IPA entry matched.';
+            const first = data.browser?.estimated_first_output_ms;
+            const timing = first == null ? '' : ` First audio ≈ ${Math.round(first)} ms.`;
             if (previewIndex !== undefined) {
                 document.getElementById('dialogue-preview-label').textContent = `Turn ${previewIndex + 1} preview`;
-                status.textContent = 'Turn preview ready.' + ipaStatus;
+                status.textContent = 'Turn preview ready.' + ipaStatus + timing;
                 return;
             }
 
@@ -149,10 +164,10 @@
             document.getElementById('dialogue-evidence').href = data.report_url;
             status.textContent = (data.reused_turns
                 ? `Mix ready. Kept the audio for ${data.reused_turns} of ${rows.length} turns.`
-                : `Mix ready. Rendered ${rows.length === 1 ? '1 turn' : `${rows.length} turns`}.`) + ipaStatus;
+                : `Mix ready. Rendered ${rows.length === 1 ? '1 turn' : `${rows.length} turns`}.`) + ipaStatus + timing;
             updateTurns();
         } catch (error) {
-            status.textContent = error.message || 'Dialogue rendering failed.';
+            status.textContent = error.name === 'AbortError' ? 'Dialogue preview stopped.' : error.message || 'Dialogue rendering failed.';
         } finally {
             controls.disabled = false;
             toStudio.disabled = !renderedScript || !scriptMatchesRender();
@@ -221,7 +236,7 @@
         const row = button.closest('.dialogue-turn');
         const index = [...turns.children].indexOf(row);
         if (button.dataset.turnAction === 'preview') {
-            void render({previewIndex: index});
+            void render({previewIndex: index, streaming: true});
         } else if (button.dataset.turnAction === 'regenerate') {
             void render({regenerateIndex: index});
         } else if (turns.children.length > 1) {
@@ -238,10 +253,18 @@
         void render();
     });
     add.addEventListener('click', () => addTurn());
+    document.getElementById('dialogue-stream').addEventListener('click', () => {
+        void render({streaming:true, fromScratch:true});
+    });
     restart.addEventListener('click', () => void render({fromScratch: true}));
     tool.addEventListener('toggle', () => {
         if (tool.open && !turns.children.length) addTurn(false);
+        if (!tool.open) streamPlayer.stop();
     });
+    const panel = document.getElementById('tts-panel');
+    new MutationObserver(() => {
+        if (!panel.classList.contains('active')) streamPlayer.stop();
+    }).observe(panel, {attributes:true, attributeFilter:['class']});
     new MutationObserver(() => {
         let missing = false;
         turns.querySelectorAll('select').forEach(select => {

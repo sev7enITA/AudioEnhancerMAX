@@ -1994,6 +1994,20 @@ async def synthesize_dialogue(request: DialogueRequest):
         raise HTTPException(503, "Local dialogue render could not complete.") from exc
 
 
+@app.post("/api/tts/dialogue/stream")
+async def stream_dialogue(http_request: Request, body: DialogueRequest):
+    from app.services import audio_preview, dialogue
+
+    _require_local_credentials_request(http_request, "Dialogue audio previews")
+    if APP_STORE_MODE and any(turn.voice_profile_id for turn in body.turns):
+        raise HTTPException(422, "Select a system voice in this build.")
+    return audio_preview.stream(
+        lambda preview: dialogue.render_dialogue(body, version=APP_VERSION, build=APP_BUILD, preview=preview),
+        rate=dialogue.RATE, channels=1, scope="dialogue", version=APP_VERSION, build=APP_BUILD,
+        target={"turns": len(body.turns), "delivery": "synthesis-passage"},
+    )
+
+
 @app.post("/api/tts/rewrite")
 async def rewrite_text(request: TTSRewriteRequest):
     """Preview Gemma's expressive rewrite of the input text."""

@@ -126,7 +126,7 @@ def preview_path(project_id: str, clip_id: str) -> Path:
     return studio.project_path(project_id) / "dialogue-previews" / (clip_id + ".json")
 
 
-def preview_turn(project_id: str, clip_id: str, request: PreviewTurn, version: str, build: str) -> dict:
+def preview_turn(project_id: str, clip_id: str, request: PreviewTurn, version: str, build: str, *, stream=None) -> dict:
     project = current_project(project_id, request.revision)
     clip, asset = source_for(project, clip_id)
     if APP_STORE_MODE and request.turn.voice_profile_id:
@@ -137,12 +137,14 @@ def preview_turn(project_id: str, clip_id: str, request: PreviewTurn, version: s
     )
     if request.continuity:
         rendered, continuity = studio_continuity.preview(
-            project, clip, draft, request.continuity, render_request, version, build,
+            project, clip, draft, request.continuity, render_request, version, build, stream=stream,
         )
     else:
-        rendered = dialogue.render_dialogue(render_request, version=version, build=build)
+        rendered = dialogue.render_dialogue(render_request, version=version, build=build, preview=stream)
         continuity = None
     current_project(project_id, request.revision)
+    if stream:
+        stream.check()
     path = preview_path(project_id, clip_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json(path, {

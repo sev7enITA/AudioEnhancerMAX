@@ -21,7 +21,7 @@ from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_signer_trust
-from app.services import studio_dialogue, studio_dubbing, studio_effects
+from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
 
@@ -176,6 +176,31 @@ def preview_dialogue(request: Request, project_id: studio.IDENTITY, clip_id: stu
     from app.main import APP_BUILD as running_build
 
     return operation(studio_dialogue.preview_turn, project_id, clip_id, body, APP_VERSION, running_build)
+
+
+@router.post("/projects/{project_id}/dialogue/{clip_id}/preview/stream")
+def stream_dialogue_take(request: Request, project_id: studio.IDENTITY, clip_id: studio.IDENTITY, body: PreviewTurn):
+    require_local(request)
+    from app.main import APP_BUILD as running_build
+
+    return audio_preview.stream(
+        lambda preview: studio_dialogue.preview_turn(project_id, clip_id, body, APP_VERSION, running_build, stream=preview),
+        rate=dialogue.RATE, channels=1, scope="studio-dialogue-take", version=APP_VERSION, build=running_build,
+        target={"project_id": project_id, "revision": body.revision, "clip_id": clip_id,
+                "delivery": "conditioned-turn" if body.continuity else "synthesis-passage"},
+    )
+
+
+@router.post("/projects/{project_id}/preview/stream")
+def stream_mix(request: Request, project_id: studio.IDENTITY, body: ReviewClipRequest):
+    require_local(request)
+    from app.main import APP_BUILD as running_build
+
+    return audio_preview.stream(
+        lambda preview: studio.preview_mix(studio_dialogue.current_project(project_id, body.revision), preview),
+        rate=studio.RATE, channels=2, scope="studio-mix", version=APP_VERSION, build=running_build,
+        target={"project_id": project_id, "revision": body.revision, "start_frame": 0, "delivery": "mix-block"},
+    )
 
 
 @router.post("/projects/{project_id}/dialogue/{clip_id}/apply")

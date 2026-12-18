@@ -132,12 +132,14 @@ def _pcm(audio: np.ndarray, sample_rate: int) -> np.ndarray:
     return np.rint(np.clip(normalized * 32768, -32768, 32767)).astype(np.int16)
 
 
-def _synthesize_turn(turn: DialogueTurn, steps: list[SpeechStep], synthesize=None) -> tuple[np.ndarray, dict]:
+def _synthesize_turn(turn: DialogueTurn, steps: list[SpeechStep], synthesize=None, *, preview=None) -> tuple[np.ndarray, dict]:
     synthesize = synthesize or _synthesize_passage
     parts = []
     voice = {}
     sample_count = 0
     for style, value in steps:
+        if preview:
+            preview.check()
         if isinstance(value, int):
             frames = _silence(value)
         else:
@@ -164,6 +166,8 @@ def _synthesize_turn(turn: DialogueTurn, steps: list[SpeechStep], synthesize=Non
         if sample_count > MAX_FRAMES:
             raise ValueError("The rendered dialogue exceeds 15 minutes.")
         parts.append(frames)
+        if preview:
+            preview.pcm(frames)
     return np.concatenate(parts), voice
 
 
@@ -216,10 +220,9 @@ def verified_render_turns(stack: ExitStack, render_id: str, turns: list[Dialogue
 
 
 def render_dialogue(request: DialogueRequest, *, version: str, build: str,
-                    render_turn=None, continuity: dict | None = None) -> dict:
+                    render_turn=None, continuity: dict | None = None, preview=None) -> dict:
     if continuity is not None and (len(request.turns) != 1 or request.previous_render_id or render_turn is None):
         raise ValueError("Preview one Studio turn at a time with continuity.")
-    render_turn = render_turn or _synthesize_turn
     if request.regenerate_turn is not None and (
         not request.previous_render_id or request.regenerate_turn >= len(request.turns)
     ):
@@ -260,6 +263,10 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
         with sf.SoundFile(staged_audio, "w", samplerate=RATE, channels=1, subtype="PCM_16") as mix:
             position = 0
             for index, (turn, (steps, tags)) in enumerate(zip(request.turns, plans)):
+                if preview:
+                    preview.check()
+                    if index:
+                        preview.pcm(pause)
                 input_hash = _steps_hash(turn, steps)
                 prior = previous_turns[index] if index < len(previous_turns) else None
                 reused = index != request.regenerate_turn and bool(prior and prior["input_sha256"] == input_hash)
@@ -268,7 +275,12 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
                     voice = prior["voice"]
                 else:
                     try:
-                        frames, voice = render_turn(turn, steps)
+                        if render_turn is not None:
+                            frames, voice = render_turn(turn, steps)
+                        elif preview:
+                            frames, voice = _synthesize_turn(turn, steps, preview=preview)
+                        else:
+                            frames, voice = _synthesize_turn(turn, steps)
                     except (ValueError, LocalSpeechUnavailable) as exc:
                         raise type(exc)(f"Turn {index + 1}. {exc}") from exc
                 if position + len(frames) + (len(pause) if index else 0) > MAX_FRAMES:
@@ -276,6 +288,8 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
                 if index:
                     mix.write(pause)
                     position += len(pause)
+                if preview and (reused or render_turn is not None):
+                    preview.pcm(frames)
                 mix.write(frames)
                 end = position + len(frames)
                 records.append({
@@ -299,7 +313,11 @@ def render_dialogue(request: DialogueRequest, *, version: str, build: str,
             "audio_sha256": _file_sha256(staged_audio), "turns": records,
             "previous_render_id": request.previous_render_id,
         }
+        if preview:
+            report["stream"] = preview.evidence()
         staged_report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if preview:
+            preview.check()
         staged_audio.replace(destination)
         try:
             staged_report.replace(report_path)
