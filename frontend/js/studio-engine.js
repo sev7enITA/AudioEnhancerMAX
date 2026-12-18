@@ -321,6 +321,7 @@
         el('studio-add-track').disabled = project.tracks.length >= 32;
         el('studio-add-marker').disabled = project.markers.length >= 128;
         el('studio-export').disabled = !project.clips.length;
+        el('studio-redact').disabled = !project.clips.length;
         el('studio-play').disabled = !project.clips.length;
         updateMixStreamButton();
         const option = select.options[select.selectedIndex];
@@ -722,6 +723,7 @@
             'effect-comparison':'Rendering both versions of the scene…',
             'dubbing-comparison':'Generating and aligning local dialogue…',
             'revision-comparison':'Rendering aligned passages locally…',
+            'redacted-delivery':'Creating and verifying the minimized WAV…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -877,13 +879,56 @@
     }
 
     function clearDownloads() {
-        for (const id of ['studio-consolidation-download', 'studio-render-download', 'studio-render-report']) {
+        for (const id of ['studio-consolidation-download', 'studio-render-download', 'studio-render-report',
+            'studio-redaction-audio', 'studio-redaction-public', 'studio-redaction-internal']) {
             const link = el(id);
             if (!link) continue;
             if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
             link.removeAttribute('href');
             link.hidden = true;
         }
+        clearRedactionPreview();
+    }
+
+    function clearRedactionPreview() {
+        const preview = el('studio-redaction-preview');
+        if (preview.hasAttribute('src')) {
+            preview.pause();
+            preview.removeAttribute('src');
+            preview.load();
+        }
+        preview.hidden = true;
+    }
+
+    async function exportRedactedDelivery() {
+        const start = el('studio-redaction-start').valueAsNumber;
+        const end = el('studio-redaction-end').valueAsNumber;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
+            throw new Error('Enter a silence interval with an end later than its start.');
+        }
+        const frameRate = 48000;
+        const ranges = [{first_frame:Math.floor(start * frameRate), end_frame_exclusive:Math.ceil(end * frameRate)}];
+        const files = {
+            'studio-redaction-audio':'url', 'studio-redaction-public':'report_url',
+            'studio-redaction-internal':'internal_report_url',
+        };
+        for (const id of Object.keys(files)) {
+            const link = el(id);
+            link.hidden = true;
+            link.removeAttribute('href');
+        }
+        clearRedactionPreview();
+        const result = await runJob('redacted-delivery', null, 'wav', {redaction:{ranges}});
+        if (!result) return;
+        for (const [id, key] of Object.entries(files)) {
+            const link = el(id);
+            link.href = result[key];
+            link.hidden = false;
+        }
+        const preview = el('studio-redaction-preview');
+        preview.src = result.url;
+        preview.hidden = false;
+        tell(`Minimized WAV from r${result.revision} verified. Listen before sharing.`);
     }
 
     async function exportFile(kind) {
@@ -1271,6 +1316,7 @@
     on('studio-mix-stream', streamMix);
     on('studio-stop', () => { pause(); seek(0); });
     on('studio-export', () => exportFile('render'));
+    on('studio-redact', exportRedactedDelivery);
     on('studio-consolidate', () => exportFile('consolidate'));
     on('studio-undo', () => undoOrRedo(true));
     on('studio-redo', () => undoOrRedo(false));

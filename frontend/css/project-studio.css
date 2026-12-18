@@ -443,6 +443,7 @@ body:has(#project-studio-panel.active) {
 .studio-comparison-fields label { display: grid; gap: 4px; min-width: 0; }
 .studio-comparison-fields :is(select, input) { width: 100%; min-width: 0; }
 #studio-comparison-results audio { display: block; width: 100%; margin-top: 9px; }
+#studio-redaction-preview { width: 100%; margin-block: 8px; }
 #studio-comparison-results .studio-helper { margin: 8px 0; }
 #studio-dub-dialog { width: min(660px, calc(100vw - 28px)); }
 #studio-dub-dialog .studio-inline { flex-wrap: wrap; }

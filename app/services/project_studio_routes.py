@@ -22,6 +22,7 @@ from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
+from app.services import studio_redaction
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -107,12 +108,13 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison", "dubbing-comparison", "revision-comparison"]
+                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
     dubbing: studio_dubbing.DubbingDraft | None = None
     comparison: studio_comparison.Comparison | None = None
+    redaction: studio_redaction.Redaction | None = None
 
 
 @router.get("/projects")
@@ -498,6 +500,11 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                 "urls": {name: f"{url}?variant={name}" for name in studio_comparison.VARIANTS},
                 "report_url": f"{url}?report=true",
             }
+        elif body.kind == "redacted-delivery":
+            outcome = studio_redaction.render(project, body.redaction, root, identity, update)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(url=url, report_url=f"{url}?report=true",
+                           internal_report_url=f"{url}?report=true&detail=internal")
         elif body.kind == "silences":
             outcome = studio.detect_silences(project_id, body.asset_id, update)
         elif body.kind == "isolate":
@@ -523,7 +530,12 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
 @router.post("/projects/{project_id}/jobs", status_code=202)
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
-    if body.kind == "dubbing-comparison":
+    if body.kind == "redacted-delivery":
+        if body.redaction is None or body.format != "wav":
+            raise HTTPException(422, "Choose silence intervals and the WAV delivery format.")
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+        operation(studio_redaction.checked_ranges, project, body.redaction)
+    elif body.kind == "dubbing-comparison":
         if body.dubbing is None:
             raise HTTPException(422, "Enter the localized dialogue for this scene.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
@@ -565,7 +577,8 @@ def status(request: Request, project_id: studio.IDENTITY, identity: studio.IDENT
 
 @router.get("/projects/{project_id}/jobs/{identity}/file")
 def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY, report: bool = False,
-         variant: Literal["with", "without", "original", "dubbed", "revision", "residual"] | None = None):
+         variant: Literal["with", "without", "original", "dubbed", "revision", "residual"] | None = None,
+         detail: Literal["public", "internal"] = "public"):
     require_local(request)
     info = job_info(project_id, identity)
     result = info.get("result", {})
@@ -580,6 +593,17 @@ def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTIT
         extension = "json"
     suffix = f"-{variant}" if variant and not report else ""
     root = studio.project_path(project_id) / "output"
+    if detail == "internal" and (info["kind"] != "redacted-delivery" or not report):
+        raise HTTPException(404, "An internal report is unavailable for this output.")
+    if info["kind"] == "redacted-delivery":
+        path = root / f"{identity}-redaction" / (f"{detail}.json" if report else "delivery.wav")
+        if not path.is_file():
+            raise HTTPException(404, "The minimized delivery was removed.")
+        return FileResponse(
+            path, media_type="application/json" if report else "audio/wav",
+            filename=f"AudioEnhancerMAX-minimized-{path.name}",
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
     if info["kind"] == "revision-comparison":
         path = root / f"{identity}-comparison" / ("report.json" if report else f"{variant}.wav")
         if not path.is_file():

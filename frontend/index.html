@@ -1222,6 +1222,21 @@
                                         <button type="button" class="studio-button" id="studio-caption-report" disabled>Subtitle revision report</button>
                                     </div>
                                 </section>
+                                <section aria-labelledby="studio-export-redaction">
+                                    <h3 id="studio-export-redaction">Data-minimized audio</h3>
+                                    <p class="studio-panel-description">Silence a timeline interval in a new WAV. The shareable report omits project details. Listen to the result before sharing.</p>
+                                    <div class="studio-comparison-fields">
+                                        <label>Start (seconds) <input id="studio-redaction-start" type="number" step="any" min="0"></label>
+                                        <label>End (seconds) <input id="studio-redaction-end" type="number" step="any" min="0"></label>
+                                    </div>
+                                    <div class="studio-action-list">
+                                        <button type="button" class="studio-button" id="studio-redact">Create minimized delivery</button>
+                                        <a id="studio-redaction-audio" class="studio-button" download hidden>Download minimized WAV</a>
+                                        <a id="studio-redaction-public" class="studio-button" download hidden>Shareable report</a>
+                                        <a id="studio-redaction-internal" class="studio-button" download hidden>Internal evidence</a>
+                                    </div>
+                                    <audio id="studio-redaction-preview" controls preload="metadata" aria-label="Listen to the minimized delivery" hidden></audio>
+                                </section>
                                 <section aria-labelledby="studio-export-project">
                                     <h3 id="studio-export-project">Project package</h3>
                                     <p class="studio-panel-description" id="studio-dialogue-package-note" hidden>Project ZIPs include dialogue scripts and pronunciation dictionaries for editing.</p>
