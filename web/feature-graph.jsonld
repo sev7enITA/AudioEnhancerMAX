@@ -2422,6 +2422,186 @@
         "en": "The downloaded WAV matched the shareable SHA-256. The synthetic source label was absent from both reports, and the shareable report omitted the project ID, revision and ranges.",
         "it": "Il WAV scaricato coincideva con il SHA-256 del report condivisibile. L’etichetta sorgente sintetica era assente da entrambi i report. Il report condivisibile ometteva ID, revisione e intervalli."
       }
+    },
+    {
+      "@id": "#proposal-f08",
+      "@type": "Proposal",
+      "name": {
+        "en": "Structural inspection and metadata differences",
+        "it": "Ispezione strutturale e differenze nei metadati"
+      },
+      "identifier": "F08",
+      "priority": "P1",
+      "motivates": {
+        "@id": "#wav-structure-inspection"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f08"
+    },
+    {
+      "@id": "#wav-structure-inspection",
+      "@type": "Feature",
+      "name": {
+        "en": "WAV structure and local baseline comparison",
+        "it": "Struttura WAV e confronto locale con un report"
+      },
+      "description": {
+        "en": "Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report.",
+        "it": "Ispeziona i chunk RIFF/WAVE di primo livello e i campi numerici di formato in Verifica. Confronta le variazioni di intestazioni e offset con un report WAV salvato."
+      },
+      "exposedIn": {
+        "@id": "#f08-media-verification"
+      },
+      "governedBy": {
+        "@id": "#f08-bounded-layout"
+      },
+      "supportsFormat": {
+        "@id": "#f08-wave-structure-report"
+      },
+      "localMilestone": {
+        "@id": "#f08-macos-direct"
+      }
+    },
+    {
+      "@id": "#f08-media-verification",
+      "@type": "Surface",
+      "name": {
+        "en": "Verify, WAV structure",
+        "it": "Verifica, struttura WAV"
+      },
+      "description": {
+        "en": "Shows the received SHA-256, layout scope and separate C2PA results.",
+        "it": "Mostra SHA-256 del file ricevuto, perimetro del controllo strutturale e risultati C2PA separati."
+      }
+    },
+    {
+      "@id": "#f08-bounded-layout",
+      "@type": "Control",
+      "name": {
+        "en": "Bounded parsing and metadata minimization",
+        "it": "Analisi con limiti espliciti e minimizzazione dei metadati"
+      },
+      "description": {
+        "en": "Map up to 256 top-level chunks without extracting broadcast free text or traversing nested payloads.",
+        "it": "Mappa fino a 256 chunk di primo livello senza estrarre il testo broadcast o attraversare i payload annidati."
+      }
+    },
+    {
+      "@id": "#f08-wave-structure-report",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "WAV structure report",
+        "it": "Report della struttura WAV"
+      },
+      "description": {
+        "en": "Observed chunk offsets, declared lengths, numeric fields and scope findings.",
+        "it": "Offset osservati, lunghezze dichiarate, campi numerici e rilievi sul perimetro."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-26-4-2-27",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.26",
+      "buildNumber": "4.2.27",
+      "revision": "a527a44",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f08-format-coverage-gate",
+      "@type": "Gate",
+      "name": {
+        "en": "Additional formats and independent reference corpus",
+        "it": "Altri formati e corpus di riferimento indipendente"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Expand coverage to RF64 and additional container families. Compare results with externally produced files before making broader conformance claims.",
+        "it": "Estendi la copertura a RF64 e ad altre famiglie di contenitori. Confronta i risultati con file prodotti all’esterno prima di dichiarare una conformità più ampia."
+      }
+    },
+    {
+      "@id": "#f08-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F08 · WAV structure and comparison",
+        "it": "F08 · Struttura WAV e confronto"
+      },
+      "feature": {
+        "@id": "#wav-structure-inspection"
+      },
+      "proposal": {
+        "@id": "#proposal-f08"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-26-4-2-27"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f08-format-coverage-gate"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f08-layout-qa"
+        },
+        {
+          "@id": "#f08-baseline-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f08"
+    },
+    {
+      "@id": "#f08-layout-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Known bounds, padding and coverage cases",
+        "it": "Casi noti di limiti, padding e copertura"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-26-4-2-27"
+      },
+      "verifies": {
+        "@id": "#f08-bounded-layout"
+      },
+      "observedOn": {
+        "@id": "#f08-media-verification"
+      },
+      "description": {
+        "en": "Fixtures covered declared sizes, missing alignment bytes, a short broadcast extension, partial PCM frames and the 256-chunk limit.",
+        "it": "I campioni coprivano dimensioni dichiarate, byte di allineamento mancanti, estensione broadcast corta, frame PCM incompleti e limite di 256 chunk."
+      }
+    },
+    {
+      "@id": "#f08-baseline-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed app compared two WAV layouts locally",
+        "it": "Due strutture WAV confrontate in locale nella build firmata"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-26-4-2-27"
+      },
+      "verifies": {
+        "@id": "#f08-bounded-layout"
+      },
+      "observedOn": {
+        "@id": "#f08-media-verification"
+      },
+      "description": {
+        "en": "Verify detected an added broadcast extension and the moved audio-data offset. It exported the comparison without the synthetic broadcast description. No external browser request occurred.",
+        "it": "Verifica ha rilevato un’estensione broadcast aggiunta e lo spostamento dei dati audio. Il confronto esportato ometteva la descrizione broadcast sintetica. Nessuna richiesta esterna del browser."
+      }
     }
   ]
 }
