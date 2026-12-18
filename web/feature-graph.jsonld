@@ -1705,16 +1705,38 @@
     },
     {
       "@id": "#f05-voice-rights-pilot",
-      "@type": "Gate",
+      "@type": "Milestone",
       "name": {
-        "en": "Voice rights and review pilot",
-        "it": "Pilota sui diritti vocali e sulla revisione"
+        "en": "Local voice rights and handover pilot",
+        "it": "Pilota locale sui diritti vocali e sul passaggio di revisione"
       },
-      "result": "pending",
+      "result": "partial",
       "description": {
-        "en": "Review real voice-usage documentation with its owners and independently reproduce the decision trail across an editorial handover.",
-        "it": "Esamina la documentazione reale sull’uso della voce con i titolari e riproduci in modo indipendente il registro delle decisioni durante un passaggio editoriale."
-      }
+        "en": "Usage terms were checked for two system voices and their audio was held from transfer. An isolated reviewer profile opened two replacement synthetic clips and recorded fresh decisions. A named human review remains open.",
+        "it": "I termini di due voci di sistema sono stati verificati e il loro audio è rimasto escluso dal passaggio. Un profilo di revisione isolato ha aperto due clip sintetiche sostitutive e registrato nuove decisioni. Resta aperta la revisione da parte di una persona identificata."
+      },
+      "stage": "local-pilot",
+      "feature": {
+        "@id": "#dialogue-studio-ai-governance"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f05-system-voice-rights"
+        },
+        {
+          "@id": "#f05-local-review-handoff"
+        },
+        {
+          "@id": "#f05-review-boundary"
+        }
+      ],
+      "nextGate": {
+        "@id": "#f05-assigned-reviewer"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html#f05"
     },
     {
       "@id": "#f05-macos-direct",
@@ -1732,9 +1754,9 @@
       "build": {
         "@id": "#macos-direct-4-2-23-4-2-24"
       },
-      "stage": "local-qa",
+      "stage": "local-pilot",
       "nextGate": {
-        "@id": "#f05-voice-rights-pilot"
+        "@id": "#f05-assigned-reviewer"
       },
       "hasEvidence": [
         {
@@ -1748,9 +1770,21 @@
         },
         {
           "@id": "#f05-conversation-qa"
+        },
+        {
+          "@id": "#f05-system-voice-rights"
+        },
+        {
+          "@id": "#f05-local-review-handoff"
+        },
+        {
+          "@id": "#f05-review-boundary"
         }
       ],
-      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f05"
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f05",
+      "pilot": {
+        "@id": "#f05-voice-rights-pilot"
+      }
     },
     {
       "@id": "#f05-dialogue-qa",
@@ -1878,6 +1912,133 @@
       "description": {
         "en": "The signed build completed two Italian turns using synthetic microphone input, installed Whisper weights, the on-device Apple language model and local speech synthesis. The saved receipt matched the downloaded report. It recorded the declared voice scope and omitted conversation text and raw microphone audio.",
         "it": "La build firmata ha completato due turni in italiano con input microfonico sintetico, pesi Whisper installati, modello linguistico Apple sul dispositivo e sintesi locale. La ricevuta salvata coincideva con il report scaricato. Ha registrato l’ambito dichiarato e omesso testo della conversazione e audio grezzo del microfono."
+      }
+    },
+    {
+      "@id": "#f05-assigned-reviewer",
+      "@type": "Gate",
+      "name": {
+        "en": "Named reviewer and documented transfer rights",
+        "it": "Revisore identificato e diritti di consegna documentati"
+      },
+      "result": "pending",
+      "dependsOn": {
+        "@id": "#f05-voice-rights-pilot"
+      },
+      "description": {
+        "en": "Record a decision by a named second person and confirm the applicable voice rights for the intended recipient and use. Link the returned decision to the exact package and clip.",
+        "it": "Registra la decisione di una seconda persona identificata e documenta i diritti vocali applicabili al destinatario e all’uso previsto. Collega la decisione restituita al pacchetto e alla clip esatti."
+      }
+    },
+    {
+      "@id": "#f05-handoff-evidence-set",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Offline handover evidence set",
+        "it": "Fascicolo di consegna offline"
+      },
+      "description": {
+        "en": "The Studio ZIP carries media and Dialogue provenance. The source Studio report travels alongside it. The receiving Studio issues its own revision-linked report.",
+        "it": "Lo ZIP di Studio contiene media e provenienza Dialogue. Il report Studio di origine accompagna lo ZIP. Lo Studio ricevente produce un proprio report legato alla revisione."
+      },
+      "appliesTo": {
+        "@id": "#dialogue-studio-ai-governance"
+      }
+    },
+    {
+      "@id": "#f05-system-voice-rights",
+      "@type": "Evidence",
+      "name": {
+        "en": "System voice terms checked",
+        "it": "Termini delle voci di sistema verificati"
+      },
+      "result": "transfer-held",
+      "scope": "document-review",
+      "recordedOn": "2026-12-18",
+      "description": {
+        "en": "The review found no documented clearance to hand over the two Apple system-voice clips. The published macOS terms limit system voices to personal, noncommercial use. The pilot used original text rendered by the local eSpeak NG test adapter as replacement material.",
+        "it": "La verifica non ha trovato un’autorizzazione documentata a consegnare le due clip con voci di sistema Apple. I termini pubblici di macOS limitano le voci di sistema all’uso personale e non commerciale. Il pilota ha usato come campioni sostitutivi testi originali letti dall’adattatore locale di prova eSpeak NG."
+      },
+      "verifies": [
+        {
+          "@id": "#f05-declared-license"
+        }
+      ],
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html#f05-system-voice-rights",
+      "clipCount": 2
+    },
+    {
+      "@id": "#f05-local-review-handoff",
+      "@type": "Evidence",
+      "name": {
+        "en": "Two clips reopened in an isolated reviewer profile",
+        "it": "Due clip riaperte in un profilo di revisione isolato"
+      },
+      "result": "passed",
+      "scope": "local-pilot",
+      "recordedOn": "2026-12-18",
+      "description": {
+        "en": "The signed Studio build opened the package in a fresh store on the same Mac. Both clips retained source and PCM hashes, voice metadata and Dialogue decisions. Two opposite Studio decisions were recorded in the receiving project.",
+        "it": "La build firmata di Studio ha aperto il pacchetto in un archivio nuovo sullo stesso Mac. Le due clip hanno conservato impronte di sorgente e PCM, metadati vocali e decisioni Dialogue. Il progetto ricevente ha registrato due decisioni Studio opposte a quelle di origine."
+      },
+      "verifies": [
+        {
+          "@id": "#f05-bound-decisions"
+        },
+        {
+          "@id": "#f05-declared-license"
+        }
+      ],
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html#f05-local-review-handoff",
+      "clipCount": 2,
+      "decisionCount": 2,
+      "consumes": {
+        "@id": "#f05-handoff-evidence-set"
+      }
+    },
+    {
+      "@id": "#f05-review-boundary",
+      "@type": "Evidence",
+      "name": {
+        "en": "Integrity checks and reviewer identity boundary",
+        "it": "Verifiche di integrità e limite sull’identità del revisore"
+      },
+      "result": "observed",
+      "scope": "local-pilot",
+      "recordedOn": "2026-12-18",
+      "description": {
+        "en": "Studio rejected changed media and a stale decision. The source Studio decisions remained in the accompanying report. The recipient started a new review history, and the automated test did not establish the identity of a second person.",
+        "it": "Studio ha respinto un file audio alterato e una decisione su una revisione superata. Le decisioni Studio di origine sono rimaste nel report di accompagnamento. Il destinatario ha avviato un nuovo storico e il collaudo automatico non ha accertato l’identità di una seconda persona."
+      },
+      "verifies": [
+        {
+          "@id": "#f05-bound-decisions"
+        },
+        {
+          "@id": "#f05-private-evidence"
+        }
+      ],
+      "build": {
+        "@id": "#macos-direct-4-2-23-4-2-24"
+      },
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/feature-atlas.html#f05-review-boundary",
+      "consumes": {
+        "@id": "#f05-handoff-evidence-set"
       }
     }
   ]

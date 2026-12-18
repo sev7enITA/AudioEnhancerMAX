@@ -12,7 +12,7 @@
         motivates: "Motivates", exposedIn: "Available through", produces: "Produces", verifiedThrough: "Verified through",
         governedBy: "Governed by", complementedBy: "Complemented by", partialCoverageOf: "Partially covers",
         localMilestone: "Has local milestone", feature: "Implements feature", proposal: "Responds to proposal",
-        build: "Tested in build", nextGate: "Next gate", hasEvidence: "Supported by evidence", verifies: "Verifies",
+        build: "Tested in build", pilot: "Pilot", nextGate: "Next gate", hasEvidence: "Supported by evidence", verifies: "Verifies",
         supportedBy: "Supported by", observedOn: "Observed on", motivatedBy: "Motivated by",
         extendsFeature: "Extends feature", consumes: "Uses as input", supportsFormat: "Supports format",
         accepts: "Accepts", contains: "Contains", appliesTo: "Applies to", specializes: "Specializes",
@@ -25,7 +25,8 @@
         stage: "Stage", scope: "Scope", result: "Result", recordedOn: "Observed on", fixture: "Test fixture",
         byteCount: "Bytes", dataSHA256: "SHA-256", receiptSHA256: "Receipt SHA-256", contentType: "Content type",
       },
-      values: { "local-qa": "Local QA", passed: "Passed", pending: "Pending", unreleased: "Unreleased", development: "Development" },
+      values: { "local-qa": "Local QA", "local-pilot": "Local pilot", "document-review": "Document review",
+        partial: "Partial", observed: "Observed", "transfer-held": "Transfer held", passed: "Passed", pending: "Pending", unreleased: "Unreleased", development: "Development" },
       nodeCount: count => count === 1 ? "1 node" : `${count} nodes`,
       more: count => `+${count} more in details`,
       all: count => `View all ${count} relationships`,
@@ -43,7 +44,7 @@
         motivates: "Motiva", exposedIn: "Disponibile tramite", produces: "Produce", verifiedThrough: "Verificata tramite",
         governedBy: "Governata da", complementedBy: "Completata da", partialCoverageOf: "Copre in parte",
         localMilestone: "Ha una tappa locale", feature: "Implementa la funzionalità", proposal: "Risponde alla proposta",
-        build: "Provata nella build", nextGate: "Prossima verifica", hasEvidence: "Supportata da evidenze", verifies: "Verifica",
+        build: "Provata nella build", pilot: "Pilota", nextGate: "Prossima verifica", hasEvidence: "Supportata da evidenze", verifies: "Verifica",
         supportedBy: "Supportata da", observedOn: "Osservata su", motivatedBy: "Motivata da",
         extendsFeature: "Estende la funzionalità", consumes: "Usa come input", supportsFormat: "Supporta il formato",
         accepts: "Accetta", contains: "Contiene", appliesTo: "Si applica a", specializes: "Specializza",
@@ -56,7 +57,8 @@
         stage: "Stato", scope: "Ambito", result: "Esito", recordedOn: "Data della prova", fixture: "Campione di prova",
         byteCount: "Byte", dataSHA256: "SHA-256", receiptSHA256: "SHA-256 della ricevuta", contentType: "Tipo di contenuto",
       },
-      values: { "local-qa": "QA locale", passed: "Superato", pending: "In attesa", unreleased: "Non pubblicata", development: "Development" },
+      values: { "local-qa": "QA locale", "local-pilot": "Pilota locale", "document-review": "Verifica documentale",
+        partial: "Parziale", observed: "Osservato", "transfer-held": "Consegna sospesa", passed: "Superato", pending: "In attesa", unreleased: "Non pubblicata", development: "Development" },
       nodeCount: count => count === 1 ? "1 nodo" : `${count} nodi`,
       more: count => `Altri ${count} nei dettagli`,
       all: count => `Vedi tutte le relazioni (${count})`,
@@ -324,7 +326,7 @@
       const destination = new URL(node.url, base);
       if (!destination.href.startsWith(base)) return null;
       const path = destination.href.slice(base.length);
-      return language === "it" ? path.replace(/^experimental-labs(\.html|\-dfir\.html)/, (_, ending) =>
+      return language === "it" ? path.replace(/^feature-atlas\.html(?=$|[?#])/, "feature-atlas-it.html").replace(/^experimental-labs(\.html|\-dfir\.html)/, (_, ending) =>
         ending === ".html" ? "experimental-labs-it.html" : "experimental-labs-dfir-it.html"
       ) : path;
     } catch {
@@ -414,7 +416,7 @@
     elements.loading.hidden = false;
     elements.error.hidden = true;
     try {
-      const response = await fetch("feature-graph.jsonld?v=4.2.24", { credentials: "same-origin", cache: "no-cache" });
+      const response = await fetch("feature-graph.jsonld?v=f05-pilot-20261218", { credentials: "same-origin", cache: "no-cache" });
       if (!response.ok) throw new Error("Graph unavailable");
       const graph = (await response.json())["@graph"];
       if (!Array.isArray(graph)) throw new Error("Graph is not an array");

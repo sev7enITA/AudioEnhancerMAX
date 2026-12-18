@@ -74,10 +74,18 @@ def milestone_details(nodes, identifier):
     build = nodes[milestone["build"]["@id"]]
     gate = nodes[milestone["nextGate"]["@id"]]
     evidence = [nodes[ref["@id"]] for ref in milestone["hasEvidence"]]
-    if (milestone["stage"] != "local-qa" or build["publicDistribution"] != "unreleased" or gate["result"] != "pending"
-            or not evidence or any(node["@type"] != "Evidence" or node["scope"] != "local-qa"
-                                   or node["result"] != "passed" or node["build"] != milestone["build"] for node in evidence)):
-        raise ValueError(f"{identifier} requires local-QA evidence and a pending independent gate")
+    accepted = {("local-qa", "passed")}
+    if milestone["stage"] == "local-pilot":
+        pilot = nodes[milestone["pilot"]["@id"]]
+        if pilot["build"] != milestone["build"] or pilot["nextGate"] != milestone["nextGate"]:
+            raise ValueError(f"{identifier} has inconsistent pilot references")
+        accepted.update({("document-review", "transfer-held"), ("local-pilot", "passed"), ("local-pilot", "observed")})
+    if (milestone["stage"] not in {"local-qa", "local-pilot"}
+            or build["publicDistribution"] != "unreleased" or gate["result"] != "pending"
+            or not any((node["scope"], node["result"]) == ("local-qa", "passed") for node in evidence)
+            or any(node["@type"] != "Evidence" or (node["scope"], node["result"]) not in accepted
+                   or node["build"] != milestone["build"] for node in evidence)):
+        raise ValueError(f"{identifier} requires scoped evidence and a pending independent gate")
     return milestone, build, gate, evidence
 
 
@@ -257,9 +265,17 @@ def milestone_block(nodes, scope, code, lang, placement):
     atlas_link = f'<a href="{PAGES[lang]}#{short}">{words["atlas"]}</a>'
     roadmap_link = f'<a href="roadmap.html#{short}" hreflang="en">{words["roadmap"]}</a>'
     labs_link = f'<a href="{LABS[lang]}#{short}">{words["research"]}</a>'
+    pilot_summary = ""
+    if "pilot" in milestone:
+        pilot = nodes[milestone["pilot"]["@id"]]
+        pilot_link = f'{EXPLORERS[lang]}{pilot["@id"]}'
+        pilot_summary = (
+            f'<p><strong><a href="{pilot_link}">{localized(pilot, "name", lang)}</a></strong> '
+            f'{localized(pilot, "description", lang)}</p>\n'
+        )
     header = f"""<p><strong>{words['state']}</strong> · {version}</p>
 <p>{summary}</p>
-<p><strong>{words['next_gate']}</strong> · {next_gate}. {localized(gate, 'description', lang)}</p>"""
+{pilot_summary}<p><strong>{words['next_gate']}</strong> · {next_gate}. {localized(gate, 'description', lang)}</p>"""
     if placement == "labs":
         return f"""<div class="card-body" aria-label="{code} · {label}">
 {header}
@@ -283,19 +299,28 @@ def milestone_block(nodes, scope, code, lang, placement):
         f"<li><strong>{localized(nodes[ref['@id']], 'name', lang)}</strong> "
         f"{localized(nodes[ref['@id']], 'description', lang)}</li>" for ref in feature["governedBy"]
     )
-    checks = "\n".join(
-        f'<section class="card" id="{item["@id"][1:]}"><div class="card-body">'
-        f'<h3>{localized(item, "name", lang)}</h3><p><strong>{words["local_pass"]}</strong> · '
-        f'<time datetime="{item["recordedOn"]}">{item["recordedOn"]}</time></p>'
-        f'<p>{localized(item, "description", lang)}</p></div></section>' for item in evidence
-    )
+    results = {
+        ("document-review", "transfer-held"): {"en": "Transfer held", "it": "Consegna sospesa"},
+        ("local-pilot", "observed"): {"en": "Observed in local pilot", "it": "Osservato nel pilota locale"},
+        ("local-pilot", "passed"): {"en": "Passed in local pilot", "it": "Superato nel pilota locale"},
+    }
+    checks = []
+    for item in evidence:
+        outcome = results.get((item["scope"], item["result"]), {}).get(lang, words["local_pass"])
+        checks.append(
+            f'<section class="card" id="{item["@id"][1:]}"><div class="card-body">'
+            f'<h3>{localized(item, "name", lang)}</h3><p><strong>{outcome}</strong> · '
+            f'<time datetime="{item["recordedOn"]}">{item["recordedOn"]}</time></p>'
+            f'<p>{localized(item, "description", lang)}</p></div></section>'
+        )
+    checks_html = "\n".join(checks)
     return f"""<section id="{short}" aria-labelledby="{short}-atlas-title">
 <h2 id="{short}-atlas-title">{code} · {label}</h2>
 {header}
 <p>{localized(nodes[feature['supportsFormat']['@id']], 'description', lang)}</p>
 <h3>{words['evidence']}</h3>
 <ul>{items}</ul>
-{checks}
+{checks_html}
 <p>{labs_link} · {roadmap_link} · {explorer_link} · <a href="{REVIEWS[lang]}#{short}-status">{words['technical']}</a></p>
 </section>"""
 
@@ -350,7 +375,7 @@ def render(directory):
                                 '                <li><a href="#f02">F02 · Custody case QA</a></li>\n'
                                 '                <li><a href="#f03">F03 · Studio residual QA</a></li>\n'
                                 '                <li><a href="#f04">F04 · Offline verification QA</a></li>\n'
-                                '                <li><a href="#f05">F05 · AI governance QA</a></li>')
+                                '                <li><a href="#f05">F05 · Local governance pilot</a></li>')
     preceding = "<!-- feature-atlas-f01:end -->"
     for code, scope in followups.items():
         marker = f"feature-atlas-{code.lower()}"
