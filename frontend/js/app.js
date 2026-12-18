@@ -411,26 +411,29 @@ function switchTab(tabId, tabBtn) {
 
 function initUploadZone() {
     const zone = document.getElementById('upload-zone');
+    const dropTarget = zone.closest('.studio-home-import');
     const input = document.getElementById('file-input');
 
     zone.addEventListener('click', () => input.click());
     document.getElementById('open-another-source').addEventListener('click', () => input.click());
     document.getElementById('stt-open-audio').addEventListener('click', () => input.click());
 
-    zone.addEventListener('dragover', (e) => {
+    dropTarget.addEventListener('dragover', (e) => {
         if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = zone.disabled ? 'none' : 'copy';
-        zone.classList.toggle('drag-over', !zone.disabled);
+        dropTarget.toggleAttribute('data-drag-over', !zone.disabled);
     });
 
-    zone.addEventListener('dragleave', () => {
-        zone.classList.remove('drag-over');
+    dropTarget.addEventListener('dragleave', (e) => {
+        if (!(e.relatedTarget instanceof Node) || !dropTarget.contains(e.relatedTarget)) {
+            dropTarget.removeAttribute('data-drag-over');
+        }
     });
 
-    zone.addEventListener('drop', (e) => {
+    dropTarget.addEventListener('drop', (e) => {
         e.preventDefault();
-        zone.classList.remove('drag-over');
+        dropTarget.removeAttribute('data-drag-over');
         const files = e.dataTransfer.files;
         if (files.length === 1) void uploadFile(files[0]);
         if (files.length > 1) showToast('warning', 'Drop one file at a time');
