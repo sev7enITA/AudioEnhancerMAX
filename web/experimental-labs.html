@@ -150,6 +150,15 @@
 <details class="card" data-effort="3" data-phase="P1" data-score="94" id="f07">
 <summary><span class="card-title">F07 · Data-minimized delivery and redaction verification</span>
 <span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>94/100</span><span>3–5 person-weeks</span></span></summary>
+<!-- feature-atlas-f07:start -->
+<div class="card-body" aria-label="F07 · Minimized Studio audio delivery">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.25 build 4.2.26</p>
+<p>Render a separate WAV from the current revision, silence selected intervals and verify the resulting PCM and file structure. Preview it locally and download a shareable or internal report.</p>
+<p><strong>Next gate</strong> · Independent listening and approved disclosure. Have a named reviewer listen to representative material and confirm the remaining audio and report are suitable for the recipient.</p>
+<p><a href="feature-atlas.html#f07">Feature Atlas</a> · <a href="feature-graph.html#f07-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f07" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f07:end -->
 <div class="card-body"><p>Create a derivative under a metadata and audio-redaction policy. Keep sensitive references private, provide internal and public report views, and verify the delivered content.</p><dl><dt>Source</dt><dd>Parrot/MAT2, CSI Linux, SWGDE</dd><dt>Acceptance criteria</dt><dd>Detect and remove 100% of the deliberately planted sensitive fields in supported test files. Decoded PCM is identical for 100% of cases classified as metadata-only changes.</dd><dt>Finder, CLI and other apps</dt><dd>Quick Action "Prepare a copy to share" with preview and confirmation in the app. Share Sheet for the already approved derivative.</dd><dt>Comparison</dt><dd><a href="https://github.com/jvoisin/mat2">MAT2</a> removes metadata. The proposed distinction is sample verification, a revision-bound comparison, and a minimal public case file.</dd></dl><a class="card-anchor" href="#f07">Link to proposal F07</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P1" data-score="78" id="f08">

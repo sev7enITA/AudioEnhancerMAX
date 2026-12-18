@@ -2225,6 +2225,203 @@
         "en": "Settings downloaded the inventory from the signed app. The local verifier confirmed its signature. Tests covered altered receipts, known and unknown key fingerprints, and preserved standard-launch privacy settings.",
         "it": "Le impostazioni hanno scaricato l’inventario dalla build firmata. Il verificatore locale ne ha confermato la firma. I test hanno coperto ricevute alterate, impronte note o sconosciute e conservazione delle preferenze della modalità standard."
       }
+    },
+    {
+      "@id": "#proposal-f07",
+      "@type": "Proposal",
+      "name": {
+        "en": "Data-minimized delivery and redaction verification",
+        "it": "Consegna minimizzata e verifica dell’oscuramento"
+      },
+      "identifier": "F07",
+      "priority": "P1",
+      "motivates": {
+        "@id": "#studio-minimized-delivery"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f07"
+    },
+    {
+      "@id": "#studio-minimized-delivery",
+      "@type": "Feature",
+      "name": {
+        "en": "Minimized Studio audio delivery",
+        "it": "Consegna audio minimizzata in Studio"
+      },
+      "description": {
+        "en": "Render a separate WAV from the current revision, silence selected intervals and verify the resulting PCM and file structure. Preview it locally and download a shareable or internal report.",
+        "it": "Crea un WAV separato dalla revisione corrente, silenzia gli intervalli selezionati e verifica PCM e struttura del file. Ascolta il risultato in locale e scarica il report condivisibile o quello interno."
+      },
+      "exposedIn": {
+        "@id": "#f07-studio-export"
+      },
+      "governedBy": [
+        {
+          "@id": "#f07-sample-redaction"
+        },
+        {
+          "@id": "#f07-minimal-report"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f07-pcm24-delivery"
+      },
+      "localMilestone": {
+        "@id": "#f07-macos-direct"
+      }
+    },
+    {
+      "@id": "#f07-studio-export",
+      "@type": "Surface",
+      "name": {
+        "en": "Project Studio export panel",
+        "it": "Pannello di esportazione di Project Studio"
+      },
+      "description": {
+        "en": "Choose an interval and listen to the derivative before sharing.",
+        "it": "Scegli un intervallo e ascolta il derivato prima della condivisione."
+      }
+    },
+    {
+      "@id": "#f07-sample-redaction",
+      "@type": "Control",
+      "name": {
+        "en": "Sample-level silence and file bounds",
+        "it": "Silenzio a livello di campione e limiti del file"
+      },
+      "description": {
+        "en": "The local check reads back both channels of the chosen ranges and checks the exact WAV extent.",
+        "it": "Il controllo locale rilegge entrambi i canali negli intervalli scelti e verifica l’estensione esatta del WAV."
+      }
+    },
+    {
+      "@id": "#f07-minimal-report",
+      "@type": "Control",
+      "name": {
+        "en": "Shareable and internal evidence",
+        "it": "Evidenze condivisibili e interne"
+      },
+      "description": {
+        "en": "The shareable report carries output SHA-256 and scoped technical checks. Exact intervals, revision and source hashes are in the internal report.",
+        "it": "Il report condivisibile contiene SHA-256 di uscita e controlli tecnici circoscritti. Intervalli esatti, revisione e impronte sorgenti restano nel report interno."
+      }
+    },
+    {
+      "@id": "#f07-pcm24-delivery",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Metadata-minimized PCM24 WAV",
+        "it": "WAV PCM24 con metadati minimizzati"
+      },
+      "description": {
+        "en": "48 kHz stereo WAV with format and audio-data chunks only.",
+        "it": "WAV stereo a 48 kHz composto dai soli chunk di formato e dati audio."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-25-4-2-26",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.25",
+      "buildNumber": "4.2.26",
+      "revision": "51c0ac7",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f07-editorial-validation",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent listening and approved disclosure",
+        "it": "Ascolto indipendente e condivisione approvata"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Have a named reviewer listen to representative material and confirm the remaining audio and report are suitable for the recipient.",
+        "it": "Fai ascoltare materiale rappresentativo a un revisore identificato e verifica che audio residuo e report siano adatti al destinatario."
+      }
+    },
+    {
+      "@id": "#f07-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F07 · Minimized audio delivery",
+        "it": "F07 · Consegna audio minimizzata"
+      },
+      "feature": {
+        "@id": "#studio-minimized-delivery"
+      },
+      "proposal": {
+        "@id": "#proposal-f07"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-25-4-2-26"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f07-editorial-validation"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f07-verified-pcm-qa"
+        },
+        {
+          "@id": "#f07-evidence-views-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f07"
+    },
+    {
+      "@id": "#f07-verified-pcm-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "One second muted with unchanged surrounding PCM",
+        "it": "Un secondo silenziato con PCM circostante identico"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-25-4-2-26"
+      },
+      "verifies": {
+        "@id": "#f07-sample-redaction"
+      },
+      "observedOn": {
+        "@id": "#f07-studio-export"
+      },
+      "description": {
+        "en": "The signed app silenced exactly 48,000 stereo frames in a synthetic dialogue clip, preserved surrounding PCM byte for byte and played the derivative locally.",
+        "it": "L’app firmata ha silenziato 48.000 frame stereo di un dialogo sintetico, conservato il PCM circostante byte per byte e riprodotto il derivato in locale."
+      }
+    },
+    {
+      "@id": "#f07-evidence-views-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Output fingerprint and two evidence views",
+        "it": "Impronta del derivato e due viste delle evidenze"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-25-4-2-26"
+      },
+      "verifies": {
+        "@id": "#f07-minimal-report"
+      },
+      "observedOn": {
+        "@id": "#f07-studio-export"
+      },
+      "description": {
+        "en": "The downloaded WAV matched the shareable SHA-256. The synthetic source label was absent from both reports, and the shareable report omitted the project ID, revision and ranges.",
+        "it": "Il WAV scaricato coincideva con il SHA-256 del report condivisibile. L’etichetta sorgente sintetica era assente da entrambi i report. Il report condivisibile ometteva ID, revisione e intervalli."
+      }
     }
   ]
 }
