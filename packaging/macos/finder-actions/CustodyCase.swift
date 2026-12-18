@@ -49,6 +49,16 @@ enum CustodyCase {
         let sourceSignersSHA256: [String]
     }
 
+    struct VerifiedAdmission {
+        let event: Event
+        let checkpointSHA256: String
+    }
+
+    struct VerifiedSnapshot {
+        let report: Report
+        let admissions: [VerifiedAdmission]
+    }
+
     struct Output {
         let directory: URL
         let report: Report
@@ -82,6 +92,7 @@ enum CustodyCase {
         var signer: String?
         var sources = Set<UUID>()
         var sourceSigners = Set<String>()
+        var admissions: [VerifiedAdmission] = []
 
         func report(expectedSigner: String?, expectedCheckpoint: String?) throws -> Report {
             guard let caseID, let signer, let latestDigest else { throw Failure.invalidHistory }
@@ -129,6 +140,18 @@ enum CustodyCase {
         try VerifiedCopy.withLocalDirectory(directory) { folder in
             try withLock(folder, exclusive: false) {
                 try readHistory(folder).report(expectedSigner: expectedSigner, expectedCheckpoint: expectedCheckpoint)
+            }
+        }
+    }
+
+    static func verifiedSnapshot(_ directory: URL, expectedSigner: String?, expectedCheckpoint: String?) throws -> VerifiedSnapshot {
+        try VerifiedCopy.withLocalDirectory(directory) { folder in
+            try withLock(folder, exclusive: false) {
+                let history = try readHistory(folder, collectAdmissions: true)
+                return VerifiedSnapshot(
+                    report: try history.report(expectedSigner: expectedSigner, expectedCheckpoint: expectedCheckpoint),
+                    admissions: history.admissions
+                )
             }
         }
     }
@@ -277,7 +300,7 @@ enum CustodyCase {
         }
     }
 
-    private static func readHistory(_ folder: Int32) throws -> History {
+    private static func readHistory(_ folder: Int32, collectAdmissions: Bool = false) throws -> History {
         let names = try visibleCheckpoints(folder)
         guard !names.isEmpty && names.count <= maximumCheckpoints,
               names == Set((1...names.count).map(checkpointName)) else { throw Failure.invalidHistory }
@@ -287,14 +310,14 @@ enum CustodyCase {
             try Task.checkCancellation()
             let checkpoint = try openDirectory(folder, checkpointName(sequence))
             defer { close(checkpoint) }
-            try validateCheckpoint(checkpoint, after: &history, clock: iso)
+            try validateCheckpoint(checkpoint, after: &history, clock: iso, collectAdmissions: collectAdmissions)
         }
         guard try visibleCheckpoints(folder) == names else { throw Failure.invalidHistory }
         return history
     }
 
     private static func validateCheckpoint(_ folder: Int32, after history: inout History,
-                                           clock: ISO8601DateFormatter) throws {
+                                           clock: ISO8601DateFormatter, collectAdmissions: Bool = false) throws {
         let raw = try VerifiedCopy.readStable(folder, envelopeName, maximumBytes: 64 * 1024)
         let decoder = JSONDecoder()
         guard let envelope = try? decoder.decode(VerifiedCopy.Envelope.self, from: raw),
@@ -334,6 +357,12 @@ enum CustodyCase {
         history.caseID = checkpoint.caseID
         history.signer = envelope.signerSHA256
         history.checkpointCount = checkpoint.sequence
-        history.latestDigest = VerifiedCopy.sha256(raw)
+        let checkpointDigest = VerifiedCopy.sha256(raw)
+        history.latestDigest = checkpointDigest
+        if collectAdmissions {
+            history.admissions.append(contentsOf: checkpoint.events.map {
+                VerifiedAdmission(event: $0, checkpointSHA256: checkpointDigest)
+            })
+        }
     }
 }

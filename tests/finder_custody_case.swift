@@ -47,6 +47,12 @@ struct FinderCustodyCaseTests {
         precondition(verified.sourceSignersSHA256 == [acquisitions[0].signerSHA256])
         precondition(Set(acquisitions.prefix(3).map(\.receipt.copy.sha256)).count == 3)
         print("PASS three distinct F01 acquisitions, three custody events, two signed checkpoints")
+        let snapshot = try CustodyCase.verifiedSnapshot(first.directory, expectedSigner: expected.caseSignerSHA256,
+                                                        expectedCheckpoint: expected.latestCheckpointSHA256)
+        precondition(snapshot.admissions.map { $0.event.ordinal } == [1, 2, 3])
+        precondition(snapshot.admissions.last?.checkpointSHA256 == expected.latestCheckpointSHA256)
+        precondition(snapshot.admissions.first?.checkpointSHA256 == first.report.latestCheckpointSHA256)
+        print("PASS snapshot captures validated events and the digest of each containing checkpoint")
 
         let bogus = String(repeating: "0", count: 64)
         try reject("expected signing key mismatch") {
