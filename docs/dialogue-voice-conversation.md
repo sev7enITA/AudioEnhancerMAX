@@ -42,7 +42,7 @@ La misura principale parte dall'ultimo segnale di parlato in ingresso, individua
 | Italiano | 3,75 s | 2,81 s | 3,28 s |
 | Inglese | 3,14 s | 3,28 s | 3,21 s |
 
-Il collaudo ha usato macOS 27.3 e Chromium 159.0.8154.6. Sui quattro turni, la trascrizione finale ha richiesto 467–488 ms dopo il rilevamento della fine del parlato. Il primo segmento di risposta ha richiesto 1,10–1,91 s dopo la trascrizione. Il browser ha verificato l'ordine dei pacchetti, la corrispondenza dell'hash PCM e l'uguaglianza tra il report scaricato dalla UI e quello persistito. La prova ha bloccato le richieste non locali nel browser e non ne ha osservate.
+Il collaudo ha usato macOS 27.3 e Chromium 159.0.8154.6. Sui quattro turni, la trascrizione finale ha richiesto da 467 a 488 ms dopo il rilevamento della fine del parlato. Il primo segmento di risposta ha richiesto da 1,10 a 1,91 s dopo la trascrizione. Il browser ha verificato l'ordine dei pacchetti, la corrispondenza dell'hash PCM e l'uguaglianza tra il report scaricato dalla UI e quello persistito. La prova ha bloccato le richieste non locali nel browser e non ne ha osservate.
 
 ## Build diretta
 

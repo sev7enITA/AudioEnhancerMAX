@@ -42,10 +42,10 @@
 <article class="body"><div><section id="quadro"><h2>Overview</h2><p>I would start with <strong>verifiable audio delivery from Finder to a second workstation</strong>. Recipients should be able to check the delivered bytes, the declared source, the changes and human decisions, where synthetic content was used, and where evidence is incomplete. The same evidence should travel with files worked on in Studio, a DAW, or a video editor.</p>
 <p>The research baseline distinguished the public macOS direct release 4.2.7 build 4.2.8 from the development test build 4.2.17 build 4.2.18. I would reuse the two Finder Quick Actions, File Identity, Project Capsules, export preflight, revision comparison, C2PA signing and verification, and local Dialogue receipts. The Linux comparison concerns patterns that can be transferred to files already acquired. Disk imaging, hardware write blockers, and system acquisition remain upstream laboratory tasks. <a href="experimental-labs-dfir.html">Original analysis and local findings</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/docs/features.md">Product baseline</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/packaging/macos/finder-actions/build.py">Existing Finder Actions</a></p>
 <ul>
-<li>The score from 0 to 100 is a <strong>prioritization assessment</strong>. It combines five 1–5 ratings for governance, operational usefulness, demonstrable differentiation, integration with other apps, and feasibility. Formula: <code>7G + 5U + 4D + 2I + 2F</code>. The CSV includes all ratings. A security or compliance prerequisite may be P0 even if a P1 proposal has a higher score.</li>
+<li>The score from 0 to 100 is a <strong>prioritization assessment</strong>. It combines five ratings on a scale from 1 to 5 for governance, operational usefulness, demonstrable differentiation, integration with other apps, and feasibility. Formula: <code>7G + 5U + 4D + 2I + 2F</code>. The CSV includes all ratings. A security or compliance prerequisite may be P0 even if a P1 proposal has a higher score.</li>
 <li>The thresholds are <strong>acceptance targets</strong> to confirm with users and pilot files. Estimates are person-weeks for implementation and testing after the shared data contract is available. The estimates overlap where components are reused. Procurement, qualification, certification, and public distribution require separate estimates.</li>
 <li><strong>Measured on the existing Finder engine.</strong> On an Apple M3 Max running macOS 27.3, the first call on a 10-minute, 48 kHz mono synthetic WAV (57,600,044 bytes) took <strong>32.46 ms</strong> for inspection and <strong>36.83 ms</strong> for SHA-256. Across seven further runs the medians were <strong>0.38 ms</strong> and <strong>36.58 ms</strong>, respectively. All eight hashes matched an independent calculation. This Swift command-line microbenchmark can benefit from filesystem caching. It excludes opening Finder, accessing external drives, and displaying the Quick Action UI. The timings inform a latency budget for the action on the reference file. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/packaging/macos/finder-actions/AudioFacts.swift">Code measured</a></li>
-<li><strong>Measured in earlier testing.</strong> All 44 targeted tests passed for media verification, Content Credentials, and revision-bound delivery. In the Dialogue benchmark, the first software audio arrived in 2.81–3.75 seconds across four turns. These results describe the existing development build. <a href="experimental-labs-dfir.html">Previous verification</a> · <a href="experimental-labs-dfir.html#baseline-verificata-nel-prodotto">Dialogue benchmark context</a></li>
+<li><strong>Measured in earlier testing.</strong> All 44 targeted tests passed for media verification, Content Credentials, and revision-bound delivery. In the Dialogue benchmark, the first software audio arrived in 2.81 to 3.75 seconds across four turns. These results describe the existing development build. <a href="experimental-labs-dfir.html">Previous verification</a> · <a href="experimental-labs-dfir.html#baseline-verificata-nel-prodotto">Dialogue benchmark context</a></li>
 </ul>
 </section>
 <section class="feature-section" id="catalogo">
@@ -65,7 +65,7 @@
 <div id="labs-features">
 <details class="card" data-effort="2" data-phase="P0" data-score="96" id="f01">
 <summary><span class="card-title">F01 · Verified intake and chain-of-custody copy</span>
-<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>2–4 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>2-4 person-weeks</span></span></summary>
 <!-- feature-atlas-f01:start -->
 <div class="card-body" aria-label="F01 · Create Verified Copy">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
@@ -78,7 +78,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="P0" data-score="96" id="f02">
 <summary><span class="card-title">F02 · Multi-source case file, audit log and signed checkpoints</span>
-<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>3–6 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>3-6 person-weeks</span></span></summary>
 <!-- feature-atlas-f02:start -->
 <div class="card-body" aria-label="F02 · Multi-source audio custody case">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.47 build 4.2.48</p>
@@ -92,7 +92,7 @@
 </details>
 <details class="card" data-effort="2" data-phase="P0" data-score="98" id="f04">
 <summary><span class="card-title">F04 · Independent verification, Quick Look and Finder Quick Actions</span>
-<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>98/100</span><span>2–4 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>98/100</span><span>2-4 person-weeks</span></span></summary>
 <!-- feature-atlas-f04:start -->
 <div class="card-body" aria-label="F04 · Offline audio copy verification">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
@@ -106,7 +106,7 @@
 </details>
 <details class="card" data-effort="2" data-phase="P0" data-score="96" id="f05">
 <summary><span class="card-title">F05 · AI governance for sessions, clips and voices</span>
-<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>2–5 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>96/100</span><span>2-5 person-weeks</span></span></summary>
 <!-- feature-atlas-f05:start -->
 <div class="card-body" aria-label="F05 · Local Dialogue and Studio governance">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.49 build 4.2.50</p>
@@ -121,7 +121,7 @@
 </details>
 <details class="card" data-effort="2" data-phase="P0" data-score="85" id="f06">
 <summary><span class="card-title">F06 · Verifiable offline profile and environment inventory</span>
-<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>85/100</span><span>2–5 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>85/100</span><span>2-5 person-weeks</span></span></summary>
 <!-- feature-atlas-f06:start -->
 <div class="card-body" aria-label="F06 · Offline launch and signed environment inventory">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.24 build 4.2.25</p>
@@ -135,7 +135,7 @@
 </details>
 <details class="card" data-effort="2" data-phase="P1" data-score="94" id="f03">
 <summary><span class="card-title">F03 · A/B/residual listening for the original, revision and removed signal</span>
-<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>94/100</span><span>2–4 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>94/100</span><span>2-4 person-weeks</span></span></summary>
 <!-- feature-atlas-f03:start -->
 <div class="card-body" aria-label="F03 · Aligned residual comparison in Studio">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.48 build 4.2.49</p>
@@ -149,7 +149,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="P1" data-score="94" id="f07">
 <summary><span class="card-title">F07 · Data-minimized delivery and redaction verification</span>
-<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>94/100</span><span>3–5 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>94/100</span><span>3-5 person-weeks</span></span></summary>
 <!-- feature-atlas-f07:start -->
 <div class="card-body" aria-label="F07 · Minimized Studio audio delivery">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.25 build 4.2.26</p>
@@ -163,7 +163,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="P1" data-score="78" id="f08">
 <summary><span class="card-title">F08 · Structural inspection and metadata differences</span>
-<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>78/100</span><span>3–6 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>78/100</span><span>3-6 person-weeks</span></span></summary>
 <!-- feature-atlas-f08:start -->
 <div class="card-body" aria-label="F08 · WAV structure and baseline comparison">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.50 build 4.2.51</p>
@@ -177,7 +177,7 @@
 </details>
 <details class="card" data-effort="2" data-phase="P1" data-score="80" id="f09">
 <summary><span class="card-title">F09 · Versioned media policies and delivery preflight</span>
-<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>80/100</span><span>2–4 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>80/100</span><span>2-4 person-weeks</span></span></summary>
 <!-- feature-atlas-f09:start -->
 <div class="card-body" aria-label="F09 · Versioned Studio delivery policy">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.27 build 4.2.28</p>
@@ -191,7 +191,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="P1" data-score="92" id="f10">
 <summary><span class="card-title">F10 · C2PA credentials and a map of generated content in exports</span>
-<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>92/100</span><span>3–6 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>92/100</span><span>3-6 person-weeks</span></span></summary>
 <!-- feature-atlas-f10:start -->
 <div class="card-body" aria-label="F10 · Studio WAV with Content Credentials">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.28 build 4.2.29</p>
@@ -205,7 +205,7 @@
 </details>
 <details class="card" data-effort="4" data-phase="P2" data-score="81" id="f11">
 <summary><span class="card-title">F11 · Local AudioSeal watermarking for synthetic outputs</span>
-<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>81/100</span><span>4–8 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>81/100</span><span>4-8 person-weeks</span></span></summary>
 <!-- feature-atlas-f11:start -->
 <div class="card-body" aria-label="F11 · AudioSeal delivery for locally generated Studio speech">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.52 build 4.2.53</p>
@@ -219,7 +219,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="P2" data-score="89" id="f12">
 <summary><span class="card-title">F12 · CASE/UCO, Autopsy and OpenRelik interoperability</span>
-<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>89/100</span><span>3–6 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>89/100</span><span>3-6 person-weeks</span></span></summary>
 <!-- feature-atlas-f12:start -->
 <div class="card-body" aria-label="F12 · Verified CASE/UCO custody projection">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.41 build 4.2.42</p>
@@ -233,7 +233,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="P2" data-score="87" id="f13">
 <summary><span class="card-title">F13 · Round-trip exchange for files and timelines with DAWs and NLEs</span>
-<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>87/100</span><span>3–7 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>87/100</span><span>3-7 person-weeks</span></span></summary>
 <!-- feature-atlas-f13:start -->
 <div class="card-body" aria-label="F13 · Editable Studio FCPXML exchange">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.38 build 4.2.39</p>
@@ -247,7 +247,7 @@
 </details>
 <details class="card" data-effort="4" data-phase="P2" data-score="74" id="f14">
 <summary><span class="card-title">F14 · Linux x86-64 distribution and file-manager actions</span>
-<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>74/100</span><span>4–8 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>74/100</span><span>4-8 person-weeks</span></span></summary>
 <!-- feature-atlas-f14:start -->
 <div class="card-body" aria-label="F14 · Offline F01 verification on Linux">
 <p><strong>Local QA</strong> · Linux x86-64 verifier source 0.1.0 build e54d4d1</p>
@@ -261,7 +261,7 @@
 </details>
 <details class="card" data-effort="4" data-phase="P2" data-score="76" id="f15">
 <summary><span class="card-title">F15 · Organizational identity, optional timestamps and seals</span>
-<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>76/100</span><span>4–8 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>76/100</span><span>4-8 person-weeks</span></span></summary>
 <!-- feature-atlas-f15:start -->
 <div class="card-body" aria-label="F15 · Offline C2PA public enrollment preflight">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.34 build 4.2.35</p>
@@ -275,7 +275,7 @@
 </details>
 <details class="card" data-effort="2" data-phase="P2" data-score="60" id="f16">
 <summary><span class="card-title">F16 · Acoustic similarity for matching re-encoded copies</span>
-<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>60/100</span><span>2–4 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>60/100</span><span>2-4 person-weeks</span></span></summary>
 <!-- feature-atlas-f16:start -->
 <div class="card-body" aria-label="F16 · Acoustic candidate comparison in Studio">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.32 build 4.2.33</p>
@@ -289,7 +289,7 @@
 </details>
 <details class="card" data-effort="4" data-phase="Ricerca" data-score="56" id="f17">
 <summary><span class="card-title">F17 · 50/60 Hz ENF analysis with local reference data</span>
-<span class="card-meta"><span class="card-phase">Exploratory research</span><span>56/100</span><span>4–8 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">Exploratory research</span><span>56/100</span><span>4-8 person-weeks</span></span></summary>
 <!-- feature-atlas-f17:start -->
 <div class="card-body" aria-label="F17 · Research measurement of 50/60 Hz components">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.37 build 4.2.38</p>
@@ -303,7 +303,7 @@
 </details>
 <details class="card" data-effort="5" data-phase="Ricerca" data-score="52" id="f18">
 <summary><span class="card-title">F18 · Deepfake screening with abstention</span>
-<span class="card-meta"><span class="card-phase">Exploratory research</span><span>52/100</span><span>5–10 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">Exploratory research</span><span>52/100</span><span>5-10 person-weeks</span></span></summary>
 <!-- feature-atlas-f18:start -->
 <div class="card-body" aria-label="F18 · Offline research speech screening">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.35 build 4.2.36</p>
@@ -317,7 +317,7 @@
 </details>
 <details class="card" data-effort="3" data-phase="Ricerca" data-score="71" id="f19">
 <summary><span class="card-title">F19 · Read-only local MCP interface</span>
-<span class="card-meta"><span class="card-phase">Exploratory research</span><span>71/100</span><span>3–6 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">Exploratory research</span><span>71/100</span><span>3-6 person-weeks</span></span></summary>
 <!-- feature-atlas-f19:start -->
 <div class="card-body" aria-label="F19 · Read-only custody access over local MCP">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.53 build 4.2.54</p>
@@ -331,7 +331,7 @@
 </details>
 <details class="card" data-effort="6" data-phase="Ricerca" data-score="61" id="f20">
 <summary><span class="card-title">F20 · Native AUv3 or VST3 plug-in for local DSP</span>
-<span class="card-meta"><span class="card-phase">Exploratory research</span><span>61/100</span><span>6–12 person-weeks</span></span></summary>
+<span class="card-meta"><span class="card-phase">Exploratory research</span><span>61/100</span><span>6-12 person-weeks</span></span></summary>
 <!-- feature-atlas-f20:start -->
 <div class="card-body" aria-label="F20 · Low Cut VST3 with signed bounce evidence">
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.57 build 4.2.58</p>
@@ -418,7 +418,7 @@
 </tr>
 <tr>
 <td>4 · Human and AI processing</td>
-<td>Record the engine version, profile, revision, segment, input–output links, and operator actions. For AI, document intended use, model or checkpoint if available, the scope of authorized voice use, synthetic components, and a seed only when informative and observable. Explain the reproducibility limits of operating-system models and nondeterministic generation.</td>
+<td>Record the engine version, profile, revision, segment, links from inputs to outputs, and operator actions. For AI, document intended use, model or checkpoint if available, the scope of authorized voice use, synthetic components, and a seed only when informative and observable. Explain the reproducibility limits of operating-system models and nondeterministic generation.</td>
 </tr>
 <tr>
 <td>5 · Review</td>

@@ -134,7 +134,7 @@ window.aemStudioComparison = function ({snapshot, prepare, render, sign}) {
                 ? ` · Shared level ${(20 * Math.log10(comparison.common_gain)).toFixed(1)} dB` : '';
             const first = comparison.first_frame / comparison.sample_rate_hz;
             const last = comparison.end_frame_exclusive / comparison.sample_rate_hz;
-            status.textContent = `r${comparison.original_revision} → r${comparison.revision} · ${first.toFixed(3)}–${last.toFixed(3)} s · ${comparison.channel}${gain} · Ready for review`;
+            status.textContent = `r${comparison.original_revision} → r${comparison.revision} · ${first.toFixed(3)} to ${last.toFixed(3)} s · ${comparison.channel}${gain} · Ready for review`;
             field('report').href = comparison.report_url;
             field('review').hidden = !comparison.review_url;
             field('results').hidden = false;

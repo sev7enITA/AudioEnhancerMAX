@@ -2,7 +2,8 @@ name: Repository assessment
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/local-dialogue-20261217']
+    tags: ['labs-freeze-2026-12-19']
   pull_request:
     branches: [main]
   workflow_dispatch:

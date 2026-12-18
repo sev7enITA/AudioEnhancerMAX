@@ -220,7 +220,7 @@
         for (const item of map?.generated_intervals || []) {
             const label = item.role === 'speech-synthesis' ? 'Synthesized speech' : 'Generated sound effect';
             const origin = item.evidence_origin === 'imported-declaration' ? 'imported declaration' : 'local Studio receipt';
-            addLine(studioMapList, `${label} · ${item.first_frame / map.sample_rate_hz}–${item.end_frame_exclusive / map.sample_rate_hz} s · ${origin}`);
+            addLine(studioMapList, `${label} · ${item.first_frame / map.sample_rate_hz} to ${item.end_frame_exclusive / map.sample_rate_hz} s · ${origin}`);
         }
     }
 
@@ -466,7 +466,7 @@
                     const rate = measurement.source_sample_rate_hz;
                     const first = (measurement.first_source_frame / rate).toFixed(3);
                     const end = (measurement.end_source_frame_exclusive / rate).toFixed(3);
-                    watermarkDetails.textContent += ` Source range ${first}–${end} s.`;
+                    watermarkDetails.textContent += ` Source range ${first} to ${end} s.`;
                 }
             }
             delete report.audio.waveform_peak;

@@ -12,7 +12,7 @@ from urllib.parse import unquote_to_bytes, urlsplit
 from verify_f01 import SHA256, assess
 
 
-TITLE = 'AudioEnhancerMAX — Verified Copy'
+TITLE = 'AudioEnhancerMAX | Verified Copy'
 FIELDS = (
     ('Audio integrity', 'integrity', {
         'matches': 'Matches receipt', 'mismatch': 'Does not match',

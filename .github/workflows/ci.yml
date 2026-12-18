@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main, 'codex/music-brief-assistant-*', 'codex/release-*']
+    branches: [main, 'codex/music-brief-assistant-*', 'codex/release-*', 'codex/local-dialogue-20261217']
+    tags: ['labs-freeze-2026-12-19']
   pull_request:
     branches: [main]
 
@@ -90,6 +91,9 @@ jobs:
           assert Path("frontend/vendor/wavesurfer/wavesurfer.esm.js").is_file()
           assert Path("frontend/vendor/wavesurfer/LICENSE").is_file()
           PY
+
+      - name: Check generated Experimental Labs pages
+        run: python scripts/render_feature_atlas.py --check
 
       - name: Enforce icon and punctuation policy
         run: |
