@@ -29,7 +29,7 @@
       values: { "local-qa": "Local QA", "local-pilot": "Local pilot", "document-review": "Document review",
         partial: "Partial", observed: "Observed", "transfer-held": "Transfer held", passed: "Passed", pending: "Pending", unreleased: "Unreleased", development: "Development" },
       nodeCount: count => count === 1 ? "1 node" : `${count} nodes`,
-      more: count => `+${count} more in details`,
+      more: count => `Show ${count} more`,
       all: count => `View all ${count} relationships`,
       empty: "No nodes match these filters.",
       clear: "Clear filters",
@@ -62,7 +62,7 @@
       values: { "local-qa": "QA locale", "local-pilot": "Pilota locale", "document-review": "Verifica documentale",
         partial: "Parziale", observed: "Osservato", "transfer-held": "Consegna sospesa", passed: "Superato", pending: "In attesa", unreleased: "Non pubblicata", development: "Development" },
       nodeCount: count => count === 1 ? "1 nodo" : `${count} nodi`,
-      more: count => `Altri ${count} nei dettagli`,
+      more: count => `Mostra altri ${count} collegamenti`,
       all: count => `Vedi tutte le relazioni (${count})`,
       empty: "Nessun nodo corrisponde ai filtri.",
       clear: "Azzera filtri",
@@ -249,6 +249,12 @@
     return item;
   }
 
+  function focusRelations(event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    elements.relations.focus();
+  }
+
   function drawLane(container, relations, reciprocal = []) {
     const distinct = new Map();
     for (const { node, predicate } of relations) {
@@ -269,7 +275,14 @@
       item.append(card);
       return item;
     });
-    if (distinct.size > linkLimit) items.push(create("li", "graph-lane-more", words.more(distinct.size - linkLimit)));
+    if (distinct.size > linkLimit) {
+      const item = create("li", "graph-lane-more");
+      const all = create("a", "", words.more(distinct.size - linkLimit));
+      all.href = "#graph-relations";
+      all.addEventListener("click", focusRelations);
+      item.append(all);
+      items.push(item);
+    }
     if (!items.length) items.push(create("li", "graph-lane-empty", words.noLinks));
     container.replaceChildren(...items);
   }
@@ -451,11 +464,7 @@
       moveFocus = data.has(id) && location.hash !== id;
     }
   });
-  elements.all.addEventListener("click", event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    elements.relations.focus();
-  });
+  elements.all.addEventListener("click", focusRelations);
   elements.clear.addEventListener("click", clearFilters);
   elements.search.addEventListener("input", () => renderCatalog());
   elements.filter.addEventListener("change", () => renderCatalog());
