@@ -263,7 +263,8 @@
       },
       "byteCount": 768044,
       "fixture": "synthetic-wav",
-      "dataSHA256": "edbfce90d9c95f8c486ee05b189a64f7dd7215f2aaf8877882d8d8c18568a0f6"
+      "dataSHA256": "edbfce90d9c95f8c486ee05b189a64f7dd7215f2aaf8877882d8d8c18568a0f6",
+      "hashedArtifact": "p0-synthetic.wav"
     },
     {
       "@id": "#receipt-and-trust-qa",
@@ -3682,7 +3683,8 @@
         "en": "On 38 paired IT/EN synthetic examples, 14 expected candidates were found, 20 unrelated pairs scored below threshold and four controls abstained. The local end-to-end p95 for already prepared sources was 44 ms on the test Mac.",
         "it": "Su 38 coppie sintetiche IT/EN ha trovato 14 candidati attesi, 20 coppie non correlate erano sotto soglia e quattro controlli hanno prodotto astensione. Il p95 locale su sorgenti già preparate era 44 ms sul Mac di prova."
       },
-      "dataSHA256": "199fe9e2e99920cbb26e0e4702b802a5a5eaecb9411e52ce81a23ba4ba820aed"
+      "dataSHA256": "199fe9e2e99920cbb26e0e4702b802a5a5eaecb9411e52ce81a23ba4ba820aed",
+      "hashedArtifact": "signed-corpus.json"
     },
     {
       "@id": "#linux-f01-verifier-0-1-0",
@@ -3869,7 +3871,8 @@
         "en": "15 declared F01 vectors matched the native Mac decisions and result fields in an Alpine Linux x86-64 guest without a network adapter. Cases included a wrong key, changed audio, a changed signature and a symlink.",
         "it": "15 vettori F01 hanno riprodotto esiti e campi del verificatore Mac in un guest Alpine Linux x86-64 privo di rete. I casi includevano chiave diversa, audio e firma alterati e un link simbolico."
       },
-      "dataSHA256": "be68ca47b4cc0d511a509b206e07055fcb45d4163554934e4f9c98b694bd4d70"
+      "dataSHA256": "be68ca47b4cc0d511a509b206e07055fcb45d4163554934e4f9c98b694bd4d70",
+      "hashedArtifact": "linux-guest.log"
     },
     {
       "@id": "#macos-direct-4-2-33-4-2-34",
@@ -4217,7 +4220,8 @@
         "en": "The signed app ran 12 certificate chain and CSR cases with network access blocked, distinguishing matching and unconfirmed pins and rejecting key, validity, usage and issuer-signature failures.",
         "it": "L’app firmata ha eseguito 12 casi su catene e CSR con la rete bloccata. Ha distinto pin confermato e non confermato e rifiutato errori di chiave, validità, finalità e firme degli emittenti."
       },
-      "dataSHA256": "c8492f3137e3076b97917b3f141d71c090ccdefc18e907c6cca19b82154cbd56"
+      "dataSHA256": "c8492f3137e3076b97917b3f141d71c090ccdefc18e907c6cca19b82154cbd56",
+      "hashedArtifact": "signed-matrix.json"
     },
     {
       "@id": "#macos-direct-4-2-35-4-2-36",
@@ -4388,7 +4392,8 @@
         "en": "Two English speech samples produced raw scores. Italian, silence and wrong model bytes produced three distinct abstentions. These checks cover operation and evidence binding; error rates remain unmeasured.",
         "it": "Due campioni inglesi hanno prodotto punteggi grezzi. Italiano, silenzio e byte errati del modello hanno prodotto tre astensioni distinte. Le prove coprono funzionamento e collegamento alle evidenze. I tassi di errore restano da misurare."
       },
-      "dataSHA256": "12fc31ba75963f89d55bfb054836205ac0504fd3b24357fdf24688e6f8cda3b9"
+      "dataSHA256": "12fc31ba75963f89d55bfb054836205ac0504fd3b24357fdf24688e6f8cda3b9",
+      "hashedArtifact": "signed-matrix.json"
     },
     {
       "@id": "#macos-direct-4-2-36-4-2-37",
@@ -4617,7 +4622,8 @@
         "en": "The signed Verify UI aligned three synthetic windows with an imported reference at a declared offset. Mean absolute residual was 1.99 mHz. A non-overlapping offset abstained. The downloaded report bound both input digests and left reference attestation unconfirmed.",
         "it": "Verify firmato ha allineato tre finestre sintetiche a un riferimento importato, con offset dichiarato e residuo assoluto medio di 1,99 mHz. Un offset senza sovrapposizione ha prodotto astensione. Il report ha collegato entrambe le impronte e indicato provenienza del riferimento non confermata."
       },
-      "dataSHA256": "3d2c1e59a4f2508ab1c4d3307026fd07098a0d221e56e109a470416f222232df"
+      "dataSHA256": "3d2c1e59a4f2508ab1c4d3307026fd07098a0d221e56e109a470416f222232df",
+      "hashedArtifact": "signed-reference.json"
     },
     {
       "@id": "#macos-direct-4-2-38-4-2-39",
@@ -4657,7 +4663,8 @@
         "en": "The signed Studio UI exported the two-clip exchange and previewed a compatible edited FCPXML. The reviewed clip moved from frame 12,000 to 12,960 in a new revision with original source trim and gain preserved. Both revisions and the returned XML digest are in the report.",
         "it": "Studio firmato ha esportato due clip e mostrato l’anteprima di un FCPXML compatibile modificato. La clip è passata dal campione 12.000 al 12.960 in una nuova revisione che conserva taglio e gain. Il report collega entrambe le revisioni e l’impronta dell’XML rientrato."
       },
-      "dataSHA256": "84e4be8e312c7f581a9b383fca11396adc087bfbdf637b1eb46cd825ad7d9007"
+      "dataSHA256": "84e4be8e312c7f581a9b383fca11396adc087bfbdf637b1eb46cd825ad7d9007",
+      "hashedArtifact": "timing-review.json"
     },
     {
       "@id": "#macos-direct-4-2-39-4-2-40",
@@ -4792,7 +4799,8 @@
           "@id": "#local-execution"
         }
       ],
-      "dataSHA256": "a53cd6f03a0bad22b85b61a1e5b39b5fc6fab283eb94777fd5bc83370ecde884"
+      "dataSHA256": "a53cd6f03a0bad22b85b61a1e5b39b5fc6fab283eb94777fd5bc83370ecde884",
+      "hashedArtifact": "signed-projection-v2.jsonld"
     },
     {
       "@id": "#f19-projection-reference-qa",
@@ -4954,7 +4962,8 @@
           "@id": "#local-execution"
         }
       ],
-      "dataSHA256": "300a791d79d4d14f1bfa33516b2d66a0f77bed8ccf5545a5b84ce6e04a116db1"
+      "dataSHA256": "300a791d79d4d14f1bfa33516b2d66a0f77bed8ccf5545a5b84ce6e04a116db1",
+      "hashedArtifact": "desktop-validation.log"
     },
     {
       "@id": "#macos-direct-4-2-44-4-2-45",
@@ -5394,7 +5403,8 @@
         "en": "Finder and the signed local command verified three F01 acquisitions across two signed checkpoints. A comparison pinned to the independently supplied case key and latest checkpoint reported one new checkpoint and one hash-matched acquisition. Rechecking the same checkpoint returned zero additions. The command rejected the authentic earlier prefix and an unrelated checkpoint while network and file writes were denied.",
         "it": "Finder e il comando locale firmato hanno verificato tre acquisizioni F01 in due checkpoint firmati. Il confronto con chiave e ultimo checkpoint forniti separatamente ha rilevato un nuovo checkpoint e un’acquisizione con hash coincidente. Ripetendo il confronto sullo stesso checkpoint non risultano aggiunte. Il comando ha rifiutato il prefisso precedente autentico e un checkpoint estraneo con rete e scritture disabilitate."
       },
-      "dataSHA256": "c680d5642b7ebdfbe8d977153bd70cd3152fa10324ae2ce0d59ab8a4643068a5"
+      "dataSHA256": "c680d5642b7ebdfbe8d977153bd70cd3152fa10324ae2ce0d59ab8a4643068a5",
+      "hashedArtifact": "verified-delta.json"
     },
     {
       "@id": "#macos-direct-4-2-48-4-2-49",
@@ -5451,7 +5461,8 @@
         "en": "Studio at 375 and 1440 pixels exported the original, revision and residual WAVs, comparison report and signed decision for 426,282 aligned frames. A separate local command with networking denied matched all four signed artifact hashes, verified Ed25519 and checked a separately supplied key fingerprint. The saved project revision remained unchanged.",
         "it": "Studio a 375 e 1.440 pixel ha esportato i WAV di originale, revisione e residuo, il report e la decisione firmata per 426.282 frame allineati. Un comando locale con rete disabilitata ha verificato i quattro hash firmati, la firma Ed25519 e l’impronta chiave fornita a parte. La revisione salvata è rimasta inalterata."
       },
-      "dataSHA256": "1013c1856dafef993942a1fd004b3474ead10c002f719f8140826af4791b5606"
+      "dataSHA256": "1013c1856dafef993942a1fd004b3474ead10c002f719f8140826af4791b5606",
+      "hashedArtifact": "verify-1440.json"
     },
     {
       "@id": "#macos-direct-4-2-49-4-2-50",
@@ -5517,7 +5528,8 @@
         "en": "A second local Studio profile used a distinct signing key to return one listening decision on an exact two-clip handoff. The signed offline command matched the original ZIP and delivery receipt and both independently supplied keys. One clip remained awaiting review. No raw recipient reference, script or audio was embedded in the response.",
         "it": "Un secondo profilo Studio locale ha usato una chiave distinta per restituire una decisione di ascolto su un passaggio esatto di due clip. Il comando offline firmato ha verificato ZIP, ricevuta e le due chiavi fornite separatamente. Una clip è rimasta in attesa. Il riferimento al destinatario, il testo e l’audio non sono inclusi nella risposta."
       },
-      "dataSHA256": "aade33b8bd4dd87ed3497d8283c1dc052928c0fc99775514a2f96eb94008d2fb"
+      "dataSHA256": "aade33b8bd4dd87ed3497d8283c1dc052928c0fc99775514a2f96eb94008d2fb",
+      "hashedArtifact": "verified-response.json"
     },
     {
       "@id": "#f05-review-return-pilot",
@@ -5589,7 +5601,8 @@
         "en": "Verify mapped a synthetic two-channel BW64 file with 192,000 audio bytes and an axml chunk, omitting the XML payload from its report and comparing it with an earlier RIFF map. A sparse BW64 fixture with 4,294,967,312 audio bytes matched the EBU libbw64 frame count and an independently calculated whole-file SHA-256 in the signed offline command.",
         "it": "Verifica ha mappato un BW64 stereo sintetico con 192.000 byte audio e un chunk axml, escludendo il contenuto XML dal report e confrontandolo con una mappa RIFF precedente. Un campione BW64 sparso con 4.294.967.312 byte audio ha coinciso con i frame letti da EBU libbw64 e con lo SHA-256 integrale calcolato a parte usando il comando offline firmato."
       },
-      "dataSHA256": "a0a17ead7115108f6c6c399256829aee08e06193328855981a32ede37f61965f"
+      "dataSHA256": "a0a17ead7115108f6c6c399256829aee08e06193328855981a32ede37f61965f",
+      "hashedArtifact": "sparse-signed.json"
     },
     {
       "@id": "#macos-direct-4-2-51-4-2-52",
@@ -5652,7 +5665,8 @@
         "en": "The native plug-in passed 47 Steinberg checks and 28 fixed-setting comparisons. A synthetic bypass step in Pedalboard spread a 0.5 full-scale jump over about 5 ms at 44.1, 48 and 96 kHz. A signed 144,000-frame stereo fixed-setting replay matched within 7.45 × 10⁻⁹ full scale. Audio-device reliability remains open.",
         "it": "Il plug-in nativo ha superato 47 controlli Steinberg e 28 confronti a impostazioni fisse. In Pedalboard il passaggio sintetico al bypass ha distribuito un salto di 0,5 del fondo scala su circa 5 ms a 44,1, 48 e 96 kHz. Il replay stereo firmato a impostazioni fisse su 144.000 frame ha coinciso entro 7,45 × 10⁻⁹ del fondo scala. Resta da verificare l’affidabilità con dispositivo audio."
       },
-      "dataSHA256": "2853d23ad1f50cccdb7da6d23d8f65c67bf1487bdca6c05e7a783add49f07bb4"
+      "dataSHA256": "2853d23ad1f50cccdb7da6d23d8f65c67bf1487bdca6c05e7a783add49f07bb4",
+      "hashedArtifact": "receipt.json"
     },
     {
       "@id": "#macos-direct-4-2-52-4-2-53",
@@ -5707,7 +5721,8 @@
         "en": "On synthetic audio starting the check at 35 seconds, the pinned detector scored 95.774% of marked samples above the signal threshold and 7.708% in the unmarked counterpart. Verify retained the entire file hash and exact source frame bounds and reported an explicit result when asked for a start beyond the WAV. These values describe one paired fixture.",
         "it": "Sul campione sintetico con analisi avviata a 35 secondi, il detector fissato ha superato la soglia per il 95,774% dei campioni marcati e il 7,708% di quelli equivalenti senza marcatura. Verifica ha conservato l’hash integrale e i frame esatti e ha segnalato una richiesta oltre la fine del WAV. I valori riguardano una singola coppia di prova."
       },
-      "dataSHA256": "d9a97b5d55c9698742cd5b81d3f6cc9314953501018da36aeb839e552e790ef6"
+      "dataSHA256": "d9a97b5d55c9698742cd5b81d3f6cc9314953501018da36aeb839e552e790ef6",
+      "hashedArtifact": "marked-window.json"
     },
     {
       "@id": "#macos-direct-4-2-53-4-2-54",
