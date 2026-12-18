@@ -22,7 +22,7 @@ DEMUXERS = {
 CODE_PATTERN = re.compile(r"[a-zA-Z0-9_.-]{1,100}")
 
 
-def _matches_format(stream: BinaryIO, suffix: str) -> bool:
+def matches_media_format(stream: BinaryIO, suffix: str) -> bool:
     header = stream.read(12)
     stream.seek(0)
     if suffix == ".wav":
@@ -38,7 +38,7 @@ def _deny_external_media(*_args):
     raise OSError("External media references are disabled")
 
 
-def _sample_audio(stream: BinaryIO, suffix: str) -> tuple[np.ndarray, dict]:
+def sample_audio_prefix(stream: BinaryIO, suffix: str) -> tuple[np.ndarray, dict]:
     import av
 
     stream.seek(0)
@@ -125,12 +125,12 @@ def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int,
     """Analyze one private snapshot. Fingerprint is supplied by its streaming writer."""
     import av
 
-    format_matches = _matches_format(stream, suffix)
+    format_matches = matches_media_format(stream, suffix)
     credentials = _credential_projection(stream, suffix) if format_matches else {"status": "format_mismatch"}
     try:
         if not format_matches:
             raise ValueError("Unexpected media header")
-        samples, metadata = _sample_audio(stream, suffix)
+        samples, metadata = sample_audio_prefix(stream, suffix)
         audio = metadata if "status" in metadata else {**metadata, **_measure(samples)}
     except (av.FFmpegError, OSError, ValueError, OverflowError):
         audio = {"status": "unreadable_audio"}

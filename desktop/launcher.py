@@ -28,13 +28,14 @@ _OFFLINE_PROFILE = """(version 1)
 (allow network-outbound (remote ip "localhost:*"))"""
 
 
-def _launch_offline(distribution: str) -> None:
+def _launch_offline(distribution: str, arguments: list[str] | None = None) -> None:
     if sys.platform != "darwin" or distribution != "direct" or not getattr(sys, "frozen", False):
         raise SystemExit("Offline launch is available in the packaged direct macOS app.")
     environment = {**os.environ, "AEMAX_OFFLINE_PROFILE": "1", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
     executable = str(Path(sys.executable).resolve())
     try:
-        os.execve("/usr/bin/sandbox-exec", ["sandbox-exec", "-p", _OFFLINE_PROFILE, executable], environment)
+        os.execve("/usr/bin/sandbox-exec",
+                  ["sandbox-exec", "-p", _OFFLINE_PROFILE, executable, *(arguments or [])], environment)
     except OSError as exc:
         raise SystemExit("The macOS offline network profile could not start.") from exc
 
@@ -186,6 +187,12 @@ def main() -> int:
         from desktop.c2pa_enrollment import check_certificate_request
 
         return check_certificate_request(sys.argv[2:])
+    if sys.argv[1:2] == ["--speech-screening"]:
+        if os.getenv("AEMAX_OFFLINE_PROFILE") != "1":
+            _launch_offline(_distribution_channel(), sys.argv[1:])
+        from app.services.speech_screening import main as speech_screening
+
+        return speech_screening(sys.argv[2:])
     app_version, app_build = _bundle_metadata()
     os.environ.setdefault("AEMAX_BUILD_NUMBER", app_build)
     distribution = _distribution_channel()
