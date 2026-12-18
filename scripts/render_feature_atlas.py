@@ -373,8 +373,12 @@ def render(directory):
                                 status_block(nodes, build, gate, "en", "roadmap"))
     roadmap_html = update_block(roadmap_html, "feature-graph-roadmap-link", '<li><a href="experimental-labs.html">Experimental Labs</a></li>',
                                 '                <li><a href="feature-graph.html">Feature Graph</a></li>')
-    shortcuts = "\n".join(f'                <a href="#{code.lower()}">{code}</a>'
-                          for code in ("F01", *followups))
+    shortcut_milestones = {"F01": milestone, **{code: scope[0] for code, scope in followups.items()}}
+    shortcuts = "\n".join(
+        f'                    <a href="#{code.lower()}"><span class="milestone-code">{code}</span>'
+        f'<span>{localized(nodes[item["feature"]["@id"]], "name", "en")}</span></a>'
+        for code, item in shortcut_milestones.items()
+    )
     roadmap_html = update_block(roadmap_html, "roadmap-shortcuts", '<nav class="pilot-index" aria-label="Milestone shortcuts">',
                                 shortcuts)
     preceding = "<!-- feature-atlas-f01:end -->"

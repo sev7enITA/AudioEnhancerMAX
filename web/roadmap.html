@@ -85,12 +85,22 @@
         .group-heading p { max-width: 40rem; margin-top: .55rem; color: var(--muted); }
         .group-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .875rem; }
         .group-links a { white-space: nowrap; }
-        .pilot-index { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
-        .pilot-index a {
-            padding: .2rem .55rem; border: 1px solid var(--line); border-radius: .25rem;
-            color: var(--accent); font-size: .8125rem; font-weight: 650; text-decoration: none;
+        .milestone-picker {
+            margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel);
         }
-        .pilot-index a:hover { border-color: var(--accent); }
+        .milestone-picker summary {
+            min-height: 2.75rem; padding: .6rem 1rem; cursor: pointer; font-size: .9375rem; font-weight: 650;
+        }
+        .pilot-index {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+            gap: .25rem .75rem; padding: .3rem .6rem .65rem;
+        }
+        .pilot-index a {
+            display: flex; align-items: baseline; gap: .6rem; padding: .55rem; border-radius: .25rem;
+            color: var(--ink); font-size: .875rem; line-height: 1.4; text-decoration: none;
+        }
+        .pilot-index a:hover { background: var(--page); text-decoration: underline; }
+        .pilot-index .milestone-code { color: var(--accent); font-size: .75rem; font-weight: 700; }
         .milestone-list { border-block: 1px solid var(--line); }
         .roadmap-milestone {
             display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
@@ -268,23 +278,26 @@
                     <a href="feature-graph.html">Explore connections</a>
                 </div>
             </div>
-            <nav class="pilot-index" aria-label="Milestone shortcuts">
+            <details class="milestone-picker">
+                <summary>Jump to a milestone</summary>
+                <nav class="pilot-index" aria-label="Milestone shortcuts">
 <!-- roadmap-shortcuts:start -->
-                <a href="#f01">F01</a>
-                <a href="#f02">F02</a>
-                <a href="#f03">F03</a>
-                <a href="#f04">F04</a>
-                <a href="#f05">F05</a>
-                <a href="#f06">F06</a>
-                <a href="#f07">F07</a>
-                <a href="#f08">F08</a>
-                <a href="#f09">F09</a>
-                <a href="#f10">F10</a>
-                <a href="#f12">F12</a>
-                <a href="#f13">F13</a>
-                <a href="#f19">F19</a>
+                    <a href="#f01"><span class="milestone-code">F01</span><span>Create Verified Copy</span></a>
+                    <a href="#f02"><span class="milestone-code">F02</span><span>Multi-source audio custody case</span></a>
+                    <a href="#f03"><span class="milestone-code">F03</span><span>Aligned residual comparison in Studio</span></a>
+                    <a href="#f04"><span class="milestone-code">F04</span><span>Offline audio copy verification</span></a>
+                    <a href="#f05"><span class="milestone-code">F05</span><span>Local Dialogue and Studio governance</span></a>
+                    <a href="#f06"><span class="milestone-code">F06</span><span>Offline launch and signed environment inventory</span></a>
+                    <a href="#f07"><span class="milestone-code">F07</span><span>Minimized Studio audio delivery</span></a>
+                    <a href="#f08"><span class="milestone-code">F08</span><span>WAV structure and local baseline comparison</span></a>
+                    <a href="#f09"><span class="milestone-code">F09</span><span>Versioned Studio delivery policy</span></a>
+                    <a href="#f10"><span class="milestone-code">F10</span><span>Studio WAV with Content Credentials</span></a>
+                    <a href="#f12"><span class="milestone-code">F12</span><span>Verified CASE/UCO custody projection</span></a>
+                    <a href="#f13"><span class="milestone-code">F13</span><span>Editable Studio FCPXML exchange</span></a>
+                    <a href="#f19"><span class="milestone-code">F19</span><span>Read-only custody access over local MCP</span></a>
 <!-- roadmap-shortcuts:end -->
-            </nav>
+                </nav>
+            </details>
             <div class="milestone-list">
 <!-- feature-atlas-f01:start -->
 <section class="roadmap-milestone" id="f01" aria-labelledby="f01-roadmap-title">

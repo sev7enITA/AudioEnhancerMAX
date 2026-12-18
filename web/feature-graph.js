@@ -16,7 +16,7 @@
         supportedBy: "Supported by", observedOn: "Observed on", motivatedBy: "Motivated by",
         extendsFeature: "Extends feature", consumes: "Uses as input", supportsFormat: "Supports format",
         accepts: "Accepts", contains: "Contains", appliesTo: "Applies to", specializes: "Specializes",
-        reuses: "Reuses", dependsOn: "Depends on", signs: "Signs", anchors: "Anchors",
+        reuses: "Reuses", dependsOn: "Depends on", sharesSurfaceWith: "Shares app surface with", signs: "Signs", anchors: "Anchors",
       },
       fields: {
         identifier: "Identifier", priority: "Priority", command: "Command", signatureAlgorithm: "Signature",
@@ -48,7 +48,7 @@
         supportedBy: "Supportata da", observedOn: "Osservata su", motivatedBy: "Motivata da",
         extendsFeature: "Estende la funzionalità", consumes: "Usa come input", supportsFormat: "Supporta il formato",
         accepts: "Accetta", contains: "Contiene", appliesTo: "Si applica a", specializes: "Specializza",
-        reuses: "Riutilizza", dependsOn: "Dipende da", signs: "Firma", anchors: "Vincola",
+        reuses: "Riutilizza", dependsOn: "Dipende da", sharesSurfaceWith: "Condivide l’interfaccia con", signs: "Firma", anchors: "Vincola",
       },
       fields: {
         identifier: "Identificatore", priority: "Priorità", command: "Comando", signatureAlgorithm: "Firma",
