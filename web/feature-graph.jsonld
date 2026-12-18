@@ -188,6 +188,9 @@
         },
         {
           "@id": "#offline-rehearsal-qa"
+        },
+        {
+          "@id": "#offline-kit-two-slices-qa"
         }
       ]
     },
@@ -6022,6 +6025,34 @@
       },
       "hashedArtifact": "usage-profiles.log",
       "dataSHA256": "23a06b8864bb13ec038e4c4a426da4b303b4b7ed6e2692e942a575bc6775a0bf"
+    },
+    {
+      "@id": "#offline-kit-two-slices-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Offline kit passed in both macOS slices",
+        "it": "Kit offline superato su entrambe le architetture macOS"
+      },
+      "description": {
+        "en": "The signed receiving kit passed with its native arm64 and Rosetta-translated x86_64 verifier on the same Apple Silicon Mac, with network access denied and only scratch writable. The ZIP hash matched, OpenSSL independently verified the Ed25519 payload and both runs rejected unexpected keys and modified audio or receipt. The independently operated second Mac remains the next pilot gate.",
+        "it": "Il kit di ricezione firmato ha superato le prove con il verificatore nativo arm64 e con quello x86_64 tramite Rosetta sullo stesso Mac Apple Silicon. La rete era bloccata e le sole scritture erano temporanee. L’hash del ZIP coincideva e OpenSSL ha verificato la firma Ed25519. Entrambe le prove hanno rifiutato chiave inattesa, audio alterato e ricevuta modificata. Resta la prova su un secondo Mac con un operatore indipendente."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-18-4-2-19"
+      },
+      "reuses": {
+        "@id": "#offline-rehearsal-qa"
+      },
+      "verifies": [
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "hashedArtifact": "offline-kit-two-slices.log",
+      "dataSHA256": "b57b09900ffecf5ad7b096c30c0c7aaadb8603393acd2e9d47585bb11ea40b6f"
     }
   ]
 }
