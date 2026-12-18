@@ -196,3 +196,30 @@ def test_conversation_evidence_survives_unavailable_signing_key(local, monkeypat
     saved = tmp_path / receipt["report_url"].rsplit("/", 1)[-1]
     with pytest.raises(ValueError, match="has no signature"):
         receipt_signing.verify_file(saved)
+
+
+def test_received_conversation_report_verification_is_bounded_and_same_origin(local):
+    client, _ = local
+    with connect(client) as wire:
+        start(wire)
+        wire.send_json({"type": "stop"})
+        receipt = wire.receive_json()
+    endpoint = "/api/verify/conversation-report"
+    binary = {"Content-Type": "application/octet-stream"}
+    content = receipt["report_json"].encode("utf-8")
+    response = client.post(endpoint, content=content, headers=binary)
+    assert response.status_code == 200 and response.headers["Cache-Control"] == "no-store"
+    assert response.json() == {
+        "schema": "audioenhancermax.dialogue-conversation-verification/v1",
+        "scope": "signed-conversation-report",
+        "file_sha256": sha256(content).hexdigest(),
+        "signature": "valid",
+        "signer_sha256": receipt["report"]["receipt_signature"]["fingerprint"],
+        "expected_signer_sha256": None,
+        "key_trust": "unconfirmed",
+    }
+    assert client.post(endpoint, content=content, headers={**binary, "Origin":"https://example.net"}).status_code == 403
+    assert client.post(endpoint, content=content).status_code == 415
+    assert client.post(endpoint, content=b"." * (receipt_signing.MAX_BYTES + 1), headers=binary).status_code == 413
+    malformed = {**binary, "X-AEMAX-Expected-Signer":"unexpected"}
+    assert client.post(endpoint, content=content, headers=malformed).status_code == 422

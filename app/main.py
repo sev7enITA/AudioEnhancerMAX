@@ -2400,6 +2400,32 @@ def inspect_content_credentials(request: Request, file: UploadFile = File(...)):
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
+@app.post("/api/verify/conversation-report")
+async def verify_conversation_report(request: Request):
+    _require_local_credentials_request(request, "Conversation report verification")
+    from app.services.dialogue_conversation_receipt import MAX_BYTES, verify_bytes
+
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(415, "Send the conversation report as binary data")
+    expected = request.headers.get("x-aemax-expected-signer")
+    if expected is not None:
+        expected = expected.strip().lower()
+    report = bytearray()
+    try:
+        async with asyncio.timeout(10):
+            async for chunk in request.stream():
+                if len(report) + len(chunk) > MAX_BYTES:
+                    raise HTTPException(413, "Choose a conversation report JSON file up to 256 KiB")
+                report.extend(chunk)
+    except TimeoutError as error:
+        raise HTTPException(408, "The conversation report transfer timed out") from error
+    try:
+        result = await run_in_threadpool(verify_bytes, bytes(report), expected)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
 _media_verification_slot = threading.BoundedSemaphore(1)
 
 

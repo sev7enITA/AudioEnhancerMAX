@@ -784,8 +784,8 @@
             </div>
         </div>
         <details class="card studio-verifier" id="credentials-inspector" hidden>
-            <summary><img class="icon-img inline-icon" src="/static/img/icons/content-credentials.svg" alt=""> Close C2PA verification</summary>
-            <h2>Verify C2PA</h2>
+            <summary><img class="icon-img inline-icon" src="/static/img/icons/content-credentials.svg" alt=""> Close Verify</summary>
+            <h2>Verify audio and video</h2>
             <p class="text-sm text-muted">Check C2PA, audio measurements and WAV structure for the file received. Supports WAV, MP3, FLAC, M4A, MP4 and MOV. Verification runs on this Mac.</p>
             <div class="studio-verifier-source">
                 <label for="credentials-file">Media to verify</label>
@@ -859,6 +859,26 @@
                 <p class="text-sm text-muted">Use these signals to guide a review. The downloaded summary contains the received file’s fingerprint and is unsigned.</p>
                 <button id="media-verification-download" class="btn btn-secondary" type="button">Download verification report</button>
             </div>
+            <details class="media-verification-comparison" id="conversation-verifier">
+                <summary>Signed Dialogue conversation report</summary>
+                <form id="conversation-verification-form">
+                    <label class="studio-caption-select">Report JSON
+                        <input id="conversation-verification-file" type="file" accept=".json,application/json" required>
+                    </label>
+                    <label class="studio-caption-select">Expected signing key SHA-256
+                        <input id="conversation-verification-pin" type="text" maxlength="64" autocomplete="off" spellcheck="false"
+                               aria-describedby="conversation-verification-pin-note">
+                    </label>
+                    <p class="text-sm text-muted" id="conversation-verification-pin-note">Optional. Use the fingerprint received through a trusted channel independent of the report.</p>
+                    <button class="btn btn-secondary" type="submit">Verify report on this Mac</button>
+                    <p class="text-sm" id="conversation-verification-status" role="status"></p>
+                </form>
+                <div id="conversation-verification-result" hidden>
+                    <p class="text-sm">Received report SHA-256<br><code id="conversation-verified-file" style="overflow-wrap:anywhere"></code></p>
+                    <p class="text-sm">Observed key SHA-256<br><code id="conversation-verified-key" style="overflow-wrap:anywhere"></code></p>
+                    <button id="conversation-verification-download" class="btn btn-secondary" type="button">Download verification result</button>
+                </div>
+            </details>
         </details>
 
 
@@ -2718,5 +2738,6 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 
 <script src="/static/js/mains-reference.js"></script>
 <script src="/static/js/content-credentials.js"></script>
+<script src="/static/js/conversation-verifier.js"></script>
 </body>
 </html>

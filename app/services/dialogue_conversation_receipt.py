@@ -23,8 +23,6 @@ def sign(report: dict) -> dict:
 
 
 def verify_file(path: Path, expected_signer: str | None = None) -> dict:
-    if expected_signer is not None and not FINGERPRINT.fullmatch(expected_signer):
-        raise ValueError("Provide the independently obtained SHA-256 key fingerprint.")
     if path.is_symlink():
         raise ValueError("Choose a regular conversation report JSON file.")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
@@ -32,6 +30,12 @@ def verify_file(path: Path, expected_signer: str | None = None) -> dict:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             raise ValueError("Choose a regular conversation report JSON file.")
         raw = stream.read(MAX_BYTES + 1)
+    return verify_bytes(raw, expected_signer)
+
+
+def verify_bytes(raw: bytes, expected_signer: str | None = None) -> dict:
+    if expected_signer is not None and not FINGERPRINT.fullmatch(expected_signer):
+        raise ValueError("Provide the independently obtained SHA-256 key fingerprint.")
     if not 1 <= len(raw) <= MAX_BYTES:
         raise ValueError("Choose a conversation report JSON file up to 256 KiB.")
     try:
@@ -41,7 +45,10 @@ def verify_file(path: Path, expected_signer: str | None = None) -> dict:
         proof = report.pop("receipt_signature", None)
         if proof is None:
             raise ValueError("This conversation report has no signature.")
-        fingerprint = studio_file_identity.verify(proof, [SIGNING_DOMAIN, report])
+        try:
+            fingerprint = studio_file_identity.verify(proof, [SIGNING_DOMAIN, report])
+        except ValueError as error:
+            raise ValueError("The signature could not verify the conversation report.") from error
     except (UnicodeError, RecursionError) as error:
         raise ValueError("The conversation report has an invalid JSON structure.") from error
     trust = "unconfirmed"
@@ -53,6 +60,7 @@ def verify_file(path: Path, expected_signer: str | None = None) -> dict:
         "file_sha256": sha256(raw).hexdigest(),
         "signature": "valid",
         "signer_sha256": fingerprint,
+        "expected_signer_sha256": expected_signer,
         "key_trust": trust,
     }
 

@@ -28,6 +28,8 @@ AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
 
 Il risultato distingue validità della firma e corrispondenza con l’impronta. Senza l’impronta attesa la fiducia nella chiave resta da stabilire. La firma circoscrive l’attestazione al report. Identità della persona, diritti d’uso della voce e correttezza della risposta richiedono verifiche distinte.
 
+Da Development **4.2.56**, build **4.2.57**, lo stesso controllo è disponibile in **Verify → Signed Dialogue conversation report**. Scegli il JSON e, se disponibile, indica l’impronta attesa. Verify mostra i due esiti e consente di scaricare il risultato della verifica. Il controllo opera anche con il profilo Offline restrittivo.
+
 ## Metodo di collaudo
 
 Due conversazioni con due turni ciascuna passano dal frontend a un bundle macOS diretto in esecuzione sull'Apple M3 Max. Il browser inserisce domande sintetiche nel canale del microfono e registra la propria uscita. Le domande e le risposte sono udibili negli esempi. La seconda domanda omette luogo e data, che la risposta deve recuperare dalla prima battuta.
