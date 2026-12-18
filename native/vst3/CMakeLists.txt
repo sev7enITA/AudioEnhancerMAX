@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(AEMAXLowCut VERSION 0.1.2 LANGUAGES C CXX)
+project(AEMAXLowCut VERSION 0.1.3 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -40,6 +40,6 @@ if(APPLE)
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in"
         MACOSX_BUNDLE_GUI_IDENTIFIER "${bundle_id}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-        MACOSX_BUNDLE_BUNDLE_VERSION "3"
+        MACOSX_BUNDLE_BUNDLE_VERSION "4"
     )
 endif()

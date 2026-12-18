@@ -65,6 +65,20 @@ using namespace Steinberg::Vst;
     return self;
 }
 
+- (BOOL)isOpaque {
+    return YES;
+}
+
+- (void)drawRect:(NSRect)dirtyRect {
+    [[NSColor.windowBackgroundColor colorWithAlphaComponent:1.0] setFill];
+    NSRectFill(dirtyRect);
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+    [super viewDidChangeEffectiveAppearance];
+    [self setNeedsDisplay:YES];
+}
+
 - (void)refreshFromController {
     if (!_controller) {
         return;
