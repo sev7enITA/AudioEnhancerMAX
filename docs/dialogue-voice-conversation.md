@@ -17,7 +17,7 @@ Il microfono e le trascrizioni vengono elaborati in memoria. Il pannello mantien
 
 Il report identifica sessione, versione, build, motori, hash dei pesi di Whisper ed esito per battuta. Include lo SHA-256 del PCM inviato, il numero di frame riprodotti e i tempi di rilevamento, trascrizione, risposta, sintesi e primo audio reso. Il browser misura la latenza del primo audio sullo stesso clock dell'AudioWorklet che riceve il microfono. La versione del sistema operativo identifica il motore Apple a disposizione dell'app.
 
-Da Development **4.2.55**, build **4.2.56**, Dialogue controlla la disponibilità dei motori prima di chiedere il microfono. La modalità di avvio **Offline** più restrittiva disabilita gli helper vocali di macOS. L’avvio Direct standard esegue gli helper di risposta e sintesi con la rete bloccata.
+Da Development **4.2.54**, build **4.2.55**, Dialogue controlla la disponibilità dei motori prima di chiedere il microfono. La modalità di avvio **Offline** più restrittiva disabilita gli helper vocali di macOS. L’avvio Direct standard esegue gli helper di risposta e sintesi con la rete bloccata.
 
 Dialogue firma il contenuto JSON del report con una chiave Ed25519 propria dell’installazione. Se la chiave è inaccessibile, l’interfaccia qualifica il report come non firmato. Per la verifica offline esegui il programma nel bundle e passa l’impronta ottenuta dal mittente tramite un canale indipendente.
 
@@ -29,6 +29,8 @@ AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
 Il risultato distingue validità della firma e corrispondenza con l’impronta. Senza l’impronta attesa la fiducia nella chiave resta da stabilire. La firma circoscrive l’attestazione al report. Identità della persona, diritti d’uso della voce e correttezza della risposta richiedono verifiche distinte.
 
 Da Development **4.2.56**, build **4.2.57**, lo stesso controllo è disponibile in **Verify → Signed Dialogue conversation report**. Scegli il JSON e, se disponibile, indica l’impronta attesa. Verify mostra i due esiti e consente di scaricare il risultato della verifica. Il controllo opera anche con il profilo Offline restrittivo.
+
+Da Development **4.2.58**, build **4.2.59**, puoi indicare un riferimento alla licenza della voce e scegliere l’ambito prima di avviare la sessione. Dialogue richiede entrambi i campi se ne compili uno. I valori restano fissi mentre la sessione è attiva e vengono riportati per ogni risposta sintetizzata. Se una nuova connessione si chiude prima che la sessione venga avviata, il pannello conserva la trascrizione e il report firmato precedenti.
 
 ## Metodo di collaudo
 

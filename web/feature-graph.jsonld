@@ -1595,6 +1595,9 @@
         },
         {
           "@id": "#f05-bilingual-stream-regression"
+        },
+        {
+          "@id": "#f05-dialogue-startup-evidence-qa"
         }
       ]
     },
@@ -6162,6 +6165,53 @@
       },
       "hashedArtifact": "bilingual-stream-regression.json",
       "dataSHA256": "fa88bfacb5117d1c80261e0cdf8ae74b5833f978dea04619184771cc773276d7"
+    },
+    {
+      "@id": "#macos-direct-4-2-58-4-2-59",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.58",
+      "buildNumber": "4.2.59",
+      "distribution": "direct",
+      "revision": "f4cf1d6",
+      "platform": "macOS",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-dialogue-startup-evidence-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Dialogue kept declarations and signed evidence consistent",
+        "it": "Dialogue ha preservato dichiarazioni ed evidenze firmate"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-58-4-2-59"
+      },
+      "observedOn": {
+        "@id": "#f05-dialogue-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-private-evidence"
+        }
+      ],
+      "fixture": "synthetic-bilingual-conversation-with-declared-scope",
+      "description": {
+        "en": "A missing license scope blocked startup before microphone access. In both languages the declaration stayed fixed while the session ran and appeared on both turns of the signed report. Closing a new connection before session start retained the previous transcript in the panel and preserved its signed download byte for byte. The independent offline verifier accepted the exact files with the matching key and rejected a modified copy.",
+        "it": "Una dichiarazione senza ambito ha bloccato l’avvio prima dell’accesso al microfono. In entrambe le lingue la dichiarazione è rimasta fissa durante la sessione ed è comparsa nelle due battute del report firmato. Chiudendo una nuova connessione prima dell’avvio, il pannello ha conservato la trascrizione precedente e il relativo file firmato byte per byte. Il verificatore offline indipendente ha accettato i file con la chiave corrispondente e ha respinto una copia modificata."
+      },
+      "hashedArtifact": "dialogue-session-startup-qa.json",
+      "dataSHA256": "f62a9b10c4661d144383672c29bb43e50c0d9e3e7bc5dbdf1330e22b7e2d0cb9"
     }
   ]
 }
