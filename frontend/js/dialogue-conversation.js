@@ -22,7 +22,7 @@
 
     function sync() {
         start.disabled = script.disabled || Boolean(active);
-        language.disabled = notes.disabled = Boolean(active);
+        language.disabled = notes.disabled = licenseReference.disabled = licenseScope.disabled = Boolean(active);
         end.hidden = !active;
         end.disabled = Boolean(active?.stopping);
     }
@@ -89,7 +89,20 @@
         session.lines.get(key).textContent = text;
     }
 
+    function clearTranscript() {
+        transcript.replaceChildren();
+        transcript.hidden = true;
+    }
+
+    function clearEvidence() {
+        if (receiptUrl) URL.revokeObjectURL(receiptUrl);
+        receiptUrl = null;
+        report.removeAttribute('href');
+        report.hidden = true;
+    }
+
     function saveEvidence(packet) {
+        clearEvidence();
         receiptUrl = URL.createObjectURL(new Blob([packet.report_json ?? JSON.stringify(packet.report,null,2)],
             {type:'application/json'}));
         report.href = receiptUrl;
@@ -117,6 +130,7 @@
 
     function packet(session, data) {
         if (data.type === 'receipt') {
+            if (!session.started) clearTranscript();
             saveEvidence(data);
             const finishes = {turn_limit:'Conversation reached its turn limit.',
                 time_limit:'Conversation reached its time limit.', timed_out:'The local audio stream timed out.'};
@@ -130,6 +144,9 @@
             tell('Loading local speech and response models…');
         } else if (data.type === 'start') {
             if (data.sample_rate !== RATE) throw new Error('Unsupported conversation audio format.');
+            session.started = true;
+            clearTranscript();
+            clearEvidence();
             session.node.port.postMessage({type:'microphone', enabled:true});
             tell('Listening locally. Speak now.');
         } else if (data.type === 'listening') {
@@ -194,7 +211,9 @@
             tell('This browser could not start the conversation audio engine.');
             return;
         }
-        const session = {context, lines:new Map(), turn:null, preflight:new AbortController()};
+        const configuration = {language:language.value, context:notes.value,
+            voice_license:reference ? {reference, scope} : null};
+        const session = {context, lines:new Map(), turn:null, preflight:new AbortController(), started:false};
         active = session;
         script.disabled = true;
         sync();
@@ -229,10 +248,6 @@
             const track = media.getAudioTracks()[0];
             if (!track || track.readyState !== 'live') throw new Error('No active microphone.');
             track.addEventListener('ended', () => {if (active === session) stop();},{once:true});
-            transcript.replaceChildren();
-            transcript.hidden = report.hidden = true;
-            if (receiptUrl) URL.revokeObjectURL(receiptUrl);
-            receiptUrl = null;
             const node = new AudioWorkletNode(context,'aem-dialogue-audio',{
                 numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit',
                 outputChannelCount:[1], processorOptions:{conversation:true},
@@ -252,8 +267,7 @@
             const socket = new WebSocket(url,'aemax-dialogue.v1');
             session.socket = socket;
             socket.addEventListener('open', () => send(session,{
-                type:'start', language:language.value, context:notes.value,
-                voice_license:reference ? {reference, scope} : null,
+                type:'start', ...configuration,
                 echo_cancellation:track.getSettings?.().echoCancellation ?? null,
             }));
             socket.addEventListener('message', ({data}) => {
