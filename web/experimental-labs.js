@@ -9,6 +9,18 @@
   const reset = document.querySelector('#feature-reset');
   const expand = document.querySelector('#feature-expand');
   const cards = [...list.querySelectorAll('details')];
+  const italian = document.documentElement.lang === 'it';
+  const labels = italian ? {
+    results: (shown, total) => `${shown} di ${total} proposte`,
+    empty: 'Nessuna proposta corrisponde alla ricerca.',
+    expand: 'Apri i dettagli visibili',
+    collapse: 'Chiudi i dettagli visibili',
+  } : {
+    results: (shown, total) => `${shown} of ${total} proposals`,
+    empty: 'No proposals match your search.',
+    expand: 'Expand visible details',
+    collapse: 'Collapse visible details',
+  };
   const fold = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('it');
   const indexed = cards.map(card => ({
     card, text: fold(card.textContent), phase: card.dataset.phase, score: Number(card.dataset.score),
@@ -27,9 +39,9 @@
       list.append(item.card);
       if (match) shown += 1;
     }
-    result.textContent = shown ? `${shown} di ${cards.length} proposte` : 'Nessuna proposta corrisponde alla ricerca.';
+    result.textContent = shown ? labels.results(shown, cards.length) : labels.empty;
     expand.disabled = shown === 0;
-    expand.textContent = 'Apri i dettagli visibili';
+    expand.textContent = labels.expand;
   }
 
   search.addEventListener('input', render);
@@ -45,7 +57,7 @@
     const visible = cards.filter(card => !card.hidden);
     const open = visible.some(card => !card.open);
     for (const card of visible) card.open = open;
-    expand.textContent = open ? 'Chiudi i dettagli visibili' : 'Apri i dettagli visibili';
+    expand.textContent = open ? labels.collapse : labels.expand;
   });
   function revealAnchor() {
     const match = /^#(f\d{2})$/i.exec(location.hash);
