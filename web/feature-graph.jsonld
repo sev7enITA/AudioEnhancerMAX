@@ -4930,6 +4930,249 @@
         }
       ],
       "dataSHA256": "ce5ef55ee4c3de960337efd0fd58eee09fdf29253de735bf61d7c3bb6e7f250a"
+    },
+    {
+      "@id": "#macos-direct-4-2-45-4-2-46",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.45",
+      "buildNumber": "4.2.46",
+      "revision": "57be0c7",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-vst3-macos",
+      "@type": "Build",
+      "name": {
+        "en": "AudioEnhancerMAX Low Cut VST3",
+        "it": "AudioEnhancerMAX Low Cut VST3"
+      },
+      "version": "0.1.0",
+      "buildNumber": "1",
+      "revision": "57be0c7",
+      "platform": "macOS",
+      "distribution": "local VST3",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f20",
+      "@type": "Proposal",
+      "name": {
+        "en": "Native AUv3 or VST3 plug-in for local DSP",
+        "it": "Plug-in nativo AUv3 o VST3 per DSP locale"
+      },
+      "identifier": "F20",
+      "priority": "Research",
+      "motivates": {
+        "@id": "#f20-feature"
+      },
+      "localMilestone": {
+        "@id": "#f20-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f20"
+    },
+    {
+      "@id": "#f20-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Low Cut VST3 with signed bounce evidence",
+        "it": "VST3 Low Cut con evidenza firmata del bounce"
+      },
+      "description": {
+        "en": "Run a native mono or stereo Low Cut VST3 in a compatible host. Use the local Direct CLI to reproduce a fixed preset and sign evidence binding the finished bounce to the original WAV, plug-in fingerprint and measured sample differences.",
+        "it": "Usa il VST3 nativo Low Cut mono o stereo in un host compatibile. La CLI Direct locale riproduce un preset fisso e firma una prova che lega il bounce finito al WAV di origine, all’impronta del plug-in e alle differenze misurate sui campioni."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f20"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f20"
+      },
+      "exposedIn": [
+        {
+          "@id": "#f20-host-surface"
+        },
+        {
+          "@id": "#f20-receipt-surface"
+        }
+      ],
+      "localMilestone": {
+        "@id": "#f20-macos-direct"
+      },
+      "produces": [
+        {
+          "@id": "#f20-artifact"
+        }
+      ],
+      "governedBy": [
+        {
+          "@id": "#f20-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f20-artifact"
+      }
+    },
+    {
+      "@id": "#f20-host-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Local VST3 host plug-in",
+        "it": "Plug-in per host VST3 locale"
+      },
+      "command": "AudioEnhancerMAX Low Cut",
+      "build": {
+        "@id": "#f20-vst3-macos"
+      },
+      "description": {
+        "en": "A native audio callback applies the versioned Low Cut, output trim and bypass parameters. The plug-in reports zero buffered samples of latency.",
+        "it": "Il callback audio nativo applica i parametri versionati di taglio delle basse frequenze, guadagno e bypass. Il plug-in dichiara zero campioni di latenza di buffering."
+      }
+    },
+    {
+      "@id": "#f20-receipt-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Local bounce verification CLI",
+        "it": "CLI per verifica locale del bounce"
+      },
+      "command": "--low-cut-bounce"
+    },
+    {
+      "@id": "#f20-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Signed bounce replay receipt",
+        "it": "Ricevuta firmata del replay del bounce"
+      },
+      "description": {
+        "en": "Records the two WAV hashes, plug-in identity and its code-directory hash, fixed preset, declared host and replay error.",
+        "it": "Registra le impronte dei due WAV, l’identità e l’impronta del codice del plug-in, il preset fisso, l’host dichiarato e l’errore di replay."
+      }
+    },
+    {
+      "@id": "#f20-control",
+      "@type": "Control",
+      "name": {
+        "en": "Exact input and bounce binding with independently pinned receipt key",
+        "it": "Legame esatto tra ingresso, bounce e chiave della ricevuta confermata a parte"
+      },
+      "description": {
+        "en": "Signing requires a full-length replay within its PCM tolerance. A separate local verification checks the two WAV digests and keeps key trust distinct from a cryptographically valid signature.",
+        "it": "La firma richiede un replay integrale entro la tolleranza PCM. La verifica locale controlla le impronte dei due WAV e distingue la fiducia nella chiave dalla validità crittografica della firma."
+      }
+    },
+    {
+      "@id": "#f20-realtime-host-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent real-time DAW and device pilot",
+        "it": "Pilota indipendente con DAW e dispositivo in tempo reale"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Run a 30-minute real-time session in two qualified DAWs with an audio device, record underruns and verify latency and automation at supported configurations.",
+        "it": "Ripetere sessioni di 30 minuti in tempo reale su due DAW qualificate con dispositivo audio, registrare gli underrun e verificare latenza e automazione nelle configurazioni supportate."
+      }
+    },
+    {
+      "@id": "#f20-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F20 · Native Low Cut DSP and bounce verification",
+        "it": "F20 · DSP Low Cut nativo e verifica del bounce"
+      },
+      "feature": {
+        "@id": "#f20-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f20"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-45-4-2-46"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f20-realtime-host-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f20-host-qa"
+        },
+        {
+          "@id": "#f20-bounce-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f20"
+    },
+    {
+      "@id": "#f20-host-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed VST3 validated and rendered locally",
+        "it": "VST3 firmato validato e renderizzato in locale"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-45-4-2-46"
+      },
+      "observedOn": {
+        "@id": "#f20-host-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f20-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "description": {
+        "en": "Steinberg validator passed 47 checks. Audacity 4.0.2 registered the signed effect under a local sandbox. Pedalboard reproduced mono and stereo reference output at 44.1, 48 and 96 kHz in six offline cases.",
+        "it": "Il validatore Steinberg ha superato 47 controlli. Audacity 4.0.2 ha registrato l’effetto firmato in una sandbox locale. Pedalboard ha riprodotto il risultato di riferimento mono e stereo a 44,1, 48 e 96 kHz in sei prove offline."
+      }
+    },
+    {
+      "@id": "#f20-bounce-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed exact-file receipt after full pass replay",
+        "it": "Ricevuta firmata sui file esatti dopo il replay integrale"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-45-4-2-46"
+      },
+      "observedOn": {
+        "@id": "#f20-receipt-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f20-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "dataSHA256": "396c275338039bff605067746fda2cbe3c0f404414b83f140c0f8f1070ba8316",
+      "description": {
+        "en": "The signed Mac app checked a 144,000-frame stereo PCM24 bounce against the 70 Hz, −3 dB fixed setting. Maximum sample difference was 1.19 × 10⁻⁷. The app refused a different output and verified both WAVs and the expected signer locally.",
+        "it": "L’app Mac firmata ha verificato un bounce stereo PCM24 di 144.000 frame con preset fisso a 70 Hz e −3 dB. La differenza massima era 1,19 × 10⁻⁷. L’app ha rifiutato un altro output e verificato in locale i due WAV e il firmatario atteso."
+      }
     }
   ]
 }
