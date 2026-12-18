@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main, 'codex/music-brief-assistant-*', 'codex/release-*', 'codex/local-dialogue-20261217']
-    tags: ['labs-freeze-2026-12-19']
+    tags: ['labs-freeze-2026-12-18']
   pull_request:
     branches: [main]
 

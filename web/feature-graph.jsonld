@@ -419,7 +419,12 @@
       "description": {
         "en": "macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.",
         "it": "macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti."
-      }
+      },
+      "supportedBy": [
+        {
+          "@id": "#f02-universal-offline-receiving-kit-qa"
+        }
+      ]
     },
     {
       "@id": "#finder-verify-copy",
@@ -770,7 +775,12 @@
       "description": {
         "en": "Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint. Compare a received case against a previously verified checkpoint before admitting new acquisitions to a review.",
         "it": "Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente. Confronta il fascicolo ricevuto con un checkpoint già verificato per esaminare le nuove acquisizioni."
-      }
+      },
+      "supportedBy": [
+        {
+          "@id": "#f02-universal-offline-receiving-kit-qa"
+        }
+      ]
     },
     {
       "@id": "#finder-custody-case",
@@ -6212,6 +6222,47 @@
       },
       "hashedArtifact": "dialogue-session-startup-qa.json",
       "dataSHA256": "f62a9b10c4661d144383672c29bb43e50c0d9e3e7bc5dbdf1330e22b7e2d0cb9"
+    },
+    {
+      "@id": "#macos-custody-helpers-4-2-59-4-2-60",
+      "@type": "Build",
+      "name": {
+        "en": "macOS universal custody helper kit",
+        "it": "Kit universale macOS per la custodia"
+      },
+      "platform": "macOS",
+      "distribution": "local portable CLI",
+      "channel": "development",
+      "version": "4.2.59",
+      "buildNumber": "4.2.60",
+      "revision": "dccfc71",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f02-universal-offline-receiving-kit-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Offline receiving kit with independently pinned case continuation",
+        "it": "Kit offline per ricevere un fascicolo e confrontare checkpoint indipendenti"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-custody-helpers-4-2-59-4-2-60"
+      },
+      "fixture": "synthetic-f01-and-f02-offline-transfer",
+      "description": {
+        "en": "A standalone ZIP contains signed arm64 and x86-64 helpers and synthetic F01 and F02 fixtures. After validating and extracting the archive, one physical Mac ran the native slice and the Intel slice through Rosetta. Each run checked the verified copy, the third acquisition against the earlier pinned checkpoint, and a zero-addition comparison. Stale checkpoint, altered audio and wrong case signer were held with writes and networking denied to the verifier. A second physical Mac and its Finder extensions remain a separate pilot.",
+        "it": "Uno ZIP autonomo contiene helper firmati arm64 e x86-64 e campioni sintetici F01 e F02. Dopo aver controllato ed estratto l’archivio, un solo Mac fisico ha eseguito la versione nativa e quella Intel tramite Rosetta. Ogni prova ha controllato la copia verificata, la terza acquisizione rispetto al checkpoint precedente e un confronto senza nuove acquisizioni. Checkpoint arretrato, audio alterato e firmatario errato sono stati respinti con rete e scritture bloccate per il verificatore. Il secondo Mac fisico e le sue estensioni Finder restano da collaudare."
+      },
+      "verifies": [
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "hashedArtifact": "AudioEnhancerMAX-Custody-Offline.zip",
+      "dataSHA256": "d9a75ffb19cee081d4c0a8ae0ad1b4f86d8ff5b8f0cb4b081de2f9c6f0fe372e"
     }
   ]
 }

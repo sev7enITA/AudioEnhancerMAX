@@ -21,6 +21,8 @@ Select one case in Finder and choose **Quick Actions → Audio Custody Case**. E
 
 The JSON result includes the verified case summary, the appended checkpoint hashes and the new acquisitions with audio and receipt hashes. Comparing a checkpoint with itself returns zero additions. A signer mismatch, a stale latest checkpoint or an earlier checkpoint absent from the verified chain stops the comparison.
 
+The development receiving kit bundles signed Apple silicon and Intel command-line helpers with a synthetic F01 receipt and F02 case update. Check the ZIP against its separately delivered checksum and run `bash rehearse.sh` on the receiving Mac. Read the recorded architecture, signer and checkpoint outcomes. For an actual case handover, use the pins obtained directly from the sender and your own earlier checkpoint record. Exercise Finder Quick Actions and Quick Look separately with the installed Mac Direct app.
+
 ## Validate the CASE projection
 
 The current export declares projection version 2 and CASE 1.5.0. Its
