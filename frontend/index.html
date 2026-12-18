@@ -796,6 +796,13 @@
                 Include the experimental AudioSeal signal measurement
             </label>
             <p class="text-sm text-muted" id="media-verification-audioseal-requirement">Requires the optional local detector package.</p>
+            <label class="studio-caption-select">Mains frequency research
+                <select id="media-verification-mains">
+                    <option value="">Off</option>
+                    <option value="50">Look for 50 Hz components</option>
+                    <option value="60">Look for 60 Hz components</option>
+                </select>
+            </label>
             <p id="credentials-inspection" class="text-sm" role="status"></p>
             <div id="media-verification-evidence" hidden>
                 <p class="text-sm">File received SHA-256<br><code id="media-verification-fingerprint" style="overflow-wrap:anywhere"></code></p>
@@ -824,6 +831,11 @@
                     <ul id="media-wave-baseline-changes" class="text-sm"></ul>
                 </details>
                 <p id="media-verification-watermark" class="text-sm" hidden></p>
+                <details id="media-mains-evidence" class="media-verification-comparison" hidden>
+                    <summary>Mains frequency observations</summary>
+                    <p id="media-mains-status" class="text-sm"></p>
+                    <ul id="media-mains-windows" class="text-sm"></ul>
+                </details>
                 <details id="media-studio-intervals" class="media-verification-comparison" hidden>
                     <summary>Generated audio declared by Studio</summary>
                     <ul id="media-studio-interval-list" class="text-sm"></ul>

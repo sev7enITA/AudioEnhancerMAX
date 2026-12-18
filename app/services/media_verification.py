@@ -120,7 +120,8 @@ def _credential_projection(stream: BinaryIO, suffix: str) -> dict:
     return result
 
 
-def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int, audioseal: bool = False) -> dict:
+def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int,
+                 audioseal: bool = False, mains: int | None = None) -> dict:
     """Analyze one private snapshot. Fingerprint is supplied by its streaming writer."""
     import av
 
@@ -151,5 +152,11 @@ def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int, au
 
         report["watermark"] = evaluate(samples, SAMPLE_RATE) if audio["status"] == "measured" else {
             "status": "audio_unavailable",
+        }
+    if mains:
+        from app.services.mains_frequency import measure
+
+        report["mains_frequency"] = measure(samples, SAMPLE_RATE, mains) if audio["status"] == "measured" else {
+            "status": "audio-unavailable", "nominal_hz": mains, "windows": [],
         }
     return report

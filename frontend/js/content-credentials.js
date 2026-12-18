@@ -17,6 +17,10 @@
     const waveform = document.getElementById('media-verification-waveform');
     const audioseal = document.getElementById('media-verification-audioseal');
     const watermarkDetails = document.getElementById('media-verification-watermark');
+    const mains = document.getElementById('media-verification-mains');
+    const mainsEvidence = document.getElementById('media-mains-evidence');
+    const mainsStatus = document.getElementById('media-mains-status');
+    const mainsWindows = document.getElementById('media-mains-windows');
     const studioMap = document.getElementById('media-studio-intervals');
     const studioMapList = document.getElementById('media-studio-interval-list');
     const downloadReport = document.getElementById('media-verification-download');
@@ -289,6 +293,25 @@
         }
     });
 
+    function showMainsFrequency(result) {
+        mainsEvidence.hidden = !result;
+        mainsWindows.replaceChildren();
+        mainsStatus.textContent = '';
+        if (!result) return;
+        const summary = {
+            'too-short':'At least eight seconds of audio are needed.',
+            'audio-unavailable':'No audio was available for this check.',
+            observed:`Observed a component near ${result.nominal_hz} Hz in ${result.observed_windows} of ${result.windows.length} windows.`,
+            abstain:`No window supported a frequency estimate near ${result.nominal_hz} Hz.`,
+        };
+        mainsStatus.textContent = `${summary[result.status]} This research trace has no grid reference comparison.`;
+        const reasons = {'no-prominent-component':'weak or off-band', 'harmonics-disagree':'harmonics disagree'};
+        for (const window of result.windows) {
+            const reading = window.status === 'observed' ? `${window.frequency_hz.toFixed(3)} Hz` : reasons[window.reason];
+            addLine(mainsWindows, `${window.start_seconds} to ${window.end_seconds} s · ${reading}`);
+        }
+    }
+
     fileInput.addEventListener('change', async () => {
         const file = fileInput.files[0];
         if (!file) return;
@@ -305,6 +328,7 @@
         waveComparison = null;
         showWaveStructure(null);
         showStudioIntervals(null);
+        showMainsFrequency(null);
         fileInput.disabled = true;
         inspectionStatus.textContent = 'Verifying the received file…';
         try {
@@ -312,6 +336,7 @@
             if (!supported) throw new Error('Choose a WAV, MP3, FLAC, M4A, MP4 or MOV file.');
             const extension = supported[1];
             const parameters = new URLSearchParams({extension, audioseal: audioseal.checked ? 'true' : 'false'});
+            if (mains.value) parameters.set('mains', mains.value);
             const response = await fetch(`/api/media-verification?${parameters}`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/octet-stream'},
@@ -359,6 +384,7 @@
             currentReport = report;
             showWaveStructure(report.structure);
             showStudioIntervals(report.credentials?.studio_intervals);
+            showMainsFrequency(report.mains_frequency);
             evidence.hidden = false;
         } catch (error) {
             inspectionStatus.textContent = error.message;
