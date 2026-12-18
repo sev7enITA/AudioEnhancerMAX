@@ -973,6 +973,20 @@
             opacity: 1;
             transform: translateY(0);
         }
+        .hero-mark {
+            display: block;
+            width: clamp(128px, 20vw, 224px);
+            height: auto;
+            margin: 0 auto 20px;
+            filter: drop-shadow(0 10px 24px rgba(6, 182, 212, .22));
+        }
+        .hero-resources { margin: 20px auto 0; color: var(--text-2); }
+        .hero-resources a { color: #a5e8f4; }
+        .current-release-grid .release-choice { text-align: left; }
+        .current-release-grid .release-choice ol { padding-left: 1.4em; }
+        @media (max-width: 720px) {
+            .hero h1 .product-name { font-size: clamp(1.75rem, 8.6vw, 3rem); }
+        }
     </style>
 <!-- discovery:start -->
 <title>AudioEnhancerMAX | Free Local Audio Editor for Mac</title>
@@ -997,12 +1011,17 @@
       "@type": "WebPage",
       "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/#page",
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/",
-      "name": "AudioEnhancerMAX | Free Local Audio Editor for Mac",
-      "description": "Free, open-source audio editor for Apple Silicon Mac. Clean speech, review transcript edits and export audio with local processing and clear privacy controls.",
+      "name": "AudioEnhancerMAX | Local audio editing and verification",
+      "description": "Audio editing and verification on Apple Silicon Mac, with a Companion for iPhone and iPad.",
       "inLanguage": "en",
-      "about": {
-        "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/#software"
-      }
+      "about": [
+        {
+          "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/#software"
+        },
+        {
+          "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/#companion"
+        }
+      ]
     },
     {
       "@type": "SoftwareApplication",
@@ -1013,10 +1032,10 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "macOS 13 or later",
       "processorRequirements": "Apple Silicon (arm64)",
-      "softwareVersion": "4.1.18",
+      "softwareVersion": "4.2.7",
       "license": "https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/LICENSE",
-      "downloadUrl": "https://apps.apple.com/app/audioenhancermax/id6791591803",
-      "releaseNotes": "https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest",
+      "downloadUrl": "https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.2.7/AudioEnhancerMAX-v4.2.7-build-4.2.8-macOS-arm64.dmg",
+      "releaseNotes": "https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.2.7",
       "creator": {
         "@type": "Person",
         "name": "Fabrizio Degni",
@@ -1026,17 +1045,33 @@
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "USD",
-        "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/download.html"
+        "url": "https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.2.7"
       },
       "sameAs": [
         "https://github.com/sev7enITA/AudioEnhancerMAX",
         "https://sourceforge.net/projects/audioenhancermax/"
       ],
       "image": "https://www.fabriziodegni.com/AudioEnhancerMAX/img/social-preview.png"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/#companion",
+      "name": "AudioEnhancerMAX Companion",
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/companion.html",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "iOS 17 or later; iPadOS 17 or later",
+      "softwareVersion": "1.0",
+      "downloadUrl": "https://apps.apple.com/app/audioenhancermax-companion/id6839935301",
+      "releaseNotes": "https://www.fabriziodegni.com/AudioEnhancerMAX/changelog-companion-ios-1-0.html",
+      "creator": {
+        "@type": "Person",
+        "name": "Fabrizio Degni",
+        "url": "https://www.fabriziodegni.com/about/"
+      }
     }
   ]
 }
-</script>
+  </script>
 <!-- discovery:end -->
 </head>
 <body>
@@ -1047,7 +1082,7 @@
         <a href="#" class="nav-logo" aria-current="page">
             <div class="nav-logo-icon"><img class="icon-img" src="img/icons/aem-mark.svg" alt="AudioEnhancerMAX mark"></div>
             <span class="nav-logo-text">AudioEnhancerMAX</span>
-            <span class="v-badge">3.8 / 3.9</span>
+            <span class="v-badge">4.2.7</span>
         </a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation menu">Menu</button>
         <ul class="nav-links" id="primary-navigation">
@@ -1055,6 +1090,7 @@
             <li><a href="#transparency">Transparency</a></li>
             <li><a href="status.html">Status</a></li>
             <li><a href="roadmap.html">Roadmap</a></li>
+            <li><a href="linux.html">Linux</a></li>
             <li><a href="experimental-labs.html">Experimental Labs</a></li>
             <li><a href="#architecture">Architecture</a></li>
             <li><a href="support.html">Support</a></li>
@@ -1070,16 +1106,24 @@
     <div class="hero-content">
         <div class="hero-badge">
             <span class="dot"></span>
-            Mac App Store and direct downloads
+            macOS · Direct stable 4.2.7
         </div>
+        <img class="hero-mark" src="img/audioenhancermax-logo.png" alt="" width="224" height="224" fetchpriority="high">
         <h1><span class="brand-line"><span class="product-name">AudioEnhancerMAX</span></span>Local audio editing for Mac.<br><span class="gradient">AI governance built in.</span></h1>
         <p class="hero-sub">Free, open-source audio editing for Apple Silicon Mac: reduce noise, transcribe speech locally and review every cut before export. Preserve your original recording and keep the processing evidence with the result.</p>
         <p class="hero-sub">An experimental open-source research project with voluntary community assistance. <a href="support.html#scope">Read the support and warranty scope</a>.</p>
         <div class="hero-actions">
-            <a href="#download" class="btn btn-primary">Compare versions and download</a>
+            <a href="download.html#mac-direct-stable" class="btn btn-primary">Get Mac 4.2.7 Stable</a>
+            <a href="https://apps.apple.com/app/audioenhancermax/id6791591803" class="btn btn-secondary" data-aem-target="app-store" data-aem-placement="hero">Mac App Store</a>
+            <a href="download.html#mobile-companion" class="btn btn-secondary">iPhone &amp; iPad</a>
             <a href="governance.html" class="btn btn-secondary">Explore AI governance</a>
         </div>
-        <p class="hero-sub" style="font-size:0.95rem;margin-top:20px;"><a href="https://apps.apple.com/app/audioenhancermax/id6791591803">Mac App Store 4.1.18</a> includes local Content Credentials verification, multitrack Studio and Review Desk. Earlier direct installers are available in the download section.</p>
+        <div class="hero-resources">
+            <p><a href="cai-ecosystem.html">Now listed in the CAI Ecosystem Explorer <span aria-hidden="true">→</span></a></p>
+            <p><a href="#whats-new-427">What's new in 4.2.7</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2.7#in-italiano" lang="it" hreflang="it">Novità in italiano</a></p>
+            <p><a href="release-4-1-18.html">Mac 4.1.18 release notes and trailer <span aria-hidden="true">→</span></a></p>
+            <p><a href="support.html#contact">Share test feedback <span aria-hidden="true">→</span></a></p>
+        </div>
         <div class="hero-stats">
             <div class="hero-stat">
                 <div class="num">Native</div>
@@ -1109,10 +1153,47 @@
     </div>
 </section>
 
+<section id="whats-new-427" aria-labelledby="stable-title">
+      <div class="container">
+        <h2 class="section-title" id="stable-title">What's new in 4.2.7</h2>
+      <p class="section-desc">Edit subtitles, check the exact revision and keep the evidence with the files you share. The Studio caption workflow runs locally with the bundled transcription model.</p>
+      <div class="release-grid current-release-grid">
+      <article class="release-choice">
+        <h3>Review subtitles beside the timeline</h3>
+        <p>Generate word-timed cues or import SRT and WebVTT. Jump to an affected cue or word, listen, and make the correction alongside the timeline. Source-linked timings follow clip cuts. Persistent undo and redo let you revisit edits after reopening a project.</p>
+      </article>
+      <article class="release-choice">
+        <h3>See which checks are current</h3>
+        <p>Previous findings stay visible after edits, with their revision and format. Rerun preflight to download subtitles from the changed revision. Find audio, SRT, WebVTT, reports and portable projects in one Export panel. The report records the findings and links them to the exported file by SHA-256.</p>
+      </article>
+      <article class="release-choice">
+        <h3>Share the file with its signed history</h3>
+        <p>A File Identity package binds the media fingerprint to a signed activity register. Studio checks signatures and recognizes locally trusted keys offline, with clear signals for unknown or changed keys. Signed approvals identify the exact export, and concurrent decisions retain their own history. Embedded C2PA credentials can also be inspected when present.</p>
+      </article>
+      <article class="release-choice">
+        <h3>Work faster in Studio and Finder</h3>
+        <p>Use clip and cue context menus or keyboard shortcuts. Turn contextual tips off in Panels. In Finder, inspect audio format, duration, sample rate and channels, or calculate SHA-256 without opening the main app. The two Finder actions are read-only and ship with the direct Mac build.</p>
+      </article>
+      <article class="release-choice">
+        <h3>From edit to approval</h3>
+        <div>
+          <ol>
+            <li>Import audio and generate or import subtitles.</li>
+            <li>Edit and review the affected cues next to the timeline.</li>
+            <li>Run preflight for the selected format, then export the file and its report.</li>
+            <li>Sign the approved revision and share its evidence for offline verification.</li>
+          </ol>
+          <p>Authenticated synchronization of approvals across pods remains a pilot. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2.7">Full workflow, limitations and release evidence</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2.7#in-italiano" hreflang="it" lang="it">Novità in italiano</a>.</p>
+        </div>
+      </article>
+    </div>
+      </div>
+    </section>
+
 <!-- Current status -->
 <section id="status" style="background: rgba(255,255,255,0.01);">
     <div class="container">
-        <span class="section-label">Verified · October 18, 2026</span>
+        <span class="section-label">Release archive · October 2026</span>
         <h2 class="section-title">Every export belongs to a completed result.</h2>
         <p class="section-desc">Version 3.8 verifies resumable DSP work, retains distinct output revisions, and measures the exact WAV, MP3 or FLAC selected for delivery. Release status and remaining limits are visible below.</p>
         <div class="proof-ledger reveal" role="table" aria-label="AudioEnhancerMAX current project status">
@@ -1402,6 +1483,7 @@
     <div class="download-heading">
         <span class="section-label">Your workflow, your choice</span>
         <h2 class="section-title" id="download-title">Choose a release channel</h2>
+        <p><a href="download.html" class="btn btn-primary">See current downloads for every platform</a></p>
         <p class="section-desc">Get <a href="https://apps.apple.com/app/audioenhancermax/id6791591803">Mac 4.1.18 on the App Store</a> or see <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest">the current release notes</a>. Earlier direct installers are available below for Apple Silicon and macOS 13 or later.</p>
     </div>
     <div class="release-grid">
