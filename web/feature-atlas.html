@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="#f07">F07 · Minimized Studio audio delivery</a><a class="button" href="#f08">F08 · WAV structure and local baseline comparison</a><a class="button" href="#f09">F09 · Versioned Studio delivery policy</a><a class="button" href="#f10">F10 · Studio WAV with Content Credentials</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="#f07">F07 · Minimized Studio audio delivery</a><a class="button" href="#f08">F08 · WAV structure and local baseline comparison</a><a class="button" href="#f09">F09 · Versioned Studio delivery policy</a><a class="button" href="#f10">F10 · Studio WAV with Content Credentials</a><a class="button" href="#f12">F12 · Verified CASE/UCO custody projection</a><a class="button" href="#f13">F13 · Editable Studio FCPXML exchange</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -196,9 +196,31 @@
 <section class="card" id="f10-signed-wave-qa"><div class="card-body"><h3>Signed exact PCM and one generated-effect interval</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Mac UI produced a test C2PA WAV with two PCM ingredients and an exact generated-effect interval. Local verification found unchanged samples. The test signing identity remained outside public trust and the file carried no trusted timestamp.</p></div></section>
 <p><a href="experimental-labs.html#f10">Labs research proposal</a> · <a href="roadmap.html#f10" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f10-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f10-status">DFIR technical review</a></p>
 </section>
+<section id="f12" aria-labelledby="f12-atlas-title">
+<h2 id="f12-atlas-title">F12 · Verified CASE/UCO custody projection</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
+<p>Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers.</p>
+<p><strong>Next gate</strong> · Recipient-tool import and export. Run an actual exchange with an Autopsy or OpenRelik pilot before claiming compatibility.</p>
+<p>The profile lists ordered admissions and binds receipt and audio SHA-256 to their checkpoint.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Verified projection and local shape validation</strong> Run the native verifier under a shared lock, reject a mismatch in either supplied pin and validate the exported graph against the local SHACL profile.</li></ul>
+<section class="card" id="f12-local-qa"><div class="card-body"><h3>Signed CLI projection and SHACL checks</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The bundled signed CLI exported 100 triples for three custody admissions and two pinned checkpoints. The local profile rejects a missing audio result. The CLI refused damaged audio and an authentic earlier prefix.</p></div></section>
+<p><a href="experimental-labs.html#f12">Labs research proposal</a> · <a href="roadmap.html#f12" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f12-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f12-status">DFIR technical review</a></p>
+</section>
+<section id="f13" aria-labelledby="f13-atlas-title">
+<h2 id="f13-atlas-title">F13 · Editable Studio FCPXML exchange</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
+<p>Package a saved Studio revision as an audio timeline with sample-accurate trims and relative prepared WAV media.</p>
+<p><strong>Next gate</strong> · Final Cut Pro import and round trip. Confirm media relinking and timing in Final Cut Pro, then test import back into Studio with the recipient workflow.</p>
+<p>Includes FCPXML, the complete prepared PCM WAVs and the exchange report. Mix settings, effects and captions are outside this export.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Explicit media scope and export hashes</strong> The interface discloses audio outside the trims. The report binds the exported XML, prepared media and ZIP to the saved revision. Approval requires a separate workflow.</li></ul>
+<section class="card" id="f13-local-qa"><div class="card-body"><h3>Signed Studio upload, exchange and DTD validation</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Studio UI exported two overlapping clips with exact sample trims and SHA-256 of the package. The FCPXML validated against Apple&#x27;s 1.10 DTD; the independent check resolved the WAV and its SHA-256.</p></div></section>
+<p><a href="experimental-labs.html#f13">Labs research proposal</a> · <a href="roadmap.html#f13" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f13-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f13-status">DFIR technical review</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li><li><a href="#f10">F10</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li><li><a href="#f10">F10</a></li><li><a href="#f12">F12</a></li><li><a href="#f13">F13</a></li>
 </ul></aside>
 </div>
 </main>

@@ -211,11 +211,29 @@
 <details class="card" data-effort="3" data-phase="P2" data-score="89" id="f12">
 <summary><span class="card-title">F12 · Interoperabilità CASE/UCO, Autopsy e OpenRelik</span>
 <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>89/100</span><span>3–6 settimane-persona</span></span></summary>
+<!-- feature-atlas-f12:start -->
+<div class="card-body" aria-label="F12 · Proiezione di custodia CASE/UCO verificata">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
+<p>Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti.</p>
+<p><strong>Prossima verifica</strong> · Importazione ed esportazione nel sistema ricevente. Prova lo scambio effettivo con Autopsy o OpenRelik prima di dichiarare la compatibilità.</p>
+<p><a href="feature-atlas-it.html#f12">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f12-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f12" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f12:end -->
 <div class="card-body"><p>Export JSON-LD/SHACL validato, artefatti con hash e report ristretto. Adattatore CLI opzionale come worker in un fascicolo esterno.</p><dl><dt>Origine</dt><dd>Autopsy, CSI Linux, OpenRelik, Dradis/Faraday</dd><dt>Criterio di collaudo</dt><dd>100% dei grafi del profilo validati offline. Un import e un export realmente verificati con almeno un destinatario nel pilot.</dd><dt>Finder, CLI e altre app</dt><dd>App per scegliere i dati. CLI/worker opzionale esterno. Finder apre o verifica il pacchetto risultato.</dd><dt>Confronto</dt><dd><a href="https://caseontology.org/releases/1.5.0/">CASE/UCO</a> e <a href="https://openrelik.org/docs/">OpenRelik</a> sono complementi. Sperimentare AFF4-L solo con un destinatario e due lettori.</dd></dl><a class="card-anchor" href="#f12">Link alla scheda F12</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P2" data-score="87" id="f13">
 <summary><span class="card-title">F13 · Andata e ritorno file e timeline con DAW e NLE</span>
 <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>87/100</span><span>3–7 settimane-persona</span></span></summary>
+<!-- feature-atlas-f13:start -->
+<div class="card-body" aria-label="F13 · Scambio FCPXML modificabile da Studio">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
+<p>Esporta una revisione Studio come timeline audio con tagli al campione e percorsi relativi ai WAV preparati.</p>
+<p><strong>Prossima verifica</strong> · Importazione e round trip in Final Cut Pro. Verifica ricollegamento e timing in Final Cut Pro, poi prova il rientro in Studio con il flusso del destinatario.</p>
+<p><a href="feature-atlas-it.html#f13">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f13-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f13" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f13:end -->
 <div class="card-body"><p>Clip o regione all’app, render e receipt al progetto sorgente. Primo adattatore REAPER oppure FCPXML dopo prova con un referente host.</p><dl><dt>Origine</dt><dd>RX Connect, CEDAR e pipeline OpenRelik</dd><dt>Criterio di collaudo</dt><dd>20 round trip con timing verificato. Marker/decisioni entro ≤1 campione per host audio o ≤1 frame per video sul perimetro supportato. Obiettivo −30% tempo operativo mediano.</dd><dt>Finder, CLI e altre app</dt><dd>CLI e pannello/azione REAPER. Final Cut via FCPXML e poi Workflow Extension. Sidecar associato all’hash del bounce verificato.</dd><dt>Confronto</dt><dd><a href="https://support.izotope.com/hc/en-us/articles/47669779825549-How-to-use-RX-Connect-with-Avid-Pro-Tools">RX Connect</a> offre già un round trip avanzato. Vantaggio proposto nella ricevuta di trasformazione accoppiata al render.</dd></dl><a class="card-anchor" href="#f13">Link alla scheda F13</a></div>
 </details>
 <details class="card" data-effort="4" data-phase="P2" data-score="74" id="f14">

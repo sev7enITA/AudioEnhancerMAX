@@ -2890,6 +2890,344 @@
         "en": "The signed Mac UI produced a test C2PA WAV with two PCM ingredients and an exact generated-effect interval. Local verification found unchanged samples. The test signing identity remained outside public trust and the file carried no trusted timestamp.",
         "it": "L’interfaccia Mac firmata ha prodotto un WAV C2PA di prova con due ingredienti PCM e un intervallo esatto di effetto generato. La verifica locale ha confermato i campioni identici. L’identità di prova non era riconosciuta dalla trust list pubblica e il file era privo di marca temporale fidata."
       }
+    },
+    {
+      "@id": "#macos-direct-4-2-30-4-2-31",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.30",
+      "buildNumber": "4.2.31",
+      "revision": "392d199",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f12",
+      "@type": "Proposal",
+      "name": {
+        "en": "Verified CASE/UCO custody projection",
+        "it": "Proiezione di custodia CASE/UCO verificata"
+      },
+      "identifier": "F12",
+      "priority": "P2",
+      "motivates": {
+        "@id": "#f12-feature"
+      },
+      "localMilestone": {
+        "@id": "#f12-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f12"
+    },
+    {
+      "@id": "#f12-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Verified CASE/UCO custody projection",
+        "it": "Proiezione di custodia CASE/UCO verificata"
+      },
+      "description": {
+        "en": "Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers.",
+        "it": "Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f12"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f12"
+      },
+      "exposedIn": {
+        "@id": "#f12-surface"
+      },
+      "dependsOn": [
+        {
+          "@id": "#custody-case"
+        },
+        {
+          "@id": "#f02-pin"
+        }
+      ],
+      "governedBy": [
+        {
+          "@id": "#f12-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f12-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f12-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f12-macos-direct"
+      }
+    },
+    {
+      "@id": "#f12-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Export JSON-LD with the native case CLI",
+        "it": "Esporta JSON-LD dalla CLI del fascicolo"
+      },
+      "command": "aem-custody-case export-jsonld",
+      "description": {
+        "en": "Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers.",
+        "it": "Esporta una proiezione JSON-LD priva di percorsi da uno snapshot di custodia verificato e bloccato. Distingue chiave del fascicolo, checkpoint e firmatari delle sorgenti."
+      }
+    },
+    {
+      "@id": "#f12-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "CASE/UCO JSON-LD",
+        "it": "JSON-LD CASE/UCO"
+      },
+      "description": {
+        "en": "The profile lists ordered admissions and binds receipt and audio SHA-256 to their checkpoint.",
+        "it": "Il profilo elenca gli ingressi ordinati e collega le impronte di ricevuta e audio al checkpoint."
+      }
+    },
+    {
+      "@id": "#f12-control",
+      "@type": "Control",
+      "name": {
+        "en": "Verified projection and local shape validation",
+        "it": "Proiezione verificata e validazione locale della struttura"
+      },
+      "description": {
+        "en": "Run the native verifier under a shared lock, reject a mismatch in either supplied pin and validate the exported graph against the local SHACL profile.",
+        "it": "Verifica con blocco condiviso, rifiuta discrepanze con le impronte attese e valida il grafo con il profilo SHACL locale."
+      }
+    },
+    {
+      "@id": "#f12-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Recipient-tool import and export",
+        "it": "Importazione ed esportazione nel sistema ricevente"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Run an actual exchange with an Autopsy or OpenRelik pilot before claiming compatibility.",
+        "it": "Prova lo scambio effettivo con Autopsy o OpenRelik prima di dichiarare la compatibilità."
+      }
+    },
+    {
+      "@id": "#f12-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F12 · Verified CASE/UCO custody projection",
+        "it": "F12 · Proiezione di custodia CASE/UCO verificata"
+      },
+      "feature": {
+        "@id": "#f12-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f12"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-30-4-2-31"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f12-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f12-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f12"
+    },
+    {
+      "@id": "#f12-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed CLI projection and SHACL checks",
+        "it": "Proiezione dalla CLI firmata e controlli SHACL"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-30-4-2-31"
+      },
+      "verifies": {
+        "@id": "#f12-control"
+      },
+      "observedOn": {
+        "@id": "#f12-surface"
+      },
+      "description": {
+        "en": "The bundled signed CLI exported 100 triples for three custody admissions and two pinned checkpoints. The local profile rejects a missing audio result. The CLI refused damaged audio and an authentic earlier prefix.",
+        "it": "La CLI firmata ha esportato 100 triple per tre ingressi e due checkpoint con impronta attesa. Il profilo locale ha rifiutato un risultato audio mancante. La CLI ha rifiutato audio alterato e una catena autentica precedente."
+      },
+      "dataSHA256": "108b65fe00d2026d6a9a7dc8245d2ecd7f048daa187e24d892195190580a8311"
+    },
+    {
+      "@id": "#proposal-f13",
+      "@type": "Proposal",
+      "name": {
+        "en": "Editable Studio FCPXML exchange",
+        "it": "Scambio FCPXML modificabile da Studio"
+      },
+      "identifier": "F13",
+      "priority": "P2",
+      "motivates": {
+        "@id": "#f13-feature"
+      },
+      "localMilestone": {
+        "@id": "#f13-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f13"
+    },
+    {
+      "@id": "#f13-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Editable Studio FCPXML exchange",
+        "it": "Scambio FCPXML modificabile da Studio"
+      },
+      "description": {
+        "en": "Package a saved Studio revision as an audio timeline with sample-accurate trims and relative prepared WAV media.",
+        "it": "Esporta una revisione Studio come timeline audio con tagli al campione e percorsi relativi ai WAV preparati."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f13"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f13"
+      },
+      "exposedIn": {
+        "@id": "#f13-surface"
+      },
+      "governedBy": [
+        {
+          "@id": "#f13-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f13-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f13-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f13-macos-direct"
+      }
+    },
+    {
+      "@id": "#f13-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Timeline exchange in Studio Export",
+        "it": "Scambio timeline in Studio Export"
+      },
+      "command": "Prepare FCPXML package",
+      "description": {
+        "en": "Package a saved Studio revision as an audio timeline with sample-accurate trims and relative prepared WAV media.",
+        "it": "Esporta una revisione Studio come timeline audio con tagli al campione e percorsi relativi ai WAV preparati."
+      },
+      "sharesSurfaceWith": {
+        "@id": "#f07-studio-export"
+      }
+    },
+    {
+      "@id": "#f13-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "FCPXML 1.10 timeline package",
+        "it": "Pacchetto timeline FCPXML 1.10"
+      },
+      "description": {
+        "en": "Includes FCPXML, the complete prepared PCM WAVs and the exchange report. Mix settings, effects and captions are outside this export.",
+        "it": "Contiene FCPXML, WAV PCM preparati per intero e il report. Impostazioni del mix, effetti e sottotitoli sono fuori dal perimetro dell’export."
+      }
+    },
+    {
+      "@id": "#f13-control",
+      "@type": "Control",
+      "name": {
+        "en": "Explicit media scope and export hashes",
+        "it": "Perimetro dei media e impronte dell’export"
+      },
+      "description": {
+        "en": "The interface discloses audio outside the trims. The report binds the exported XML, prepared media and ZIP to the saved revision. Approval requires a separate workflow.",
+        "it": "L’interfaccia indica che il pacchetto contiene audio oltre i tagli. Il report collega XML, media preparati e ZIP alla revisione salvata. L’approvazione richiede un flusso separato."
+      }
+    },
+    {
+      "@id": "#f13-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Final Cut Pro import and round trip",
+        "it": "Importazione e round trip in Final Cut Pro"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Confirm media relinking and timing in Final Cut Pro, then test import back into Studio with the recipient workflow.",
+        "it": "Verifica ricollegamento e timing in Final Cut Pro, poi prova il rientro in Studio con il flusso del destinatario."
+      }
+    },
+    {
+      "@id": "#f13-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F13 · Editable Studio FCPXML exchange",
+        "it": "F13 · Scambio FCPXML modificabile da Studio"
+      },
+      "feature": {
+        "@id": "#f13-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f13"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-30-4-2-31"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f13-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f13-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f13"
+    },
+    {
+      "@id": "#f13-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Studio upload, exchange and DTD validation",
+        "it": "Scambio da Studio firmato e validazione DTD"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-30-4-2-31"
+      },
+      "verifies": {
+        "@id": "#f13-control"
+      },
+      "observedOn": {
+        "@id": "#f13-surface"
+      },
+      "description": {
+        "en": "The signed Studio UI exported two overlapping clips with exact sample trims and SHA-256 of the package. The FCPXML validated against Apple's 1.10 DTD; the independent check resolved the WAV and its SHA-256.",
+        "it": "Studio firmato ha esportato due clip sovrapposte con tagli al campione e SHA-256 del pacchetto. Il documento ha superato la DTD Apple 1.10 e la verifica indipendente ha risolto WAV e SHA-256."
+      },
+      "dataSHA256": "bf09c852e916471d96d36c7f70aef499afbddab763e633d34d897018b0dec349"
     }
   ]
 }

@@ -211,11 +211,29 @@
 <details class="card" data-effort="3" data-phase="P2" data-score="89" id="f12">
 <summary><span class="card-title">F12 · CASE/UCO, Autopsy and OpenRelik interoperability</span>
 <span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>89/100</span><span>3–6 person-weeks</span></span></summary>
+<!-- feature-atlas-f12:start -->
+<div class="card-body" aria-label="F12 · Verified CASE/UCO custody projection">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
+<p>Export a path-free JSON-LD projection from one verified and locked custody snapshot. Separate the case key, checkpoint pin and source signers.</p>
+<p><strong>Next gate</strong> · Recipient-tool import and export. Run an actual exchange with an Autopsy or OpenRelik pilot before claiming compatibility.</p>
+<p><a href="feature-atlas.html#f12">Feature Atlas</a> · <a href="feature-graph.html#f12-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f12" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f12:end -->
 <div class="card-body"><p>Export JSON-LD validated with SHACL, hashes for artifacts, and an access-restricted report. An optional CLI adapter runs as a worker in another case system.</p><dl><dt>Source</dt><dd>Autopsy, CSI Linux, OpenRelik, Dradis/Faraday</dd><dt>Acceptance criteria</dt><dd>Validate 100% of graphs in the supported profile offline. Verify one actual import and one actual export with at least one recipient in the pilot.</dd><dt>Finder, CLI and other apps</dt><dd>Choose the data in the app, use an optional external CLI or worker, and open or verify the resulting package in Finder.</dd><dt>Comparison</dt><dd><a href="https://caseontology.org/releases/1.5.0/">CASE/UCO</a> and <a href="https://openrelik.org/docs/">OpenRelik</a> are complementary. Experiment AFF4-L only with one recipient and two readers.</dd></dl><a class="card-anchor" href="#f12">Link to proposal F12</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P2" data-score="87" id="f13">
 <summary><span class="card-title">F13 · Round-trip exchange for files and timelines with DAWs and NLEs</span>
 <span class="card-meta"><span class="card-phase">P2 · Follow-on integrations</span><span>87/100</span><span>3–7 person-weeks</span></span></summary>
+<!-- feature-atlas-f13:start -->
+<div class="card-body" aria-label="F13 · Editable Studio FCPXML exchange">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.30 build 4.2.31</p>
+<p>Package a saved Studio revision as an audio timeline with sample-accurate trims and relative prepared WAV media.</p>
+<p><strong>Next gate</strong> · Final Cut Pro import and round trip. Confirm media relinking and timing in Final Cut Pro, then test import back into Studio with the recipient workflow.</p>
+<p><a href="feature-atlas.html#f13">Feature Atlas</a> · <a href="feature-graph.html#f13-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f13" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f13:end -->
 <div class="card-body"><p>Send a clip or region to the app and return the render and receipt to the source project. Start with REAPER or FCPXML, after testing with a pilot user of the host.</p><dl><dt>Source</dt><dd>RX Connect, CEDAR and OpenRelik pipeline</dd><dt>Acceptance criteria</dt><dd>Verify timing in 20 round trips. Within the supported scope, preserve markers and edit decisions to within one sample in an audio host or one frame in a video host. Target a 30% reduction in median operator time.</dd><dt>Finder, CLI and other apps</dt><dd>CLI and REAPER panel/action. Final Cut via FCPXML and then Workflow Extension. Sidecar associated with the hash of the verified bounce.</dd><dt>Comparison</dt><dd><a href="https://support.izotope.com/hc/en-us/articles/47669779825549-How-to-use-RX-Connect-with-Avid-Pro-Tools">RX Connect</a> already offers advanced round trips. The proposed advantage is a transformation receipt bound to the exact render.</dd></dl><a class="card-anchor" href="#f13">Link to proposal F13</a></div>
 </details>
 <details class="card" data-effort="4" data-phase="P2" data-score="74" id="f14">
