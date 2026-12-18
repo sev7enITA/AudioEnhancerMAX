@@ -338,6 +338,12 @@ def render(directory):
         return (directory / name).read_text(encoding="utf-8")
 
     roadmap_html = roadmap(read("roadmap.html"), nodes, build, gate)
+    navigation = '@media (min-width: 681px) { .nav-links { min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; } }'
+    if navigation not in roadmap_html:
+        anchor = '.nav-links a { text-decoration: none; }'
+        if roadmap_html.count(anchor) != 1:
+            raise ValueError("Expected a unique Roadmap navigation style")
+        roadmap_html = roadmap_html.replace(anchor, f"{navigation}\n        {anchor}", 1)
     roadmap_html = update_block(roadmap_html, "feature-graph-roadmap-link", '<li><a href="experimental-labs.html">Experimental Labs</a></li>',
                                 '                <li><a href="feature-graph.html">Feature Graph</a></li>')
     roadmap_html = update_block(roadmap_html, "feature-atlas-f04-link", '<li><a href="#f01">F01 · Finder QA</a></li>',
