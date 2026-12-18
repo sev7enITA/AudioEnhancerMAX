@@ -199,7 +199,8 @@ def build(app: Path, identity: str) -> None:
         case_cli = contents / "MacOS" / "aem-custody-case"
         subprocess.run([
             "xcrun", "swiftc", "-O", "-target", "arm64-apple-macos13.0", "-o", str(case_cli),
-            *case_sources, str(SOURCE / "CustodyCaseProjection.swift"), str(SOURCE / "CustodyCaseCLI.swift"),
+            *case_sources, str(SOURCE / "CustodyCaseProjection.swift"), str(SOURCE / "CustodyCaseMCP.swift"),
+            str(SOURCE / "CustodyCaseCLI.swift"),
         ], check=True)
         subprocess.run([
             "codesign", "--force", f"--sign={identity}", "--options", "runtime",

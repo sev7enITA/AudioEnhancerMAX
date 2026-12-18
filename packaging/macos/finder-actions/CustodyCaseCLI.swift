@@ -19,6 +19,7 @@ struct CustodyCaseCLI {
               aem-custody-case append CASE F01 [F01 ...]
               aem-custody-case verify CASE [--expect-signer SHA256] [--expect-checkpoint SHA256]
               aem-custody-case export-jsonld CASE [--expect-signer SHA256] [--expect-checkpoint SHA256]
+              aem-custody-case serve-mcp CASE --expect-signer SHA256 --expect-checkpoint SHA256
 
             """)
             exit(64)
@@ -44,7 +45,7 @@ struct CustodyCaseCLI {
                 try CustodyCase.append(urls, to: target, version: identity.version, build: identity.build, signer: signer)
             }
             try printJSON(Mutation(directory: result.directory.path, verification: result.report))
-        case "verify", "export-jsonld":
+        case "verify", "export-jsonld", "serve-mcp":
             let controls = Array(arguments.dropFirst(2))
             guard controls.count.isMultiple(of: 2) else { throw Usage.invalid }
             var expected = [String: String]()
@@ -54,14 +55,23 @@ struct CustodyCaseCLI {
                       let digest = VerifiedCopy.normalizeFingerprint(controls[index + 1]) else { throw Usage.invalid }
                 expected[key] = digest
             }
-            if arguments[0] == "export-jsonld" {
-                let snapshot = try CustodyCase.verifiedSnapshot(target, expectedSigner: expected["--expect-signer"],
-                                                               expectedCheckpoint: expected["--expect-checkpoint"])
-                FileHandle.standardOutput.write(try CustodyCaseProjection.encode(snapshot))
-                FileHandle.standardOutput.write(Data("\n".utf8))
+            let expectedSigner = expected["--expect-signer"]
+            let expectedCheckpoint = expected["--expect-checkpoint"]
+            if arguments[0] == "verify" {
+                try printJSON(CustodyCase.verify(target, expectedSigner: expectedSigner,
+                                                 expectedCheckpoint: expectedCheckpoint))
             } else {
-                try printJSON(CustodyCase.verify(target, expectedSigner: expected["--expect-signer"],
-                                                 expectedCheckpoint: expected["--expect-checkpoint"]))
+                let serve = arguments[0] == "serve-mcp"
+                guard !serve || (expectedSigner != nil && expectedCheckpoint != nil) else { throw Usage.invalid }
+                let snapshot = try CustodyCase.verifiedSnapshot(target, expectedSigner: expectedSigner,
+                                                                expectedCheckpoint: expectedCheckpoint)
+                if serve {
+                    var server = CustodyCaseMCP(snapshot: snapshot, appVersion: buildIdentity().version)
+                    try server.serve()
+                } else {
+                    FileHandle.standardOutput.write(try CustodyCaseProjection.encode(snapshot))
+                    FileHandle.standardOutput.write(Data("\n".utf8))
+                }
             }
         default:
             throw Usage.invalid
