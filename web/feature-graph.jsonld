@@ -73,6 +73,9 @@
       ],
       "complementedBy": {
         "@id": "#offline-copy-verification"
+      },
+      "usedBy": {
+        "@id": "#custody-case"
       }
     },
     {
@@ -667,6 +670,387 @@
       "description": {
         "en": "Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.",
         "it": "Sette casi CLI sullo stesso Mac hanno negato la rete al verificatore. Includevano audio integro, chiave assente o diversa, audio alterato, ricevuta alterata o mancante e cartelle precedenti. Sono stati confrontati byte e date di modifica dei campioni prima e dopo. I test del motore hanno verificato anche una catena di custodia invalida con firma valida e il rifiuto della sostituzione con un link simbolico."
+      }
+    },
+    {
+      "@id": "#proposal-f02",
+      "@type": "Proposal",
+      "name": {
+        "en": "Multi-source case file and signed checkpoints",
+        "it": "Fascicolo multi-sorgente e checkpoint firmati"
+      },
+      "identifier": "F02",
+      "priority": "P0",
+      "localMilestone": {
+        "@id": "#f02-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f02"
+    },
+    {
+      "@id": "#custody-case",
+      "@type": "Feature",
+      "name": {
+        "en": "Multi-source audio custody case",
+        "it": "Fascicolo di custodia audio multi-sorgente"
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f02"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f02"
+      },
+      "consumes": [
+        {
+          "@id": "#byte-preserving-copy"
+        },
+        {
+          "@id": "#custody-receipt"
+        }
+      ],
+      "dependsOn": [
+        {
+          "@id": "#verified-copy"
+        },
+        {
+          "@id": "#offline-copy-verification"
+        }
+      ],
+      "exposedIn": [
+        {
+          "@id": "#finder-custody-case"
+        },
+        {
+          "@id": "#custody-case-cli"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f02-case-package"
+        },
+        {
+          "@id": "#f02-custody-event"
+        },
+        {
+          "@id": "#f02-signed-checkpoint"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f02-case-package"
+      },
+      "governedBy": [
+        {
+          "@id": "#f02-source-binding"
+        },
+        {
+          "@id": "#f02-continuity"
+        },
+        {
+          "@id": "#f02-pin"
+        },
+        {
+          "@id": "#f02-isolation"
+        }
+      ],
+      "description": {
+        "en": "Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.",
+        "it": "Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente."
+      }
+    },
+    {
+      "@id": "#finder-custody-case",
+      "@type": "Surface",
+      "name": {
+        "en": "Audio Custody Case in Finder",
+        "it": "Audio Custody Case in Finder"
+      },
+      "identifier": "com.fabriziodegni.audioenhancermax.finder.custody-case",
+      "command": "Audio Custody Case"
+    },
+    {
+      "@id": "#custody-case-cli",
+      "@type": "Surface",
+      "name": {
+        "en": "Offline case verifier and CLI",
+        "it": "CLI e verificatore offline del fascicolo"
+      },
+      "command": "aem-custody-case"
+    },
+    {
+      "@id": "#f02-case-package",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Custody case package",
+        "it": "Pacchetto fascicolo di custodia"
+      },
+      "contains": [
+        {
+          "@id": "#f02-signed-checkpoint"
+        },
+        {
+          "@id": "#byte-preserving-copy"
+        },
+        {
+          "@id": "#custody-receipt"
+        }
+      ],
+      "description": {
+        "en": "An .aemcustodycase package carries numbered checkpoints and archived F01 audio and receipts. This milestone covers source acquisitions. Studio derivatives, roles, and handover decisions remain part of the wider F02 research.",
+        "it": "Un pacchetto .aemcustodycase contiene checkpoint numerati, audio F01 e ricevute archiviate. Questa tappa copre le acquisizioni delle sorgenti. Derivati di Studio, ruoli e decisioni di passaggio rientrano nella ricerca F02 più ampia."
+      }
+    },
+    {
+      "@id": "#f02-custody-event",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Source admission event",
+        "it": "Evento di ingresso della sorgente"
+      },
+      "records": [
+        {
+          "@id": "#byte-preserving-copy"
+        },
+        {
+          "@id": "#custody-receipt"
+        }
+      ],
+      "description": {
+        "en": "Each event records the acquisition ID, audio length and SHA-256, receipt SHA-256, F01 signing-key fingerprint, local time, and previous event digest.",
+        "it": "Ogni evento registra l’ID di acquisizione, dimensione e SHA-256 dell’audio, SHA-256 della ricevuta, impronta della chiave F01, ora locale e digest dell’evento precedente."
+      }
+    },
+    {
+      "@id": "#f02-signed-checkpoint",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Signed custody checkpoint",
+        "it": "Checkpoint di custodia firmato"
+      },
+      "binds": {
+        "@id": "#f02-custody-event"
+      },
+      "algorithm": "Ed25519",
+      "description": {
+        "en": "The Ed25519 envelope signs the case ID, checkpoint sequence, previous checkpoint SHA-256, custody events, and issuing build. A recipient can compare the latest envelope’s SHA-256 with a value received independently.",
+        "it": "La busta Ed25519 firma l’ID del fascicolo, la sequenza, lo SHA-256 del checkpoint precedente, gli eventi di custodia e la build emittente. Il destinatario può confrontare lo SHA-256 dell’ultima busta con un valore ricevuto separatamente."
+      }
+    },
+    {
+      "@id": "#f02-source-binding",
+      "@type": "Control",
+      "name": {
+        "en": "Original F01 evidence binding",
+        "it": "Vincolo alle evidenze F01 originali"
+      },
+      "specializes": {
+        "@id": "#f04-integrity"
+      },
+      "description": {
+        "en": "Reverify F01 audio and its signed receipt before admitting it. Save the original receipt bytes, reject duplicate acquisition IDs, and compare the archived pair during verification.",
+        "it": "Ricontrolla audio F01 e ricevuta firmata prima dell’ingresso. Conserva i byte della ricevuta originale, rifiuta ID di acquisizione duplicati e confronta la coppia archiviata durante la verifica."
+      }
+    },
+    {
+      "@id": "#f02-continuity",
+      "@type": "Control",
+      "name": {
+        "en": "Atomic checkpoint and custody continuity",
+        "it": "Continuità del registro e pubblicazione atomica"
+      },
+      "appliesTo": [
+        {
+          "@id": "#f02-signed-checkpoint"
+        },
+        {
+          "@id": "#f02-custody-event"
+        }
+      ],
+      "description": {
+        "en": "Append one complete checkpoint at a time under a case lock. Verify continuity of events, checkpoints, and signing key. A failed batch leaves the previous checkpoint available.",
+        "it": "Aggiungi un checkpoint completo alla volta con blocco del fascicolo. Verifica la continuità tra eventi, checkpoint e chiave di firma. Se un lotto fallisce, il checkpoint precedente resta disponibile."
+      }
+    },
+    {
+      "@id": "#f02-pin",
+      "@type": "Control",
+      "name": {
+        "en": "Independent key and latest checkpoint",
+        "it": "Chiave e ultimo checkpoint verificati separatamente"
+      },
+      "specializes": {
+        "@id": "#f04-key-trust"
+      },
+      "description": {
+        "en": "Check the expected key fingerprint and latest checkpoint digest independently. An authentic older prefix can verify when the latest digest is unknown. A matching case key neither identifies the person nor establishes trust in the F01 keys.",
+        "it": "Confronta separatamente l’impronta della chiave e il digest dell’ultimo checkpoint atteso. Un prefisso precedente autentico può superare la verifica se l’ultimo digest è ignoto. La chiave del fascicolo conferma l’impronta fornita. Identità e fiducia nelle chiavi F01 richiedono evidenze proprie."
+      }
+    },
+    {
+      "@id": "#f02-isolation",
+      "@type": "Control",
+      "name": {
+        "en": "Local custody processing",
+        "it": "Elaborazione locale della custodia"
+      },
+      "specializes": {
+        "@id": "#local-execution"
+      },
+      "description": {
+        "en": "Read selected F01 files locally without modifying them. The Finder extension writes case packages in Downloads. The local case key stays in the macOS Keychain. Recorded times use the local clock.",
+        "it": "Legge i file F01 selezionati in locale senza modificarli. L’estensione Finder scrive i fascicoli in Download. La chiave del fascicolo resta nel Portachiavi macOS. Gli orari usano l’orologio locale."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-21-4-2-22",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.21",
+      "buildNumber": "4.2.22",
+      "revision": "d67f436",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f02-second-mac",
+      "@type": "Gate",
+      "name": {
+        "en": "Independent offline case handover",
+        "it": "Passaggio del fascicolo offline su un secondo Mac"
+      },
+      "result": "pending",
+      "buildsOn": {
+        "@id": "#second-mac-offline"
+      },
+      "description": {
+        "en": "Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.",
+        "it": "Trasferisci il fascicolo su un secondo Mac e comunica l’impronta della chiave e il digest dell’ultimo checkpoint tramite un canale separato. Ripeti offline la verifica integra e quella della troncatura."
+      }
+    },
+    {
+      "@id": "#f02-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F02 · Multi-source custody case",
+        "it": "F02 · Fascicolo di custodia multi-sorgente"
+      },
+      "feature": {
+        "@id": "#custody-case"
+      },
+      "proposal": {
+        "@id": "#proposal-f02"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-21-4-2-22"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f02-second-mac"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f02-multi-source-qa"
+        },
+        {
+          "@id": "#f02-offline-cli-qa"
+        },
+        {
+          "@id": "#f02-atomic-append-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f02"
+    },
+    {
+      "@id": "#f02-multi-source-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Three source acquisitions and two signed checkpoints",
+        "it": "Tre acquisizioni sorgente e due checkpoint firmati"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "distinct-synthetic-wavs",
+      "build": {
+        "@id": "#macos-direct-4-2-21-4-2-22"
+      },
+      "verifies": [
+        {
+          "@id": "#f02-source-binding"
+        },
+        {
+          "@id": "#f02-continuity"
+        }
+      ],
+      "sourceCount": 3,
+      "eventCount": 3,
+      "checkpointCount": 2,
+      "description": {
+        "en": "On Apple Silicon, the test created a case with two F01 copies and appended a third distinct WAV. Verification found three SHA-256-bound custody events across two signed checkpoints. The original source bytes and modification timestamps matched before and after.",
+        "it": "Su Apple Silicon, la prova ha creato un fascicolo con due copie F01 e aggiunto un terzo WAV distinto. La verifica ha trovato tre eventi di custodia legati via SHA-256 e due checkpoint firmati. I byte delle sorgenti e le date di modifica coincidevano prima e dopo."
+      }
+    },
+    {
+      "@id": "#f02-offline-cli-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Network-denied recipient verification",
+        "it": "Verifica con rete negata sul Mac di prova"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "distinct-synthetic-wavs",
+      "build": {
+        "@id": "#macos-direct-4-2-21-4-2-22"
+      },
+      "verifies": [
+        {
+          "@id": "#f02-isolation"
+        },
+        {
+          "@id": "#f02-pin"
+        },
+        {
+          "@id": "#f02-source-binding"
+        }
+      ],
+      "observedOn": {
+        "@id": "#custody-case-cli"
+      },
+      "description": {
+        "en": "The signed CLI verified the intact case with both expected fingerprints and refused altered audio, a substituted receipt, an altered checkpoint, a gap in the sequence, and rollback to an older authentic checkpoint when the latest digest was supplied.",
+        "it": "La CLI firmata ha verificato il fascicolo integro con entrambe le impronte attese. Ha rifiutato audio alterato, ricevuta sostituita, checkpoint alterato, un buco nella sequenza e il ritorno a un checkpoint autentico precedente quando era disponibile il digest più recente."
+      }
+    },
+    {
+      "@id": "#f02-atomic-append-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Atomic append and concurrent access",
+        "it": "Accodamento atomico e accesso concorrente"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "distinct-synthetic-wavs",
+      "build": {
+        "@id": "#macos-direct-4-2-21-4-2-22"
+      },
+      "verifies": [
+        {
+          "@id": "#f02-continuity"
+        },
+        {
+          "@id": "#f02-source-binding"
+        }
+      ],
+      "description": {
+        "en": "A batch with a valid F01 copy followed by an invalid one left the previous two checkpoints and three sources in place. Duplicate acquisitions and a different case key were rejected. A held write lock blocked an overlapping reader and writer.",
+        "it": "Un lotto con una copia F01 valida seguita da una non valida ha lasciato disponibili i due checkpoint e le tre sorgenti precedenti. Sono state rifiutate acquisizioni duplicate e una chiave diversa. Il blocco in scrittura ha impedito lettura e scrittura concorrenti."
       }
     }
   ]

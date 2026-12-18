@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Graph | AudioEnhancerMAX</title>
+<meta name="description" content="Trace a feature from its Labs proposal to the app, its governance controls and the evidence behind it.">
+<link rel="canonical" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-graph.html">
+<link rel="alternate" hreflang="en" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-graph.html">
+<link rel="alternate" hreflang="it" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-graph-it.html">
+<link rel="alternate" hreflang="x-default" href="https://www.fabriziodegni.com/AudioEnhancerMAX/feature-graph.html">
+<link rel="alternate" type="application/ld+json" href="feature-graph.jsonld">
+<link rel="icon" href="img/icons/aem-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="experimental-labs.css">
+<link rel="stylesheet" href="feature-graph.css">
+<script src="feature-graph.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to graph</a>
+<header class="site-header"><div class="wrap header-wrap">
+<a class="brand" href="./"><img alt="" width="32" height="32" src="img/icons/aem-mark.svg">AudioEnhancerMAX</a>
+<nav class="site-nav" aria-label="Site navigation">
+<a href="feature-atlas.html">Feature Atlas</a>
+<a href="experimental-labs.html">Experimental Labs</a>
+<a href="roadmap.html" hreflang="en">Roadmap</a>
+<a id="graph-language" href="feature-graph-it.html" lang="it" hreflang="it">Italiano</a>
+</nav>
+</div></header>
+<main class="wrap graph-main" id="content" tabindex="-1">
+<header class="graph-hero">
+<div>
+<h1>Feature Graph</h1>
+<p class="lede">Trace a feature from its Labs proposal to the app, its governance controls and the evidence behind it.</p>
+</div>
+<a class="graph-source" href="feature-graph.jsonld" download>Download JSON-LD</a>
+</header>
+<noscript><p class="graph-message">Enable JavaScript to explore relationships. The Feature Atlas and JSON-LD file are also available.</p></noscript>
+<p id="graph-loading" class="graph-message" role="status" hidden>Loading feature graph…</p>
+<div id="graph-error" class="graph-message" role="alert" hidden>
+<p>The graph could not be loaded. Try again or open its source.</p><button id="graph-retry" type="button">Retry</button>
+</div>
+<p id="graph-unavailable" class="graph-message" role="status" hidden>This node could not be found. Showing the current milestone.</p>
+<section class="graph-workbench" aria-label="Graph explorer" id="graph-workbench" hidden>
+<div class="graph-filters">
+<label for="node-search">Find a node
+<input type="search" id="node-search" placeholder="Search by name or ID" autocomplete="off">
+</label>
+<label for="node-type">Node type
+<select id="node-type"><option value="">All types</option></select>
+</label>
+<button id="clear-filters" type="button" disabled>Clear filters</button>
+</div>
+<aside class="graph-index" aria-labelledby="graph-index-title">
+<div class="graph-panel-heading">
+<h2 id="graph-index-title">Node index</h2>
+<p id="graph-count" aria-live="polite"></p>
+</div>
+<ul id="graph-nodes" class="graph-nodes"></ul>
+</aside>
+<section class="graph-network" aria-labelledby="graph-network-title">
+<h2 class="graph-panel-heading" id="graph-network-title">Relationship graph</h2>
+<div class="graph-diagram" id="graph-diagram">
+<svg class="graph-wires" aria-hidden="true" focusable="false"></svg>
+<div class="graph-lane graph-lane-in">
+<h3>Incoming</h3>
+<ul id="graph-visual-in"></ul>
+</div>
+<div class="graph-lane graph-lane-focus">
+<h3>Selected node</h3>
+<div id="graph-visual-focus"></div>
+</div>
+<div class="graph-lane graph-lane-out">
+<h3>Outgoing</h3>
+<ul id="graph-visual-out"></ul>
+</div>
+</div>
+<p class="graph-network-footer"><a href="#graph-relations" id="graph-all">Available relationships</a></p>
+</section>
+<aside class="graph-inspector" aria-labelledby="graph-inspector-title">
+<div class="graph-panel-heading"><h2 id="graph-inspector-title">Node details</h2></div>
+<div class="graph-details" id="graph-details"></div>
+<section class="graph-relations" id="graph-relations" tabindex="-1" aria-label="Available relationships">
+<h3>Incoming</h3><ul id="graph-incoming"></ul>
+<h3>Outgoing</h3><ul id="graph-outgoing"></ul>
+</section>
+</aside>
+</section>
+</main>
+<footer class="footer"><p class="wrap"><a href="./">AudioEnhancerMAX</a> · <a href="feature-atlas.html">Feature Atlas</a></p></footer>
+</body>
+</html>

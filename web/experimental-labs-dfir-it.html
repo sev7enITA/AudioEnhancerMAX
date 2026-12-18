@@ -41,13 +41,22 @@
 <p>La build indicata è stata collaudata in locale sul canale Development. La prova sul secondo Mac è ancora da eseguire. <a href="feature-atlas-it.html#evidence">Vedi i controlli e il loro ambito</a> · <a href="roadmap.html#f01" hreflang="en">Tappa della roadmap</a></p>
 </section>
 <!-- feature-atlas-f01:end -->
+<!-- feature-atlas-f02:start -->
+<section id="f02-status" aria-labelledby="f02-review-title">
+<h2 id="f02-review-title">F02 · Fascicolo di custodia audio multi-sorgente</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+<p>Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente.</p>
+<p><strong>Prossima verifica</strong> · Passaggio del fascicolo offline su un secondo Mac. Trasferisci il fascicolo su un secondo Mac e comunica l’impronta della chiave e il digest dell’ultimo checkpoint tramite un canale separato. Ripeti offline la verifica integra e quella della troncatura.</p>
+<p><a href="feature-atlas-it.html#f02">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f02-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f02" hreflang="en">Tappa della roadmap</a></p>
+</section>
+<!-- feature-atlas-f02:end -->
 <!-- feature-atlas-f04:start -->
 <section id="f04-status" aria-labelledby="f04-review-title">
 <h2 id="f04-review-title">F04 · Verifica offline della copia audio</h2>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
 <p>macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti.</p>
 <p><strong>Prossima verifica</strong> · Verifica offline sul secondo Mac. Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione.</p>
-<p><a href="feature-atlas-it.html#f04">Atlante delle funzionalità</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a></p>
+<p><a href="feature-atlas-it.html#f04">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f04-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a></p>
 </section>
 <!-- feature-atlas-f04:end -->
 <div class="layout">

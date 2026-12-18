@@ -33,7 +33,10 @@
 <p class="breadcrumb">Experimental Labs · 18 dicembre 2026</p>
 <h1>Governance audio e forense</h1>
 <p class="lede">Una roadmap di ricerca per conservare la sorgente, documentare le modifiche e verificare la consegna. Per ogni proposta trovi pratica di riferimento, impatto, criteri di collaudo e integrazioni macOS.</p>
-<div class="actions"><a class="button button-primary" href="#catalogo">Esplora le 20 proposte</a><a class="button" href="experimental-labs-dfir-it.html">Leggi la revisione tecnica</a><a class="button" download="" href="experimental-labs-dfir-it.csv">Scarica la matrice CSV</a></div>
+<div class="actions">
+<!-- feature-graph-labs:start -->
+<a class="button" href="feature-graph-it.html">Esplora il grafo delle funzionalità</a>
+<!-- feature-graph-labs:end --><a class="button button-primary" href="#catalogo">Esplora le 20 proposte</a><a class="button" href="experimental-labs-dfir-it.html">Leggi la revisione tecnica</a><a class="button" download="" href="experimental-labs-dfir-it.csv">Scarica la matrice CSV</a></div>
 </header>
 <div class="layout">
 <article class="body"><div><section id="quadro"><h2>Quadro di lavoro</h2><p>Adotterei come primo prodotto un flusso di <strong>consegna audio verificabile da Finder alla seconda postazione</strong>. La persona che riceve il file deve poter verificare i byte consegnati, la sorgente dichiarata, le trasformazioni, le decisioni umane, la parte sintetica e le lacune rimaste. La stessa evidenza deve poter accompagnare un file lavorato in Studio, in una DAW o in un’app di montaggio.</p>
@@ -76,6 +79,15 @@
 <details class="card" data-effort="3" data-phase="P0" data-score="96" id="f02">
 <summary><span class="card-title">F02 · Fascicolo multi-sorgente, registro e checkpoint firmati</span>
 <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>96/100</span><span>3–6 settimane-persona</span></span></summary>
+<!-- feature-atlas-f02:start -->
+<div class="card-body" aria-label="F02 · Fascicolo di custodia audio multi-sorgente">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+<p>Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente.</p>
+<p><strong>Prossima verifica</strong> · Passaggio del fascicolo offline su un secondo Mac. Trasferisci il fascicolo su un secondo Mac e comunica l’impronta della chiave e il digest dell’ultimo checkpoint tramite un canale separato. Ripeti offline la verifica integra e quella della troncatura.</p>
+<p><a href="feature-atlas-it.html#f02">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f02-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f02" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f02:end -->
 <div class="card-body"><p>Riusa File Identity e Capsule. Lega più sorgenti, derivati, ruoli e decisioni. Ricevuta di passaggio con checkpoint verificabile dall’altra parte.</p><dl><dt>Origine</dt><dd>CSI Linux, RepertIA, Exegol, OpenRelik</dd><dt>Criterio di collaudo</dt><dd>100% degli eventi obbligatori collegati a input/output. Rilevare tutte le manomissioni e troncature del corpus quando esiste il checkpoint atteso.</dd><dt>Finder, CLI e altre app</dt><dd>App per la custodia. Quick Look per lo stato del fascicolo. CLI per verifica e ricevute.</dd><dt>Confronto</dt><dd><a href="https://openrelik.org/docs/concepts/workflows/">OpenRelik</a> ha già lineage e ruoli. Distinzione proposta nella revisione audio legata al checkpoint firmato.</dd></dl><a class="card-anchor" href="#f02">Link alla scheda F02</a></div>
 </details>
 <details class="card" data-effort="2" data-phase="P0" data-score="98" id="f04">
@@ -86,7 +98,7 @@
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
 <p>macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti.</p>
 <p><strong>Prossima verifica</strong> · Verifica offline sul secondo Mac. Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione.</p>
-<p><a href="feature-atlas-it.html#f04">Atlante delle funzionalità</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a></p>
+<p><a href="feature-atlas-it.html#f04">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f04-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a></p>
 <h3>Proposta originale di ricerca</h3>
 </div>
 <!-- feature-atlas-f04:end -->

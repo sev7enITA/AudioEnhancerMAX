@@ -19,7 +19,7 @@
 <a class="brand" href="./"><img alt="" width="32" height="32" src="img/icons/aem-mark.svg">AudioEnhancerMAX</a>
 <nav class="site-nav" aria-label="Site navigation">
 <a href="experimental-labs.html">Experimental Labs</a><a href="roadmap.html#f01" hreflang="en">Roadmap</a>
-<a href="feature-atlas.html" aria-current="page">Feature Atlas</a><a href="feature-atlas-it.html" lang="it" hreflang="it">Italiano</a>
+<a href="feature-atlas.html" aria-current="page">Feature Atlas</a><a href="feature-graph.html">Explore the feature graph</a><a href="feature-atlas-it.html" lang="it" hreflang="it">Italiano</a>
 </nav>
 </div></header>
 <main class="wrap" id="content" tabindex="-1">
@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="#evidence">Controls and evidence</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -65,6 +65,22 @@
 <h3>Evidence scope</h3><p>The proof covers one synthetic audio file, the local data-fork copy and its signed receipt. It leaves human identity, original capture time, resource forks and transfers after acquisition outside the verified scope.</p>
 <p><a href="experimental-labs-dfir.html">DFIR technical review</a></p>
 </section>
+<section id="f02" aria-labelledby="f02-atlas-title">
+<h2 id="f02-atlas-title">F02 · Multi-source audio custody case</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+<p>Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.</p>
+<p><strong>Next gate</strong> · Independent offline case handover. Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.</p>
+<p>An .aemcustodycase package carries numbered checkpoints and archived F01 audio and receipts. This milestone covers source acquisitions. Studio derivatives, roles, and handover decisions remain part of the wider F02 research.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Original F01 evidence binding</strong> Reverify F01 audio and its signed receipt before admitting it. Save the original receipt bytes, reject duplicate acquisition IDs, and compare the archived pair during verification.</li>
+<li><strong>Atomic checkpoint and custody continuity</strong> Append one complete checkpoint at a time under a case lock. Verify continuity of events, checkpoints, and signing key. A failed batch leaves the previous checkpoint available.</li>
+<li><strong>Independent key and latest checkpoint</strong> Check the expected key fingerprint and latest checkpoint digest independently. An authentic older prefix can verify when the latest digest is unknown. A matching case key neither identifies the person nor establishes trust in the F01 keys.</li>
+<li><strong>Local custody processing</strong> Read selected F01 files locally without modifying them. The Finder extension writes case packages in Downloads. The local case key stays in the macOS Keychain. Recorded times use the local clock.</li></ul>
+<section class="card" id="f02-multi-source-qa"><div class="card-body"><h3>Three source acquisitions and two signed checkpoints</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On Apple Silicon, the test created a case with two F01 copies and appended a third distinct WAV. Verification found three SHA-256-bound custody events across two signed checkpoints. The original source bytes and modification timestamps matched before and after.</p></div></section>
+<section class="card" id="f02-offline-cli-qa"><div class="card-body"><h3>Network-denied recipient verification</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed CLI verified the intact case with both expected fingerprints and refused altered audio, a substituted receipt, an altered checkpoint, a gap in the sequence, and rollback to an older authentic checkpoint when the latest digest was supplied.</p></div></section>
+<section class="card" id="f02-atomic-append-qa"><div class="card-body"><h3>Atomic append and concurrent access</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>A batch with a valid F01 copy followed by an invalid one left the previous two checkpoints and three sources in place. Duplicate acquisitions and a different case key were rejected. A held write lock blocked an overlapping reader and writer.</p></div></section>
+<p><a href="experimental-labs.html#f02">Labs research proposal</a> · <a href="roadmap.html#f02" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f02-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f02-status">DFIR technical review</a></p>
+</section>
 <section id="f04" aria-labelledby="f04-atlas-title">
 <h2 id="f04-atlas-title">F04 · Offline audio copy verification</h2>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
@@ -79,11 +95,11 @@
 <section class="card" id="f04-finder-qa"><div class="card-body"><h3>Finder and expected key</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On macOS 27.3 Apple Silicon, Finder’s Verify Audio Copy showed matching SHA-256, valid signature and three events for a synthetic 768,044-byte file. Trust moved from unconfirmed to key mismatch and then to key matched as distinct fingerprints were supplied. A legacy F01 folder also passed.</p></div></section>
 <section class="card" id="f04-quick-look-qa"><div class="card-body"><h3>Quick Look and altered media</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Finder opened the native preview for the verified-copy file type. A same-length audio modification showed an integrity mismatch with a valid Ed25519 receipt signature. The expected key still matched when supplied.</p></div></section>
 <section class="card" id="f04-offline-negative-qa"><div class="card-body"><h3>Network-denied CLI and failure cases</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.</p></div></section>
-<p><a href="experimental-labs.html#f04">Labs research proposal</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a> · <a href="experimental-labs-dfir.html#f04-status">DFIR technical review</a></p>
+<p><a href="experimental-labs.html#f04">Labs research proposal</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f04-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f04-status">DFIR technical review</a></p>
 </section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>

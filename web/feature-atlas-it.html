@@ -19,7 +19,7 @@
 <a class="brand" href="./"><img alt="" width="32" height="32" src="img/icons/aem-mark.svg">AudioEnhancerMAX</a>
 <nav class="site-nav" aria-label="Navigazione del sito">
 <a href="experimental-labs-it.html">Experimental Labs</a><a href="roadmap.html#f01" hreflang="en">Roadmap</a>
-<a href="feature-atlas-it.html" aria-current="page">Atlante delle funzionalità</a><a href="feature-atlas.html" lang="en" hreflang="en">English</a>
+<a href="feature-atlas-it.html" aria-current="page">Atlante delle funzionalità</a><a href="feature-graph-it.html">Esplora il grafo delle funzionalità</a><a href="feature-atlas.html" lang="en" hreflang="en">English</a>
 </nav>
 </div></header>
 <main class="wrap" id="content" tabindex="-1">
@@ -29,7 +29,7 @@
 <p class="lede">Legge un file audio locale e salva in Download una copia verificata del suo data fork e una ricevuta firmata.</p>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
+<a class="button button-primary" href="feature-graph-it.html#f01-macos-direct">Esplora il grafo delle funzionalità</a><a class="button" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f02">F02 · Fascicolo di custodia audio multi-sorgente</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -65,6 +65,22 @@
 <h3>Ambito della verifica</h3><p>La prova copre un file audio sintetico, la copia locale del data fork e la ricevuta firmata. Restano fuori dall’ambito verificato l’identità della persona, l’ora della registrazione originale, i resource fork e i trasferimenti successivi all’acquisizione.</p>
 <p><a href="experimental-labs-dfir-it.html">Revisione tecnica DFIR</a></p>
 </section>
+<section id="f02" aria-labelledby="f02-atlas-title">
+<h2 id="f02-atlas-title">F02 · Fascicolo di custodia audio multi-sorgente</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+<p>Crea un fascicolo locale da almeno due copie F01 verificate e aggiungi altre acquisizioni. Ogni checkpoint firmato aggiunge eventi di custodia, conserva i byte della ricevuta originale e lega le impronte di audio e ricevuta al checkpoint precedente.</p>
+<p><strong>Prossima verifica</strong> · Passaggio del fascicolo offline su un secondo Mac. Trasferisci il fascicolo su un secondo Mac e comunica l’impronta della chiave e il digest dell’ultimo checkpoint tramite un canale separato. Ripeti offline la verifica integra e quella della troncatura.</p>
+<p>Un pacchetto .aemcustodycase contiene checkpoint numerati, audio F01 e ricevute archiviate. Questa tappa copre le acquisizioni delle sorgenti. Derivati di Studio, ruoli e decisioni di passaggio rientrano nella ricerca F02 più ampia.</p>
+<h3>Controlli ed evidenze</h3>
+<ul><li><strong>Vincolo alle evidenze F01 originali</strong> Ricontrolla audio F01 e ricevuta firmata prima dell’ingresso. Conserva i byte della ricevuta originale, rifiuta ID di acquisizione duplicati e confronta la coppia archiviata durante la verifica.</li>
+<li><strong>Continuità del registro e pubblicazione atomica</strong> Aggiungi un checkpoint completo alla volta con blocco del fascicolo. Verifica la continuità tra eventi, checkpoint e chiave di firma. Se un lotto fallisce, il checkpoint precedente resta disponibile.</li>
+<li><strong>Chiave e ultimo checkpoint verificati separatamente</strong> Confronta separatamente l’impronta della chiave e il digest dell’ultimo checkpoint atteso. Un prefisso precedente autentico può superare la verifica se l’ultimo digest è ignoto. La chiave del fascicolo conferma l’impronta fornita. Identità e fiducia nelle chiavi F01 richiedono evidenze proprie.</li>
+<li><strong>Elaborazione locale della custodia</strong> Legge i file F01 selezionati in locale senza modificarli. L’estensione Finder scrive i fascicoli in Download. La chiave del fascicolo resta nel Portachiavi macOS. Gli orari usano l’orologio locale.</li></ul>
+<section class="card" id="f02-multi-source-qa"><div class="card-body"><h3>Tre acquisizioni sorgente e due checkpoint firmati</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Su Apple Silicon, la prova ha creato un fascicolo con due copie F01 e aggiunto un terzo WAV distinto. La verifica ha trovato tre eventi di custodia legati via SHA-256 e due checkpoint firmati. I byte delle sorgenti e le date di modifica coincidevano prima e dopo.</p></div></section>
+<section class="card" id="f02-offline-cli-qa"><div class="card-body"><h3>Verifica con rete negata sul Mac di prova</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>La CLI firmata ha verificato il fascicolo integro con entrambe le impronte attese. Ha rifiutato audio alterato, ricevuta sostituita, checkpoint alterato, un buco nella sequenza e il ritorno a un checkpoint autentico precedente quando era disponibile il digest più recente.</p></div></section>
+<section class="card" id="f02-atomic-append-qa"><div class="card-body"><h3>Accodamento atomico e accesso concorrente</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Un lotto con una copia F01 valida seguita da una non valida ha lasciato disponibili i due checkpoint e le tre sorgenti precedenti. Sono state rifiutate acquisizioni duplicate e una chiave diversa. Il blocco in scrittura ha impedito lettura e scrittura concorrenti.</p></div></section>
+<p><a href="experimental-labs-it.html#f02">Proposta in Experimental Labs</a> · <a href="roadmap.html#f02" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f02-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f02-status">Revisione tecnica DFIR</a></p>
+</section>
 <section id="f04" aria-labelledby="f04-atlas-title">
 <h2 id="f04-atlas-title">F04 · Verifica offline della copia audio</h2>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
@@ -79,11 +95,11 @@
 <section class="card" id="f04-finder-qa"><div class="card-body"><h3>Finder e chiave attesa</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Su macOS 27.3 Apple Silicon, Verify Audio Copy in Finder ha mostrato SHA-256 corrispondente, firma valida e tre eventi per un file sintetico di 768.044 byte. La fiducia è passata da non confermata a chiave discordante e poi corrispondente quando sono state inserite impronte diverse. Ha superato la verifica anche una cartella F01 precedente.</p></div></section>
 <section class="card" id="f04-quick-look-qa"><div class="card-body"><h3>Quick Look e audio alterato</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Finder ha aperto l’anteprima nativa del tipo copia verificata. Una modifica dell’audio a dimensione invariata ha prodotto un esito di integrità discordante con firma Ed25519 della ricevuta valida. L’impronta della chiave attesa corrispondeva quando è stata inserita.</p></div></section>
 <section class="card" id="f04-offline-negative-qa"><div class="card-body"><h3>CLI con rete negata e casi di errore</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Sette casi CLI sullo stesso Mac hanno negato la rete al verificatore. Includevano audio integro, chiave assente o diversa, audio alterato, ricevuta alterata o mancante e cartelle precedenti. Sono stati confrontati byte e date di modifica dei campioni prima e dopo. I test del motore hanno verificato anche una catena di custodia invalida con firma valida e il rifiuto della sostituzione con un link simbolico.</p></div></section>
-<p><a href="experimental-labs-it.html#f04">Proposta in Experimental Labs</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a> · <a href="experimental-labs-dfir-it.html#f04-status">Revisione tecnica DFIR</a></p>
+<p><a href="experimental-labs-it.html#f04">Proposta in Experimental Labs</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f04-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f04-status">Revisione tecnica DFIR</a></p>
 </section>
 </article>
 <aside class="toc" aria-label="Atlante delle funzionalità"><strong>Atlante delle funzionalità</strong><ul>
-<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f04">F04</a></li>
+<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f02">F02</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>

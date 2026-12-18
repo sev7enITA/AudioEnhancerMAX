@@ -41,13 +41,22 @@
 <p>The recorded build was tested locally in the development channel. The second-Mac pilot is still pending. <a href="feature-atlas.html#evidence">See the checks and their scope</a> · <a href="roadmap.html#f01" hreflang="en">Roadmap milestone</a></p>
 </section>
 <!-- feature-atlas-f01:end -->
+<!-- feature-atlas-f02:start -->
+<section id="f02-status" aria-labelledby="f02-review-title">
+<h2 id="f02-review-title">F02 · Multi-source audio custody case</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+<p>Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.</p>
+<p><strong>Next gate</strong> · Independent offline case handover. Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.</p>
+<p><a href="feature-atlas.html#f02">Feature Atlas</a> · <a href="feature-graph.html#f02-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f02" hreflang="en">Roadmap milestone</a></p>
+</section>
+<!-- feature-atlas-f02:end -->
 <!-- feature-atlas-f04:start -->
 <section id="f04-status" aria-labelledby="f04-review-title">
 <h2 id="f04-review-title">F04 · Offline audio copy verification</h2>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
 <p>macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.</p>
 <p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
-<p><a href="feature-atlas.html#f04">Feature Atlas</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a></p>
+<p><a href="feature-atlas.html#f04">Feature Atlas</a> · <a href="feature-graph.html#f04-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a></p>
 </section>
 <!-- feature-atlas-f04:end -->
 <div class="layout">
