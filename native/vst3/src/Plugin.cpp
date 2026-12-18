@@ -111,6 +111,7 @@ public:
         for (unsigned index = 0; index < weights.size(); ++index) {
             weights[index] = filterWeight(index, setup.sampleRate);
         }
+        transitionFrames = static_cast<unsigned>(std::clamp(std::round(setup.sampleRate * 0.005), 1.0, 48000.0));
         return AudioEffect::setupProcessing(setup);
     }
 
@@ -218,11 +219,11 @@ private:
                 lastDb = normalized;
                 trim = linearTrim(normalized);
             }
+            const auto response = filter.advance(weights[settings.cutoff], settings.bypass, transitionFrames);
             for (int32 channel = 0; channel < channels; ++channel) {
                 const auto bit = 1ULL << channel;
                 const Sample source = originalSilence & bit ? Sample(0) : input[channel][frame];
-                const Sample sample = filter.apply(source, static_cast<unsigned>(channel), weights[settings.cutoff],
-                                                   trim, settings.bypass);
+                const Sample sample = filter.apply(source, static_cast<unsigned>(channel), response, trim);
                 output[channel][frame] = sample;
                 if (sample != Sample(0)) {
                     outputSilence &= ~bit;
@@ -235,6 +236,7 @@ private:
     static_assert(std::atomic<uint32>::is_always_lock_free, "VST parameter state needs lock-free atomics");
     std::atomic<uint32> state {defaultState};
     std::array<double, 4> weights {};
+    unsigned transitionFrames = 240;
     LowCut filter;
 };
 

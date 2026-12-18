@@ -26,7 +26,7 @@ from app.services import studio_file_identity
 SCHEMA = "audioenhancermax.low-cut-bounce/v1"
 PLUGIN_ID = "com.fabriziodegni.audioenhancermax.vst3.lowcut"
 PROCESSOR_ID = "E94BF69154FA4A4E87FB09B5AA8C1250"
-SUPPORTED_PLUGIN_VERSIONS = {"0.1.0", "0.1.1"}
+SUPPORTED_PLUGIN_VERSIONS = {"0.1.0", "0.1.1", "0.1.2"}
 HEX_DIGEST = re.compile(r"[a-f0-9]{64}")
 CUTOFFS = (0, 35, 70, 100)
 BLOCK = 65536

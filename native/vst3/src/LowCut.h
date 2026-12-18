@@ -16,21 +16,80 @@ struct Settings {
     bool bypass = false;
 };
 
+struct Ramp {
+    double value = 0;
+    double target = 0;
+    double increment = 0;
+    unsigned remaining = 0;
+
+    void reset(double next) noexcept {
+        value = target = next;
+        remaining = 0;
+    }
+
+    void aim(double next, unsigned frames) noexcept {
+        if (next != target) {
+            target = next;
+            increment = (next - value) / frames;
+            remaining = frames;
+        }
+    }
+
+    double step() noexcept {
+        if (remaining) {
+            --remaining;
+            value = remaining ? value + increment : target;
+        }
+        return value;
+    }
+};
+
 struct LowCut {
-    std::array<double, 2> low {};
+    struct Gains {
+        double weight;
+        double filterMix;
+        double bypassMix;
+    };
+
+    Gains advance(double weight, bool bypass, unsigned transitionFrames) noexcept {
+        const auto wet = weight == 0 ? 0.0 : 1.0;
+        const auto dry = bypass ? 1.0 : 0.0;
+        if (!primed) {
+            coefficient.reset(weight);
+            filterMix.reset(wet);
+            bypassMix.reset(dry);
+            primed = true;
+        }
+        coefficient.aim(weight, transitionFrames);
+        filterMix.aim(wet, transitionFrames);
+        bypassMix.aim(dry, transitionFrames);
+        return {coefficient.step(), filterMix.step(), bypassMix.step()};
+    }
 
     template<typename Sample>
-    Sample apply(Sample input, unsigned channel, double weight, double trim, bool bypass) noexcept {
-        if (weight == 0) {
+    Sample apply(Sample input, unsigned channel, Gains gains, double trim) noexcept {
+        if (gains.weight == 0) {
             low[channel] = 0;
         } else {
-            low[channel] += weight * (input - low[channel]);
+            low[channel] += gains.weight * (input - low[channel]);
             if (std::abs(low[channel]) < 1e-30) {
                 low[channel] = 0;
             }
         }
-        return bypass ? input : static_cast<Sample>((input - low[channel]) * trim);
+        if (gains.bypassMix >= 1.0) {
+            return input;
+        }
+        const auto filtered = (input - gains.filterMix * low[channel]) * trim;
+        return static_cast<Sample>(gains.bypassMix == 0
+            ? filtered : filtered + gains.bypassMix * (input - filtered));
     }
+
+private:
+    std::array<double, 2> low {};
+    Ramp coefficient;
+    Ramp filterMix;
+    Ramp bypassMix;
+    bool primed = false;
 };
 
 inline double filterWeight(unsigned position, double sampleRate) noexcept {

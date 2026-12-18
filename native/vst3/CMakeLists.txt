@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(AEMAXLowCut VERSION 0.1.1 LANGUAGES C CXX)
+project(AEMAXLowCut VERSION 0.1.2 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -25,6 +25,10 @@ target_compile_features(${plugin} PRIVATE cxx_std_17)
 target_link_libraries(${plugin} PRIVATE sdk)
 target_compile_definitions(${plugin} PRIVATE AEMAX_PLUGIN_VERSION="${PROJECT_VERSION}")
 smtg_target_add_plugin_resources(${plugin} RESOURCES "${VST3_SDK_DIR}/LICENSE.txt")
+add_executable(aemax-low-cut-dsp-test EXCLUDE_FROM_ALL tests/dsp_transition.cpp)
+target_compile_features(aemax-low-cut-dsp-test PRIVATE cxx_std_17)
+target_compile_options(aemax-low-cut-dsp-test PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-UNDEBUG>
+                                                       $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>)
 if(APPLE)
     find_library(AEMAX_APPKIT AppKit REQUIRED)
     target_sources(${plugin} PRIVATE src/MacEditor.mm)
@@ -36,6 +40,6 @@ if(APPLE)
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in"
         MACOSX_BUNDLE_GUI_IDENTIFIER "${bundle_id}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-        MACOSX_BUNDLE_BUNDLE_VERSION "2"
+        MACOSX_BUNDLE_BUNDLE_VERSION "3"
     )
 endif()
