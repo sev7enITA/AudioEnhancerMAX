@@ -2069,8 +2069,8 @@
         "it": "Avvio offline e inventario firmato dell’ambiente"
       },
       "description": {
-        "en": "The direct Mac app offers an Offline launch option and a signed report of the build, effective permissions, model availability, components and license notices.",
-        "it": "L’app Mac Direct offre un avvio Offline e un report firmato di build, autorizzazioni effettive, disponibilità dei modelli, componenti e avvisi di licenza."
+        "en": "The direct Mac app offers an Offline launch option and a signed report of the build, effective permissions, model availability, components and license notices. Development 4.2.42 build 4.2.43 records the packaged Git commit and observes a denied same-process socket connection before accepting Offline launch.",
+        "it": "L’app Mac Direct offre un avvio Offline e un report firmato di build, autorizzazioni effettive, disponibilità dei modelli, componenti e avvisi di licenza. Development 4.2.42 build 4.2.43 registra il commit Git del pacchetto e osserva il rifiuto di una connessione socket nello stesso processo prima dell’avvio Offline."
       },
       "exposedIn": {
         "@id": "#f06-offline-settings"
@@ -2088,6 +2088,9 @@
       },
       "localMilestone": {
         "@id": "#f06-macos-direct"
+      },
+      "supportedBy": {
+        "@id": "#f06-source-provenance-qa"
       }
     },
     {
@@ -4714,6 +4717,51 @@
           "@id": "#local-execution"
         }
       ]
+    },
+    {
+      "@id": "#macos-direct-4-2-42-4-2-43",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.42",
+      "buildNumber": "4.2.43",
+      "revision": "e86010a",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f06-source-provenance-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Packaged source revision and Offline process-side control",
+        "it": "Revisione sorgente del pacchetto e controllo Offline nel processo"
+      },
+      "description": {
+        "en": "The signed inventory recorded the complete packaged commit, a clean Git worktree, and local socket denial. The packaged speech-screening command refused an unverified environment flag. The same verified Offline launch rendered two synthetic turns with installed IT and EN voices.",
+        "it": "L’inventario firmato ha registrato il commit completo del pacchetto, il worktree Git pulito e il rifiuto del socket locale. Il comando di screening ha rifiutato il solo flag d’ambiente e Studio ha completato la prova locale con voci sintetiche IT ed EN."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-42-4-2-43"
+      },
+      "observedOn": {
+        "@id": "#f06-offline-settings"
+      },
+      "verifies": [
+        {
+          "@id": "#f06-off-device-egress-control"
+        },
+        {
+          "@id": "#f06-signed-inventory"
+        }
+      ],
+      "dataSHA256": "a76440f8c65f0929452e73f536302f72ce9880aa3063e783539e0ce64139bee8"
     }
   ]
 }
