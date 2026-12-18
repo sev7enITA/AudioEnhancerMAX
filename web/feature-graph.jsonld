@@ -3228,6 +3228,188 @@
         "it": "Studio firmato ha esportato due clip sovrapposte con tagli al campione e SHA-256 del pacchetto. Il documento ha superato la DTD Apple 1.10 e la verifica indipendente ha risolto WAV e SHA-256."
       },
       "dataSHA256": "bf09c852e916471d96d36c7f70aef499afbddab763e633d34d897018b0dec349"
+    },
+    {
+      "@id": "#macos-direct-4-2-31-4-2-32",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.31",
+      "buildNumber": "4.2.32",
+      "revision": "5a021a6",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f19",
+      "@type": "Proposal",
+      "name": {
+        "en": "Read-only custody access over local MCP",
+        "it": "Accesso in sola lettura al fascicolo con MCP locale"
+      },
+      "identifier": "F19",
+      "priority": "Research",
+      "motivates": {
+        "@id": "#f19-feature"
+      },
+      "localMilestone": {
+        "@id": "#f19-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f19"
+    },
+    {
+      "@id": "#f19-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Read-only custody access over local MCP",
+        "it": "Accesso in sola lettura al fascicolo con MCP locale"
+      },
+      "description": {
+        "en": "Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch.",
+        "it": "Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f19"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f19"
+      },
+      "exposedIn": {
+        "@id": "#f19-surface"
+      },
+      "dependsOn": [
+        {
+          "@id": "#custody-case"
+        },
+        {
+          "@id": "#f02-pin"
+        },
+        {
+          "@id": "#f12-feature"
+        }
+      ],
+      "governedBy": [
+        {
+          "@id": "#f19-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f19-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f19-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f19-macos-direct"
+      }
+    },
+    {
+      "@id": "#f19-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Opt-in native MCP reader",
+        "it": "Lettore MCP nativo su richiesta"
+      },
+      "command": "aem-custody-case serve-mcp",
+      "description": {
+        "en": "Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch.",
+        "it": "Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint."
+      }
+    },
+    {
+      "@id": "#f19-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "MCP custody evidence response",
+        "it": "Risposta MCP con evidenza di custodia"
+      },
+      "description": {
+        "en": "A fixed pair of tools returns case results and admission references. Responses omit paths, filenames, audio, transcript content and clock values.",
+        "it": "Due strumenti restituiscono esiti e riferimenti agli ingressi. Le risposte omettono percorsi, nomi, audio, trascrizioni e orari."
+      }
+    },
+    {
+      "@id": "#f19-control",
+      "@type": "Control",
+      "name": {
+        "en": "Pinned selection and minimized read-only scope",
+        "it": "Selezione vincolata e perimetro di sola lettura"
+      },
+      "description": {
+        "en": "The client can query the already verified in-memory snapshot by ordinal. It cannot provide a path or request writes. Successful queries emit checkpoint-linked audit lines on stderr.",
+        "it": "Il client consulta per numero sequenziale lo snapshot già verificato in memoria. Non può fornire percorsi o richiedere scritture. Le query riuscite producono su stderr righe di audit legate al checkpoint."
+      }
+    },
+    {
+      "@id": "#f19-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Pilot with a locally controlled client",
+        "it": "Pilota con un client sotto controllo locale"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Verify how a real client handles evidence metadata before onboarding cases. Review permission and forwarding behavior independently.",
+        "it": "Verifica con un client reale come vengono trattati i metadati prima di condividere fascicoli. Valuta permessi e inoltro dei risultati."
+      }
+    },
+    {
+      "@id": "#f19-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F19 · Read-only custody access over local MCP",
+        "it": "F19 · Accesso in sola lettura al fascicolo con MCP locale"
+      },
+      "feature": {
+        "@id": "#f19-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f19"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-31-4-2-32"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f19-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f19-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f19"
+    },
+    {
+      "@id": "#f19-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed CLI and official MCP client",
+        "it": "CLI firmata e client MCP ufficiale"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-31-4-2-32"
+      },
+      "verifies": {
+        "@id": "#f19-control"
+      },
+      "observedOn": {
+        "@id": "#f19-surface"
+      },
+      "description": {
+        "en": "The signed native CLI interoperated with the official Python SDK with networking blocked. Negative cases included out-of-scope paths and writes, invalid ordinals, missing pins, rollback and tampered audio.",
+        "it": "La CLI nativa firmata ha interoperato con lo SDK Python ufficiale con rete bloccata. I casi negativi hanno coperto percorsi fuori perimetro, scritture, ordinali non validi, pin mancanti, rollback e audio alterato."
+      },
+      "dataSHA256": "e52313d4333b5cc8433dec877a80011c23ccc0237a65ab8320c7789a8cc98deb"
     }
   ]
 }

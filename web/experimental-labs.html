@@ -264,6 +264,15 @@
 <details class="card" data-effort="3" data-phase="Ricerca" data-score="71" id="f19">
 <summary><span class="card-title">F19 · Read-only local MCP interface</span>
 <span class="card-meta"><span class="card-phase">Exploratory research</span><span>71/100</span><span>3–6 person-weeks</span></span></summary>
+<!-- feature-atlas-f19:start -->
+<div class="card-body" aria-label="F19 · Read-only custody access over local MCP">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.31 build 4.2.32</p>
+<p>Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch.</p>
+<p><strong>Next gate</strong> · Pilot with a locally controlled client. Verify how a real client handles evidence metadata before onboarding cases. Review permission and forwarding behavior independently.</p>
+<p><a href="feature-atlas.html#f19">Feature Atlas</a> · <a href="feature-graph.html#f19-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f19" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f19:end -->
 <div class="card-body"><p>Offer optional STDIO access to explicitly authorized case files, queries of results, and logs of AI operations. Treat retrieved data as untrusted input without authority to trigger actions.</p><dl><dt>Source</dt><dd>Parrot MCPwn, Protocol SIFT, RepertIA, Autopsy</dd><dt>Acceptance criteria</dt><dd>Zero out-of-scope reads, writes or signing operations in negative tests. Every query cites an evidence reference. Exclude unnecessary data from results.</dd><dt>Finder, CLI and other apps</dt><dd>MCP after stable CLI. Possible integration with assistant and PALO with explicitly authorized data; transcription excerpts with separate permission.</dd><dt>Comparison</dt><dd><a href="https://www.sans.org/blog/protocol-sift-experimental-research-initiative-ai-assisted-dfir">Protocol SIFT</a> is an experimental reference point. <a href="https://github.com/sleuthkit/autopsy/releases">Autopsy</a> documents STDIO for Windows in the relevant releases.</dd></dl><a class="card-anchor" href="#f19">Link to proposal F19</a></div>
 </details>
 <details class="card" data-effort="6" data-phase="Ricerca" data-score="61" id="f20">

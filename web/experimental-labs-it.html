@@ -264,6 +264,15 @@
 <details class="card" data-effort="3" data-phase="Ricerca" data-score="71" id="f19">
 <summary><span class="card-title">F19 · Interfaccia MCP locale in sola lettura</span>
 <span class="card-meta"><span class="card-phase">Ricerca esplorativa</span><span>71/100</span><span>3–6 settimane-persona</span></span></summary>
+<!-- feature-atlas-f19:start -->
+<div class="card-body" aria-label="F19 · Accesso in sola lettura al fascicolo con MCP locale">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.31 build 4.2.32</p>
+<p>Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint.</p>
+<p><strong>Prossima verifica</strong> · Pilota con un client sotto controllo locale. Verifica con un client reale come vengono trattati i metadati prima di condividere fascicoli. Valuta permessi e inoltro dei risultati.</p>
+<p><a href="feature-atlas-it.html#f19">Atlante delle funzionalità</a> · <a href="feature-graph-it.html#f19-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="roadmap.html#f19" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f19:end -->
 <div class="card-body"><p>STDIO opzionale su fascicoli autorizzati, con interrogazioni di esiti e log delle operazioni AI. Dati non fidati senza autorità di eseguire azioni.</p><dl><dt>Origine</dt><dd>Parrot MCPwn, Protocol SIFT, RepertIA, Autopsy</dd><dt>Criterio di collaudo</dt><dd>Zero letture fuori perimetro e zero scritture/firme in test negativi. 100% delle query con riferimento di evidenza. Risultati depurati dai dati non necessari.</dd><dt>Finder, CLI e altre app</dt><dd>MCP dopo la CLI stabile. Possibile integrazione assistente e PALO con dati esplicitamente autorizzati; estratti di trascrizione con permesso separato.</dd><dt>Confronto</dt><dd><a href="https://www.sans.org/blog/protocol-sift-experimental-research-initiative-ai-assisted-dfir">Protocol SIFT</a> è un benchmark sperimentale. <a href="https://github.com/sleuthkit/autopsy/releases">Autopsy</a> documenta STDIO per Windows nelle release pertinenti.</dd></dl><a class="card-anchor" href="#f19">Link alla scheda F19</a></div>
 </details>
 <details class="card" data-effort="6" data-phase="Ricerca" data-score="61" id="f20">
