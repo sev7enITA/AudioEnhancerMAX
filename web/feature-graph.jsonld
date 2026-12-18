@@ -3931,6 +3931,180 @@
         "it": "Su 12 file sintetici controllati, i sei con componenti note a 50/60 Hz hanno prodotto 18 osservazioni, con errore massimo di 0,42 mHz. I sei controlli fuori banda, rumore o conflitto hanno prodotto astensione. L’attribuzione alla rete resta da valutare."
       },
       "dataSHA256": "041d45f65f142c8b0f49bb8a84c116557e59f91e71052533317526630c488ba3"
+    },
+    {
+      "@id": "#macos-direct-4-2-34-4-2-35",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.34",
+      "buildNumber": "4.2.35",
+      "revision": "5d87bef",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f15",
+      "@type": "Proposal",
+      "name": {
+        "en": "Offline C2PA public enrollment preflight",
+        "it": "Verifica preliminare locale delle credenziali pubbliche C2PA"
+      },
+      "identifier": "F15",
+      "priority": "P2",
+      "motivates": {
+        "@id": "#f15-feature"
+      },
+      "localMilestone": {
+        "@id": "#f15-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f15"
+    },
+    {
+      "@id": "#f15-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Offline C2PA public enrollment preflight",
+        "it": "Verifica preliminare locale delle credenziali pubbliche C2PA"
+      },
+      "description": {
+        "en": "Compare a public certificate chain against its CSR before configuring the signing identity. Record whether a supplied certificate pin matches.",
+        "it": "Confronta la catena pubblica con la CSR prima di configurare l’identità di firma. Registra se coincide l’impronta del certificato atteso."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f15"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f15"
+      },
+      "exposedIn": {
+        "@id": "#f15-surface"
+      },
+      "governedBy": [
+        {
+          "@id": "#f15-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f15-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f15-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f15-macos-direct"
+      },
+      "complementedBy": {
+        "@id": "#studio-wave-credentials"
+      }
+    },
+    {
+      "@id": "#f15-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "C2PA preflight command in the signed Mac app",
+        "it": "Comando C2PA preliminare nell’app Mac firmata"
+      },
+      "command": "AudioEnhancerMAX --c2pa-preflight",
+      "description": {
+        "en": "Compare a public certificate chain against its CSR before configuring the signing identity. Record whether a supplied certificate pin matches.",
+        "it": "Confronta la catena pubblica con la CSR prima di configurare l’identità di firma. Registra se coincide l’impronta del certificato atteso."
+      }
+    },
+    {
+      "@id": "#f15-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Unsigned public enrollment check report",
+        "it": "Report non firmato dei controlli di enrollment"
+      },
+      "description": {
+        "en": "Records public artifact digests, signing-purpose and certificate link checks, evaluation time source and the independent authority pin.",
+        "it": "Registra impronte degli artefatti pubblici, finalità di firma, collegamenti tra certificati, base temporale e pin indipendente."
+      }
+    },
+    {
+      "@id": "#f15-control",
+      "@type": "Control",
+      "name": {
+        "en": "Public-only inspection and independent trust fields",
+        "it": "Controllo dei soli dati pubblici e stati di fiducia distinti"
+      },
+      "description": {
+        "en": "The appraisal checks P-256, the C2PA signing purpose and issuer signatures, and reports the authority pin separately. Organizational review, revocation and trusted time remain separate checks.",
+        "it": "Il controllo verifica P-256, finalità C2PA e firme degli emittenti. Impronta, revisione dell’organizzazione, revoca e marca temporale hanno verifiche distinte."
+      }
+    },
+    {
+      "@id": "#f15-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Organizational identity and timestamp provider pilot",
+        "it": "Pilota con identità organizzativa e provider di marcatura"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Use an independently verified organization, signing roles and timestamp provider; collect revoked, expired and offline cases before relying on organizational trust.",
+        "it": "Usa organizzazione, ruoli e provider verificati in modo indipendente. Raccogli casi di revoca, scadenza e indisponibilità della rete prima di fare affidamento sulla fiducia organizzativa."
+      }
+    },
+    {
+      "@id": "#f15-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F15 · Offline C2PA public enrollment preflight",
+        "it": "F15 · Verifica preliminare locale delle credenziali pubbliche C2PA"
+      },
+      "feature": {
+        "@id": "#f15-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f15"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-34-4-2-35"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f15-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f15-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f15"
+    },
+    {
+      "@id": "#f15-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed app enrollment checks with public test vectors",
+        "it": "Controlli da app firmata su vettori pubblici di prova"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-34-4-2-35"
+      },
+      "verifies": {
+        "@id": "#f15-control"
+      },
+      "observedOn": {
+        "@id": "#f15-surface"
+      },
+      "description": {
+        "en": "The signed app ran 12 certificate chain and CSR cases with network access blocked, distinguishing matching and unconfirmed pins and rejecting key, validity, usage and issuer-signature failures.",
+        "it": "L’app firmata ha eseguito 12 casi su catene e CSR con la rete bloccata. Ha distinto pin confermato e non confermato e rifiutato errori di chiave, validità, finalità e firme degli emittenti."
+      },
+      "dataSHA256": "c8492f3137e3076b97917b3f141d71c090ccdefc18e907c6cca19b82154cbd56"
     }
   ]
 }
