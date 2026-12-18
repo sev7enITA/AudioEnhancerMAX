@@ -285,24 +285,7 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
             database.execute("INSERT INTO assets VALUES (?, ?, ?)",
                              (project_id, item["id"], json.dumps(item, ensure_ascii=False)))
             assets.append(item)
-        durations = {item["id"]: item["duration"] for item in assets}
-        tracks = {track.id for track in document.tracks}
-        if len(tracks) != len(document.tracks) or len({clip.id for clip in document.clips}) != len(document.clips):
-            raise ValueError("Track and clip identifiers must be unique.")
-        for clip in document.clips:
-            length = clip.out_point - clip.in_point
-            if (clip.track_id not in tracks or clip.asset_id not in durations or length < 0.01
-                    or clip.out_point > durations.get(clip.asset_id, 0) + 1 / RATE
-                    or clip.start + length > MAX_SECONDS
-                    or max(clip.fade_in, clip.fade_out) > length + 1 / RATE
-                    or any(point.time > length + 1 / RATE for point in clip.automation)):
-                raise ValueError("A clip goes outside its media, track or project limits.")
-        if len({cue.id for cue in document.captions}) != len(document.captions):
-            raise ValueError("Subtitle identifiers must be unique.")
-        if any(cue.asset_id is not None and
-               (cue.asset_id not in durations or cue.end > durations[cue.asset_id] + 1 / RATE)
-               for cue in document.captions):
-            raise ValueError("A subtitle goes outside its source media.")
+        validate_timeline(document, assets)
         stamp = now()
         next_revision = base_revision + 1
         refresh_source_reviews(document, previous_document, assets, review_clip, stamp, next_revision,
@@ -341,6 +324,27 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
                          (project_id, floor))
         record_revision_activity(database, assets, previous_document, document, project_id, next_revision, label, stamp)
     return get_project(project_id)
+
+
+def validate_timeline(document: StudioDocument, assets: list[dict]) -> None:
+    durations = {item["id"]: item["duration"] for item in assets}
+    tracks = {track.id for track in document.tracks}
+    if len(tracks) != len(document.tracks) or len({clip.id for clip in document.clips}) != len(document.clips):
+        raise ValueError("Track and clip identifiers must be unique.")
+    for clip in document.clips:
+        length = clip.out_point - clip.in_point
+        if (clip.track_id not in tracks or clip.asset_id not in durations or length < 0.01
+                or clip.out_point > durations.get(clip.asset_id, 0) + 1 / RATE
+                or clip.start + length > MAX_SECONDS
+                or max(clip.fade_in, clip.fade_out) > length + 1 / RATE
+                or any(point.time > length + 1 / RATE for point in clip.automation)):
+            raise ValueError("A clip goes outside its media, track or project limits.")
+    if len({cue.id for cue in document.captions}) != len(document.captions):
+        raise ValueError("Subtitle identifiers must be unique.")
+    if any(cue.asset_id is not None and
+           (cue.asset_id not in durations or cue.end > durations[cue.asset_id] + 1 / RATE)
+           for cue in document.captions):
+        raise ValueError("A subtitle goes outside its source media.")
 
 
 def refresh_source_reviews(document, previous_document, assets, review_clip, stamp, revision, restore, decision,

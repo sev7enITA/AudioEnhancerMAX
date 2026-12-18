@@ -146,6 +146,33 @@ class DeliveryPreflight(studio.StudioModel):
     delivery_policy: studio_delivery_policy.ArchivePolicy
 
 
+@router.post("/projects/{project_id}/fcpxml-return")
+def return_fcpxml(request: Request, project_id: studio.IDENTITY, revision: int = Form(..., ge=1),
+                  exchange_report: UploadFile = File(...), timeline: UploadFile = File(...),
+                  preview_sha256: str | None = Form(None, pattern=r"^[a-f0-9]{64}$")):
+    require_local(request)
+    limit = studio_fcpxml.MAX_RETURN_BYTES
+    if any(item.size is None or not 0 < item.size <= limit for item in (exchange_report, timeline)):
+        raise HTTPException(413, "Choose an exchange report and returned FCPXML up to 2 MiB each.")
+    project = operation(studio_dialogue.current_project, project_id, revision)
+    evidence, document = operation(studio_fcpxml.inspect_return, project, exchange_report.file.read(limit + 1),
+                                   timeline.file.read(limit + 1))
+    response = evidence
+    if preview_sha256 is not None:
+        if evidence["review_sha256"] != preview_sha256:
+            raise HTTPException(409, "The returned files changed. Compare their timing again.")
+        if not evidence["changes"]:
+            raise HTTPException(422, "There are no reviewed timing changes to apply.")
+        label = f"Apply FCPXML timing · {evidence['returned_xml_sha256'][:12]}"
+        operation(studio.save_project, project_id, revision, document, label)
+        saved = operation(studio.get_project, project_id, revision + 1)
+        evidence.update(applied=True, output_revision=saved["revision"],
+                        output_document_sha256=studio_fcpxml.document_digest(saved),
+                        review_status="applied-by-local-operator")
+        response = {**saved, "fcpxml_evidence": evidence}
+    return JSONResponse(response, headers={"Cache-Control": "no-store"})
+
+
 @router.post("/projects/{project_id}/delivery-preflight")
 def delivery_preflight(request: Request, project_id: studio.IDENTITY, body: DeliveryPreflight):
     require_local(request)

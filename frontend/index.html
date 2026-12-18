@@ -1309,6 +1309,7 @@
                                         <button type="button" class="studio-button" id="studio-export-fcpxml">Prepare FCPXML package</button>
                                         <a id="studio-fcpxml-download" class="studio-button" download hidden>Download timeline ZIP</a>
                                         <a id="studio-fcpxml-report" class="studio-button" download hidden>Timeline exchange report</a>
+                                        <button type="button" class="studio-button" id="studio-review-fcpxml">Review returned timing</button>
                                     </div>
                                 </section>
                             </div>
@@ -1349,6 +1350,25 @@
                         <a class="studio-button" id="studio-comparison-report" download>Evidence report</a>
                     </div>
                 </section>
+                <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
+
+            <dialog id="studio-fcpxml-return" class="studio-dialog" aria-labelledby="studio-fcpxml-return-title">
+                <h2 id="studio-fcpxml-return-title">Review returned timeline timing</h2>
+                <p class="studio-helper">Use the current revision’s exchange report and a returned FCPXML 1.10 file with the same clip names, relative WAV sources and lanes.</p>
+                <form id="studio-fcpxml-return-form">
+                    <div class="studio-comparison-fields">
+                        <label>Original exchange report <input type="file" id="studio-fcpxml-original-report" accept=".json,application/json" required></label>
+                        <label>Returned FCPXML <input type="file" id="studio-fcpxml-returned-timeline" accept=".fcpxml,.xml" required></label>
+                    </div>
+                    <div class="studio-action-list">
+                        <button class="studio-button" type="submit">Compare timing</button>
+                        <button class="studio-button" id="studio-fcpxml-apply" type="button" disabled>Apply timing in a new revision</button>
+                        <a class="studio-button" id="studio-fcpxml-return-report" download="Studio-timing-review.json" hidden>Download review report</a>
+                    </div>
+                </form>
+                <p id="studio-fcpxml-return-status" class="studio-helper" role="status"></p>
+                <ul id="studio-fcpxml-edits" class="text-sm" aria-label="Timing changes"></ul>
                 <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
             </dialog>
 

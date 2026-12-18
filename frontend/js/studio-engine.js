@@ -1068,6 +1068,78 @@
         tell(`Signed WAV verified · ${result.interval_count} declared generated interval(s).`);
     }
 
+    let returnPreview = null;
+
+    function clearFcpxmlReview() {
+        returnPreview = null;
+        el('studio-fcpxml-apply').disabled = true;
+        el('studio-fcpxml-return-status').textContent = '';
+        el('studio-fcpxml-edits').replaceChildren();
+        const link = el('studio-fcpxml-return-report');
+        if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+        link.removeAttribute('href');
+        link.hidden = true;
+    }
+
+    function showFcpxmlReview() {
+        el('studio-fcpxml-return-form').reset();
+        clearFcpxmlReview();
+        el('studio-fcpxml-return').showModal();
+    }
+
+    function showFcpxmlReport(evidence) {
+        const link = el('studio-fcpxml-return-report');
+        if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2) + '\n'], {type:'application/json'}));
+        link.hidden = false;
+        const seconds = frames => (frames / evidence.sample_rate_hz).toFixed(4);
+        const items = evidence.changes.map(change => {
+            const item = document.createElement('li');
+            item.textContent = `${change.name} · start ${seconds(change.before.first_frame)} → ${seconds(change.after.first_frame)} s`
+                + ` · source in ${seconds(change.before.source_first_frame)} → ${seconds(change.after.source_first_frame)} s`
+                + ` · duration ${seconds(change.before.frames)} → ${seconds(change.after.frames)} s`;
+            return item;
+        });
+        el('studio-fcpxml-edits').replaceChildren(...items);
+        el('studio-fcpxml-return-status').textContent = evidence.applied
+            ? `Applied timing in revision ${evidence.output_revision}.`
+            : `${items.length} clip(s) with timing changes. Confirm to save a new revision.`;
+    }
+
+    async function reviewReturnedFcpxml(apply) {
+        await flush();
+        const dialog = el('studio-fcpxml-return');
+        if (!dialog.open) return;
+        const [exchangeReport, timeline] = ['studio-fcpxml-original-report', 'studio-fcpxml-returned-timeline']
+            .map(id => el(id).files[0]);
+        if (!exchangeReport || !timeline) return;
+        const root = location();
+        const revision = project.revision;
+        const body = new FormData();
+        body.set('revision', revision);
+        body.set('exchange_report', exchangeReport);
+        body.set('timeline', timeline);
+        if (apply && returnPreview) body.set('preview_sha256', returnPreview.review_sha256);
+        else if (apply) return;
+        clearFcpxmlReview();
+        try {
+            if (apply) {
+                const updated = await changeSavedProject(`${root}/fcpxml-return`, body, () => selected);
+                if (dialog.open) showFcpxmlReport(updated.fcpxml_evidence);
+            } else {
+                const evidence = await request(`${root}/fcpxml-return`, body);
+                if (!dialog.open || root !== location() || project.revision !== revision
+                    || exchangeReport !== el('studio-fcpxml-original-report').files[0]
+                    || timeline !== el('studio-fcpxml-returned-timeline').files[0]) return;
+                returnPreview = evidence;
+                showFcpxmlReport(evidence);
+                el('studio-fcpxml-apply').disabled = !evidence.changes.length;
+            }
+        } catch (error) {
+            if (dialog.open) el('studio-fcpxml-return-status').textContent = error.message;
+        }
+    }
+
     async function exportFcpxml() {
         const links = [[el('studio-fcpxml-download'), 'url'], [el('studio-fcpxml-report'), 'report_url']];
         for (const [link] of links) {
@@ -1146,7 +1218,9 @@
         try {
             await flush();
             if (project.id !== id) throw new Error('The active project changed. Open the intended project again.');
-            const revised = await request(url, {revision:project.revision, ...body});
+            const payload = body instanceof FormData ? body : {revision:project.revision, ...body};
+            if (payload instanceof FormData) payload.set('revision', project.revision);
+            const revised = await request(url, payload);
             if (project.id !== id) return revised;
             project = revised;
             selected = selectedAfter(revised);
@@ -1501,6 +1575,14 @@
     on('studio-redact', exportRedactedDelivery);
     on('studio-consolidate', () => exportFile('consolidate'));
     on('studio-export-fcpxml', exportFcpxml);
+    on('studio-review-fcpxml', showFcpxmlReview);
+    on('studio-fcpxml-apply', () => reviewReturnedFcpxml(true));
+    el('studio-fcpxml-return').addEventListener('close', clearFcpxmlReview);
+    el('studio-fcpxml-return-form').addEventListener('change', clearFcpxmlReview);
+    el('studio-fcpxml-return-form').addEventListener('submit', event => {
+        event.preventDefault();
+        perform(() => reviewReturnedFcpxml(false));
+    });
     on('studio-undo', () => undoOrRedo(true));
     on('studio-redo', () => undoOrRedo(false));
     on('studio-caption-undo', () => undoOrRedo(true));

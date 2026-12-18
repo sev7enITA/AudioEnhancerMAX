@@ -21,7 +21,23 @@ The separately downloaded report adds the SHA-256 of the entire ZIP. Names
 inside the package are generic. The report retains Studio identifiers for
 reconciliation and carries no approval or signature.
 
-The local validation checks XML against Apple's version 1.10 DTD, resolves its
-relative media paths and independently verifies source trims and digests.
-Final Cut Pro import and subsequent re-export require a recipient-host pilot.
-See the [Apple FCPXML reference](https://developer.apple.com/documentation/professional-video-applications/fcpxml-reference).
+The local export validation checks XML against Apple's version 1.10 DTD,
+resolves its relative media paths and independently verifies source trims and
+digests.
+
+## Review a returned timeline
+
+With the original saved revision open, select **Review returned timing**.
+Choose the original exchange report and the returned FCPXML 1.10 file.
+Studio shows changes to placement, source trim and duration. It keeps the
+original prepared sources, clip names, lanes and existing Studio processing.
+The return requires the same connected clip set on the zero-based carrier and
+the original relative media references. Review any rejected timeline in its
+editor before attempting another return.
+
+An explicit apply saves a new revision. The return report binds the reviewed
+XML, original report, input revision, applied timing and resulting revision.
+Studio's ordinary undo and clip-review rules apply. Test import and re-export
+in Final Cut Pro with a recipient before relying on host-specific behavior.
+
+[Apple FCPXML reference](https://developer.apple.com/documentation/professional-video-applications/fcpxml-reference)

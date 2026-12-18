@@ -82,3 +82,65 @@ def test_exchange_preserves_placement_and_trims_with_checked_relative_media(tmp_
     assert rejected["status"] == "error"
     assert local.get(f"{url}/jobs/{identity}/file").status_code == 404
     assert not (studio.project_path(project["id"]) / "output" / f"{identity}-fcpxml").exists()
+
+
+def test_returned_timing_requires_exact_review_and_preserves_local_processing(tmp_path, monkeypatch):
+    monkeypatch.setattr(studio, "DATA_DIR", tmp_path)
+    local = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 18859))
+    project = local.post("/api/studio/projects", json={"name": "Exchange return"}).json()
+    url = f"/api/studio/projects/{project['id']}"
+    asset = local.post(f"{url}/assets", files={"file": ("clip.wav", source_bytes())}).json()
+    document = {key: project[key] for key in studio.StudioDocument.model_fields}
+    document["clips"] = [{"id":"first", "asset_id":asset["id"], "track_id":"track-1",
+                           "start":0.1, "in_point":0.1, "out_point":0.8, "gain_db":-3, "warmth":20}]
+    saved = local.put(url, json={"revision":1,"label":"Add audio","document":document})
+    assert saved.status_code == 200
+    _, job = _job(local, url, revision=2, kind="fcpxml-delivery")
+    assert job["status"] == "complete", job
+    result = job["result"]
+    original = local.get(result["report_url"]).content
+    with zipfile.ZipFile(BytesIO(local.get(result["url"]).content)) as archive:
+        root = ET.fromstring(archive.read(f"{studio_fcpxml.BUNDLE}/Info.fcpxml"))
+    clip = root.find("./event/project/sequence/spine/gap/asset-clip")
+
+    def exchange(token=None, receipt=original):
+        options = {"revision": 2, **({"preview_sha256": token} if token else {})}
+        return local.post(url+"/fcpxml-return", data=options, files={
+            "exchange_report":("exchange.json",receipt),
+            "timeline":("returned.fcpxml",ET.tostring(root, encoding="utf-8")),
+        })
+
+    assert exchange().json()["changes"] == []
+    clip.set("offset","1/5s")
+    clip.set("start","3/20s")
+    clip.set("duration","11/20s")
+    response = exchange()
+    assert response.status_code == 200, response.text
+    preview = response.json()
+    assert preview["source_revision"] == 2 and not preview["applied"]
+    assert preview["changes"][0]["after"] == {"first_frame":9600,"source_first_frame":7200,"frames":26400}
+    assert local.get(url).json()["revision"] == 2
+
+    clip.set("duration","1/2s")
+    assert exchange(preview["review_sha256"]).status_code == 409
+    clip.set("duration","11/20s")
+    clip.set("srcEnable","video")
+    assert exchange().status_code == 422
+    clip.set("srcEnable","audio")
+    media = root.find("./resources/asset/media-rep")
+    media.set("src", "file:///unknown/Media/source-001.wav")
+    assert exchange().status_code == 422
+    media.set("src", "./Media/source-001.wav")
+    foreign = json.loads(original)
+    foreign["project_id"] = "different"
+    assert exchange(receipt=json.dumps(foreign).encode()).status_code == 422
+
+    applied = exchange(preview["review_sha256"])
+    assert applied.status_code == 200, applied.text
+    revised = applied.json()
+    assert revised["revision"] == 3 and revised["fcpxml_evidence"]["output_revision"] == 3
+    assert revised["clips"][0]["start"] == 0.2
+    assert revised["clips"][0]["in_point"] == 0.15
+    assert revised["clips"][0]["out_point"] == 0.7
+    assert revised["clips"][0]["gain_db"] == -3 and revised["clips"][0]["warmth"] == 20
+    assert exchange(preview["review_sha256"]).status_code == 409
