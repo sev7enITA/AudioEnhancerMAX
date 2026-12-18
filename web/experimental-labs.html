@@ -122,6 +122,15 @@
 <details class="card" data-effort="2" data-phase="P0" data-score="85" id="f06">
 <summary><span class="card-title">F06 · Verifiable offline profile and environment inventory</span>
 <span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>85/100</span><span>2–5 person-weeks</span></span></summary>
+<!-- feature-atlas-f06:start -->
+<div class="card-body" aria-label="F06 · Offline launch and signed environment inventory">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.24 build 4.2.25</p>
+<p>The direct Mac app offers an Offline launch option and a signed report of the build, effective permissions, model availability, components and license notices.</p>
+<p><strong>Next gate</strong> · Offline coverage across additional devices and engines. Repeat the profile tests on another Mac and document engine compatibility and process boundaries. Helpers with a dedicated deny-all sandbox currently use the standard launch.</p>
+<p><a href="feature-atlas.html#f06">Feature Atlas</a> · <a href="feature-graph.html#f06-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f06" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f06:end -->
 <div class="card-body"><p>Effective network policy for apps and workers. Signed snapshot of builds, components, models, settings, and channel capabilities. Check licensing notices on binaries.</p><dl><dt>Source</dt><dd>DRIFT, CAINE, Tsurugi, Lynis and OpenSCAP</dd><dt>Acceptance criteria</dt><dd>Zero external connections observed in the combined offline test. All critical components are identified or flagged as unverifiable. No release can ship with a known mismatch between license notices and bundled binaries.</dd><dt>Finder, CLI and other apps</dt><dd>Readable status in receipts and CLI reports. Profile activation within the app, visible before jobs.</dd><dt>Comparison</dt><dd><a href="https://www.driftlinux.org/it/">DRIFT</a> is a reference for environment isolation. The AudioEnhancerMAX proposal records evidence for each processing job and platform.</dd></dl><a class="card-anchor" href="#f06">Link to proposal F06</a></div>
 </details>
 <details class="card" data-effort="2" data-phase="P1" data-score="94" id="f03">

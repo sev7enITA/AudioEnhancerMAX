@@ -2040,6 +2040,191 @@
       "consumes": {
         "@id": "#f05-handoff-evidence-set"
       }
+    },
+    {
+      "@id": "#proposal-f06",
+      "@type": "Proposal",
+      "name": {
+        "en": "Verifiable offline profile and environment inventory",
+        "it": "Profilo offline e inventario dell’ambiente verificabili"
+      },
+      "identifier": "F06",
+      "priority": "P0",
+      "motivates": {
+        "@id": "#offline-environment-inventory"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f06"
+    },
+    {
+      "@id": "#offline-environment-inventory",
+      "@type": "Feature",
+      "name": {
+        "en": "Offline launch and signed environment inventory",
+        "it": "Avvio offline e inventario firmato dell’ambiente"
+      },
+      "description": {
+        "en": "The direct Mac app offers an Offline launch option and a signed report of the build, effective permissions, model availability, components and license notices.",
+        "it": "L’app Mac Direct offre un avvio Offline e un report firmato di build, autorizzazioni effettive, disponibilità dei modelli, componenti e avvisi di licenza."
+      },
+      "exposedIn": {
+        "@id": "#f06-offline-settings"
+      },
+      "governedBy": [
+        {
+          "@id": "#f06-off-device-egress-control"
+        },
+        {
+          "@id": "#f06-signed-inventory"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f06-signed-inventory"
+      },
+      "localMilestone": {
+        "@id": "#f06-macos-direct"
+      }
+    },
+    {
+      "@id": "#f06-offline-settings",
+      "@type": "Surface",
+      "name": {
+        "en": "Privacy & Offline settings",
+        "it": "Impostazioni Privacy e offline"
+      },
+      "description": {
+        "en": "Settings disclose effective permissions and export the local evidence.",
+        "it": "Le impostazioni mostrano le autorizzazioni effettive ed esportano le evidenze locali."
+      }
+    },
+    {
+      "@id": "#f06-off-device-egress-control",
+      "@type": "Control",
+      "name": {
+        "en": "Off-device egress policy",
+        "it": "Controllo delle connessioni fuori dispositivo"
+      },
+      "description": {
+        "en": "The tested macOS profile allowed connections to this Mac and denied the off-device probe. Companion pairing and optional integrations are disabled in this profile.",
+        "it": "Il profilo macOS collaudato ha consentito le connessioni a questo Mac e ha bloccato la prova fuori dispositivo. L’abbinamento Companion e le integrazioni facoltative sono disabilitati nel profilo."
+      }
+    },
+    {
+      "@id": "#f06-signed-inventory",
+      "@type": "Control",
+      "name": {
+        "en": "Signed local inventory with separate key trust",
+        "it": "Inventario locale firmato con fiducia nella chiave separata"
+      },
+      "description": {
+        "en": "Ed25519 binds the snapshot to its signer. A separate fingerprint check establishes a key match. Model states distinguish observed files from expected hashes verified when loaded.",
+        "it": "Ed25519 lega l’istantanea al firmatario. Una verifica separata confronta l’impronta della chiave. Gli stati dei modelli distinguono i file osservati dagli hash attesi, verificabili al caricamento."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-24-4-2-25",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.24",
+      "buildNumber": "4.2.25",
+      "revision": "70a9041",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f06-cross-environment-gate",
+      "@type": "Gate",
+      "name": {
+        "en": "Offline coverage across additional devices and engines",
+        "it": "Copertura offline su altri dispositivi e motori"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Repeat the profile tests on another Mac and document engine compatibility and process boundaries. Helpers with a dedicated deny-all sandbox currently use the standard launch.",
+        "it": "Ripeti le prove su un altro Mac e documenta compatibilità dei motori e perimetro dei processi. Gli helper con sandbox dedicata senza rete usano per ora l’avvio standard."
+      }
+    },
+    {
+      "@id": "#f06-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F06 · Offline profile and inventory",
+        "it": "F06 · Profilo offline e inventario"
+      },
+      "feature": {
+        "@id": "#offline-environment-inventory"
+      },
+      "proposal": {
+        "@id": "#proposal-f06"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-24-4-2-25"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f06-cross-environment-gate"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f06-offline-launch-qa"
+        },
+        {
+          "@id": "#f06-inventory-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f06"
+    },
+    {
+      "@id": "#f06-offline-launch-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Offline launch and local Dialogue",
+        "it": "Avvio Offline firmato e Dialogue locale"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-24-4-2-25"
+      },
+      "verifies": {
+        "@id": "#f06-off-device-egress-control"
+      },
+      "observedOn": {
+        "@id": "#f06-offline-settings"
+      },
+      "description": {
+        "en": "On the QA Mac, the tested policy allowed local listeners and rejected an off-device TEST-NET connection. The signed app rendered two Dialogue lines using local system voices, with zero external browser requests.",
+        "it": "Sul Mac di prova il profilo ha consentito i listener locali e ha respinto una connessione TEST-NET fuori dispositivo. L’app firmata ha reso due battute Dialogue con voci di sistema locali, con zero richieste esterne del browser."
+      }
+    },
+    {
+      "@id": "#f06-inventory-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Inventory export and offline verification",
+        "it": "Esportazione inventario e verifica offline"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-24-4-2-25"
+      },
+      "verifies": {
+        "@id": "#f06-signed-inventory"
+      },
+      "observedOn": {
+        "@id": "#f06-offline-settings"
+      },
+      "description": {
+        "en": "Settings downloaded the inventory from the signed app. The local verifier confirmed its signature. Tests covered altered receipts, known and unknown key fingerprints, and preserved standard-launch privacy settings.",
+        "it": "Le impostazioni hanno scaricato l’inventario dalla build firmata. Il verificatore locale ne ha confermato la firma. I test hanno coperto ricevute alterate, impronte note o sconosciute e conservazione delle preferenze della modalità standard."
+      }
     }
   ]
 }

@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -136,9 +136,22 @@
 <section class="card" id="f05-review-boundary"><div class="card-body"><h3>Integrity checks and reviewer identity boundary</h3><p><strong>Observed in local pilot</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Studio rejected changed media and a stale decision. The source Studio decisions remained in the accompanying report. The recipient started a new review history, and the automated test did not establish the identity of a second person.</p></div></section>
 <p><a href="experimental-labs.html#f05">Labs research proposal</a> · <a href="roadmap.html#f05" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f05-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f05-status">DFIR technical review</a></p>
 </section>
+<section id="f06" aria-labelledby="f06-atlas-title">
+<h2 id="f06-atlas-title">F06 · Offline launch and signed environment inventory</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.24 build 4.2.25</p>
+<p>The direct Mac app offers an Offline launch option and a signed report of the build, effective permissions, model availability, components and license notices.</p>
+<p><strong>Next gate</strong> · Offline coverage across additional devices and engines. Repeat the profile tests on another Mac and document engine compatibility and process boundaries. Helpers with a dedicated deny-all sandbox currently use the standard launch.</p>
+<p>Ed25519 binds the snapshot to its signer. A separate fingerprint check establishes a key match. Model states distinguish observed files from expected hashes verified when loaded.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Off-device egress policy</strong> The tested macOS profile allowed connections to this Mac and denied the off-device probe. Companion pairing and optional integrations are disabled in this profile.</li>
+<li><strong>Signed local inventory with separate key trust</strong> Ed25519 binds the snapshot to its signer. A separate fingerprint check establishes a key match. Model states distinguish observed files from expected hashes verified when loaded.</li></ul>
+<section class="card" id="f06-offline-launch-qa"><div class="card-body"><h3>Signed Offline launch and local Dialogue</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On the QA Mac, the tested policy allowed local listeners and rejected an off-device TEST-NET connection. The signed app rendered two Dialogue lines using local system voices, with zero external browser requests.</p></div></section>
+<section class="card" id="f06-inventory-qa"><div class="card-body"><h3>Inventory export and offline verification</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Settings downloaded the inventory from the signed app. The local verifier confirmed its signature. Tests covered altered receipts, known and unknown key fingerprints, and preserved standard-launch privacy settings.</p></div></section>
+<p><a href="experimental-labs.html#f06">Labs research proposal</a> · <a href="roadmap.html#f06" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f06-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f06-status">DFIR technical review</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li>
 </ul></aside>
 </div>
 </main>

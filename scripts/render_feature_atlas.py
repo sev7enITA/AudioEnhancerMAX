@@ -155,7 +155,7 @@ def update_block(html, marker, anchor, block):
     return html.replace(anchor, f"{anchor}\n{content}", 1)
 
 
-def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
+def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections, followups):
     words = COPY[lang]
     other = "it" if lang == "en" else "en"
     release = build_label(build, lang)
@@ -184,6 +184,11 @@ def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
                               f'<time datetime="{item["recordedOn"]}">{item["recordedOn"]}</time></p>'
                               f'<p>{localized(item, "description", lang)}</p>{hash_detail}</div></section>')
     checks = "\n".join(evidence_items)
+    action_links = "".join(
+        f'<a class="button" href="#{code.lower()}">{code} · {localized(nodes[scope[0]["feature"]["@id"]], "name", lang)}</a>'
+        for code, scope in followups.items()
+    )
+    milestone_links = "".join(f'<li><a href="#{code.lower()}">{code}</a></li>' for code in followups)
     return f'''<!doctype html>
 <html lang="{lang}">
 <head>
@@ -215,7 +220,7 @@ def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
 <p class="lede">{description}</p>
 <p><strong>{words['state']}</strong> · {release}</p>
 <div class="actions">
-<a class="button button-primary" href="{EXPLORERS[lang]}#f01-macos-direct">{words['explore']}</a><a class="button" href="#evidence">{words['evidence']}</a><a class="button" href="#f02">F02 · {localized(nodes['#custody-case'], 'name', lang)}</a><a class="button" href="#f03">F03 · {localized(nodes['#studio-residual-comparison'], 'name', lang)}</a><a class="button" href="#f04">F04 · {localized(nodes['#offline-copy-verification'], 'name', lang)}</a><a class="button" href="#f05">F05 · {localized(nodes['#dialogue-studio-ai-governance'], 'name', lang)}</a><a class="button" href="{GRAPH}" download="{GRAPH}">{words['graph']}</a>
+<a class="button button-primary" href="{EXPLORERS[lang]}#f01-macos-direct">{words['explore']}</a><a class="button" href="#evidence">{words['evidence']}</a>{action_links}<a class="button" href="{GRAPH}" download="{GRAPH}">{words['graph']}</a>
 </div>
 </header>
 <div class="layout">
@@ -242,7 +247,7 @@ def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
 {extra_sections}
 </article>
 <aside class="toc" aria-label="{words['atlas']}"><strong>{words['atlas']}</strong><ul>
-<li><a href="#availability">{words['published']}</a></li><li><a href="#relations">{words['relations']}</a></li><li><a href="#evidence">{words['evidence']}</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li>
+<li><a href="#availability">{words['published']}</a></li><li><a href="#relations">{words['relations']}</a></li><li><a href="#evidence">{words['evidence']}</a></li>{milestone_links}
 </ul></aside>
 </div>
 </main>
@@ -355,7 +360,11 @@ def insert_after(html, marker, section_start, closing_tag, block):
 def render(directory):
     nodes = graph_index(directory / GRAPH)
     milestone, build, gate, evidence = milestone_details(nodes, "#f01-macos-direct")
-    followups = {code: milestone_details(nodes, f"#{code.lower()}-macos-direct") for code in ("F02", "F03", "F04", "F05")}
+    followups = {
+        identifier[1:4].upper(): milestone_details(nodes, identifier)
+        for identifier in sorted(nodes)
+        if re.fullmatch(r"#f[0-9]{2}-macos-direct", identifier) and identifier != "#f01-macos-direct"
+    }
 
     def read(name):
         return (directory / name).read_text(encoding="utf-8")
@@ -404,7 +413,7 @@ def render(directory):
             preceding = f"<!-- {marker}:end -->"
             extra_sections.append(milestone_block(nodes, scope, code, lang, "atlas"))
         results[labs], results[reviews] = labs_html, review_html
-        results[PAGES[lang]] = atlas(nodes, milestone, build, gate, evidence, lang, "\n".join(extra_sections))
+        results[PAGES[lang]] = atlas(nodes, milestone, build, gate, evidence, lang, "\n".join(extra_sections), followups)
     dates = [item["recordedOn"] for item in evidence]
     dates.extend(item["recordedOn"] for scope in followups.values() for item in scope[-1])
     results["sitemap.xml"] = sitemap(read("sitemap.xml"), max(dates))
