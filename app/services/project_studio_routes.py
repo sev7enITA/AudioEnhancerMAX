@@ -35,6 +35,7 @@ jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 similarity_slot = threading.BoundedSemaphore(1)
 handoff_slot = threading.BoundedSemaphore(1)
+listening_review_slot = threading.BoundedSemaphore(1)
 
 
 def require_local(request: Request):
@@ -585,6 +586,8 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                 "review_status": evidence["review_status"],
                 "urls": {name: f"{url}?variant={name}" for name in studio_comparison.VARIANTS},
                 "report_url": f"{url}?report=true",
+                "report_sha256": studio.sha256_file(root / f"{identity}-comparison" / "report.json"),
+                "review_url": f"/api/studio/projects/{project_id}/jobs/{identity}/listening-decision",
             }
         elif body.kind == "fcpxml-delivery":
             outcome = studio_fcpxml.export_package(project, root, identity, update)
@@ -689,6 +692,34 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
 def status(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY):
     require_local(request)
     return job_info(project_id, identity)
+
+
+@router.post("/projects/{project_id}/jobs/{identity}/listening-decision")
+def listening_decision(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY,
+                       body: studio_comparison.ListeningDecision):
+    require_local(request)
+    info = job_info(project_id, identity)
+    if info["kind"] != "revision-comparison" or info["status"] != "complete":
+        raise HTTPException(404, "Render a Studio revision comparison first.")
+    if not listening_review_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current listening decision to finish.")
+    try:
+        operation(studio_dialogue.current_project, project_id, info["revision"])
+        receipt = operation(studio_comparison.listening_review, project_id, identity, info["result"], body)
+    finally:
+        listening_review_slot.release()
+    return JSONResponse(receipt, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/projects/{project_id}/jobs/{identity}/listening-decision")
+def download_listening_decision(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY):
+    require_local(request)
+    root = operation(studio.project_path, project_id) / "output" / f"{identity}-comparison"
+    path = root / "listening-decision.json"
+    if not path.is_file() or path.is_symlink():
+        raise HTTPException(404, "A signed listening decision is unavailable.")
+    return FileResponse(path, media_type="application/json", filename="Studio-listening-decision.json",
+                        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/projects/{project_id}/jobs/{identity}/file")

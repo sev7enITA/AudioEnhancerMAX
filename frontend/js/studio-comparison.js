@@ -1,4 +1,4 @@
-window.aemStudioComparison = function ({snapshot, prepare, render}) {
+window.aemStudioComparison = function ({snapshot, prepare, render, sign}) {
     const field = name => document.getElementById(`studio-comparison-${name}`);
     const openButton = document.getElementById('studio-compare-revisions');
     const dialog = field('dialog');
@@ -28,6 +28,11 @@ window.aemStudioComparison = function ({snapshot, prepare, render}) {
         field('results').hidden = true;
         field('wav').removeAttribute('href');
         field('report').removeAttribute('href');
+        field('review').reset();
+        field('review-status').textContent = '';
+        field('review-receipt').removeAttribute('href');
+        field('review-receipt').hidden = true;
+        for (const control of field('review').elements) control.disabled = false;
         for (const button of modes) button.setAttribute('aria-pressed', 'false');
     }
 
@@ -128,12 +133,39 @@ window.aemStudioComparison = function ({snapshot, prepare, render}) {
             const last = comparison.end_frame_exclusive / comparison.sample_rate_hz;
             status.textContent = `r${comparison.original_revision} → r${comparison.revision} · ${first.toFixed(3)}–${last.toFixed(3)} s · ${comparison.channel}${gain} · Ready for review`;
             field('report').href = comparison.report_url;
+            field('review').hidden = !comparison.review_url;
             field('results').hidden = false;
             selectMode('original');
         } catch (error) {
             if (request === renderRequest) status.textContent = error.message;
         } finally {
             if (request === renderRequest) blockFields(false);
+        }
+    });
+    field('review').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!result || field('sign').disabled) return;
+        const reviewed = result;
+        const claim = {
+            reviewer:field('reviewer').value.trim(), decision:field('decision').value,
+            comparison_sha256:reviewed.report_sha256,
+        };
+        if (!claim.reviewer) {
+            field('review-status').textContent = 'Enter a reviewer name or identifier.';
+            return;
+        }
+        for (const control of field('review').elements) control.disabled = true;
+        field('review-status').textContent = 'Checking the comparison files and signing locally…';
+        try {
+            const receipt = await sign(reviewed.review_url, claim);
+            if (reviewed !== result) return;
+            field('review-status').textContent = `Decision signed for r${receipt.claim.original_revision} → r${receipt.claim.revision}. Reviewer identity is self-declared.`;
+            field('review-receipt').href = reviewed.review_url;
+            field('review-receipt').hidden = false;
+        } catch (error) {
+            if (reviewed !== result) return;
+            for (const control of field('review').elements) control.disabled = false;
+            field('review-status').textContent = error.message;
         }
     });
     dialog.addEventListener('close', () => {

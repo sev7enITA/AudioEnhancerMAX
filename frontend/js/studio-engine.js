@@ -104,6 +104,7 @@
             dubbing.pause();
         },
         render: draft => runJob('revision-comparison', null, 'wav', {comparison:draft}),
+        sign: (url, claim) => request(url, claim),
     });
     const mixPlayer = window.aemAudioPreview(el('studio-mix-stream-controls'), time => {
         tell(`Playing mix preview · first audio ≈ ${Math.round(time)} ms`);

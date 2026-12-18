@@ -1355,6 +1355,27 @@
                         <a class="studio-button" id="studio-comparison-wav" download>Download selected WAV</a>
                         <a class="studio-button" id="studio-comparison-report" download>Evidence report</a>
                     </div>
+                    <form id="studio-comparison-review" aria-label="Listening decision">
+                        <p class="studio-helper">After listening, record a decision for this passage with the local Studio signing key.</p>
+                        <div class="studio-comparison-fields">
+                            <label>Reviewer identifier
+                                <input id="studio-comparison-reviewer" type="text" maxlength="80" autocomplete="off" required>
+                            </label>
+                            <label>Listening decision
+                                <select id="studio-comparison-decision" required>
+                                    <option value="">Choose one</option>
+                                    <option value="revision-accepted">Accept this passage</option>
+                                    <option value="needs-work">Needs work</option>
+                                    <option value="inconclusive">Inconclusive</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="studio-action-list">
+                            <button class="studio-button" id="studio-comparison-sign" type="submit">Sign decision</button>
+                            <a class="studio-button" id="studio-comparison-review-receipt" download hidden>Download signed decision</a>
+                        </div>
+                        <p id="studio-comparison-review-status" class="studio-helper" role="status"></p>
+                    </form>
                 </section>
                 <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
             </dialog>

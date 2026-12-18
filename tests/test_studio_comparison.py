@@ -1,7 +1,9 @@
 from hashlib import sha256
 from io import BytesIO
+import json
 import time
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi.testclient import TestClient
 import numpy as np
 import soundfile as sf
@@ -90,7 +92,37 @@ def test_comparison_matches_timeline_samples_with_effect_state(tmp_path, monkeyp
     expected = np.rint(full[first:last, 1:2].astype(np.float64) * PCM24_SCALE).astype(np.int32)
     assert np.array_equal(tracks[0], expected)
     assert not tracks[1].any()
+    report = client.get(result["report_url"])
+    decision = {"reviewer": "QA listener", "decision": "needs-work",
+                "comparison_sha256": sha256(report.content).hexdigest()}
+    review_url = result["review_url"]
+    assert client.post(review_url, json=decision, headers={"Origin": "https://example.net"}).status_code == 403
+    assert client.post(review_url, json={**decision, "comparison_sha256": "0"*64}).status_code == 409
+    assert client.get(review_url).status_code == 404
+    signed = client.post(review_url, json=decision)
+    assert signed.status_code == 200 and signed.headers["cache-control"] == "no-store"
+    envelope = signed.json()
+    claim = envelope["claim"]
+    payload = json.dumps([envelope["schema"], claim], sort_keys=True, ensure_ascii=False,
+                         separators=(",", ":"), allow_nan=False).encode()
+    public = bytes.fromhex(envelope["signature"]["public_key"])
+    Ed25519PublicKey.from_public_bytes(public).verify(bytes.fromhex(envelope["signature"]["value"]), payload)
+    assert envelope["signature"]["fingerprint"] == sha256(public).hexdigest()
+    assert claim["reviewer_identity"] == "self-declared" and claim["decision"] == "needs-work"
+    assert claim["comparison_sha256"] == decision["comparison_sha256"]
+    assert (claim["original_revision"], claim["revision"]) == (2, 3)
+    assert claim["audio_sha256"] == {key: item["sha256"] for key, item in evidence["files"].items()}
+    assert (claim["first_frame"], claim["end_frame_exclusive"]) == (first, last)
+    assert client.get(review_url).json() == envelope
+    assert client.post(review_url, json=decision).json() == envelope
+    assert client.post(review_url, json={**decision, "decision": "revision-accepted"}).status_code == 409
+    assert client.get(result["report_url"]).content == report.content
     assert client.get(url).json() == revision
+    rendered = studio.project_path(project["id"]) / "output" / f"{result['comparison_id']}-comparison"
+    wav = rendered / "residual.wav"
+    samples = wav.read_bytes()
+    wav.write_bytes(samples[:-1] + bytes([samples[-1] ^ 1]))
+    assert client.post(review_url, json=decision).status_code == 409
 
 
 def test_comparison_shares_headroom_between_loud_opposite_revisions(tmp_path, monkeypatch):

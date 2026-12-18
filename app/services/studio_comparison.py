@@ -1,6 +1,7 @@
 """Frame-aligned listening artifacts and evidence for two saved Studio revisions."""
 from contextlib import ExitStack, closing
 from hashlib import sha256
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -9,12 +10,14 @@ import numpy as np
 from pydantic import Field
 import soundfile as sf
 
+from app.release import APP_BUILD, APP_VERSION
 from app.services import project_studio as studio, studio_file_identity
 from app.services.artifact_store import atomic_json, sha256_file
 
 MAX_PASSAGE_SECONDS = 60
 PCM24_SCALE = 1 << 23
 VARIANTS = ("original", "revision", "residual")
+REVIEW_SCHEMA = "audioenhancermax.studio-listening-decision/v1"
 Channel = Literal["stereo", "left", "right"]
 CHANNELS = {"stereo": slice(None), "left": slice(0, 1), "right": slice(1, 2)}
 
@@ -24,6 +27,12 @@ class Comparison(studio.StudioModel):
     start: studio.SECONDS
     end: studio.SECONDS
     channel: Channel = "stereo"
+
+
+class ListeningDecision(studio.StudioModel):
+    decision: Literal["revision-accepted", "needs-work", "inconclusive"]
+    reviewer: str = Field(min_length=1, max_length=80)
+    comparison_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
 def frame_window(original, revision, request: Comparison) -> tuple[int, int]:
@@ -143,3 +152,52 @@ def compare(original, revision, request: Comparison, output: Path, identity: str
         atomic_json(stage / "report.json", data)
         stage.rename(output / f"{identity}-comparison")
     return data
+
+
+def listening_review(project_id: str, identity: str, result: dict, selection: ListeningDecision) -> dict:
+    reviewer = selection.reviewer.strip()
+    if not reviewer or not reviewer.isprintable():
+        raise ValueError("Enter a reviewer name or identifier.")
+    if selection.comparison_sha256 != result["report_sha256"]:
+        raise studio.StaleStudioProject("Reload the original comparison evidence before recording a decision.")
+
+    root = studio.project_path(project_id) / "output" / f"{identity}-comparison"
+    report_file = root / "report.json"
+    with report_file.open("rb") as stream:
+        raw = stream.read(1024 * 1024 + 1)
+    if sha256(raw).hexdigest() != result["report_sha256"]:
+        raise studio.StaleStudioProject("The comparison report changed. Render it again before recording a decision.")
+    report = json.loads(raw)
+    for variant in VARIANTS:
+        path = root / f"{variant}.wav"
+        entry = report["files"][variant]
+        if path.is_symlink() or path.stat().st_size != entry["bytes"] or sha256_file(path) != entry["sha256"]:
+            raise studio.StaleStudioProject("A comparison WAV changed. Render it again before recording a decision.")
+
+    destination = root / "listening-decision.json"
+    if destination.exists():
+        existing = json.loads(destination.read_text(encoding="utf-8"))
+        claim = existing["claim"]
+        studio_file_identity.verify(existing["signature"], [REVIEW_SCHEMA, claim])
+        if (claim["comparison_sha256"], claim["reviewer"], claim["decision"]) == (
+                selection.comparison_sha256, reviewer, selection.decision):
+            return existing
+        raise studio.StaleStudioProject("This comparison already has a signed decision. Render a new comparison to record another.")
+
+    claim = {
+        "project_id": project_id, "comparison_id": identity, "comparison_sha256": result["report_sha256"],
+        "original_revision": report["original"]["revision"], "revision": report["revision"]["revision"],
+        "original_document_sha256": report["original"]["document_sha256"],
+        "revision_document_sha256": report["revision"]["document_sha256"],
+        "first_frame": report["first_frame"], "end_frame_exclusive": report["end_frame_exclusive"],
+        "sample_rate_hz": report["sample_rate_hz"], "channel": report["channel"],
+        "audio_sha256": {name: report["files"][name]["sha256"] for name in VARIANTS},
+        "reviewer": reviewer, "reviewer_identity": "self-declared",
+        "decision": selection.decision, "decision_scope": "selected-listening-passage",
+        "recorded_at": studio.now(), "clock": "local-system-clock",
+        "app": {"version": APP_VERSION, "build": APP_BUILD},
+    }
+    key = studio_file_identity.signing_key(studio.studio_root() / "identity-signing")
+    envelope = {"schema": REVIEW_SCHEMA, "claim": claim, "signature": studio_file_identity.sign(key, [REVIEW_SCHEMA, claim])}
+    atomic_json(destination, envelope)
+    return envelope
