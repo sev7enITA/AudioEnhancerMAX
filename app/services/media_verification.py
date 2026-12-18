@@ -26,7 +26,7 @@ def matches_media_format(stream: BinaryIO, suffix: str) -> bool:
     header = stream.read(12)
     stream.seek(0)
     if suffix == ".wav":
-        return header[:4] in {b"RIFF", b"RIFX", b"RF64"} and header[8:12] == b"WAVE"
+        return header[:4] in {b"RIFF", b"RIFX", b"RF64", b"BW64"} and header[8:12] == b"WAVE"
     if suffix == ".flac":
         return header.startswith(b"fLaC")
     if suffix == ".mp3":

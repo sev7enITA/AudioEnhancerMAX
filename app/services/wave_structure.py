@@ -1,4 +1,4 @@
-"""Bounded top-level RIFF and RF64 WAVE inspection without decoding or metadata text."""
+"""Bounded RIFF, RF64 and BW64 WAVE inspection without decoding or metadata text."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
@@ -27,30 +27,31 @@ def _identifier(value: bytes) -> str:
     return "hex:" + value.hex()
 
 
-def _rf64_fields(stream: BinaryIO, size: int, report: dict):
+def _ds64_fields(stream: BinaryIO, size: int, kind: str, report: dict):
     offset = HEADER.size
     header = stream.read(CHUNK.size)
     if len(header) != CHUNK.size:
-        return None, "missing-rf64-ds64"
+        return None, f"missing-{kind}-ds64"
     marker, payload = CHUNK.unpack(header)
     if marker != b"ds64":
-        return None, "missing-rf64-ds64"
+        return None, f"missing-{kind}-ds64"
     if payload < DS64.size or payload > DS64.size + MAX_CHUNKS * DS64_ENTRY.size:
-        return None, "invalid-rf64-ds64-size"
+        return None, f"invalid-{kind}-ds64-size"
     if offset + CHUNK.size + payload > size:
-        return None, "truncated-rf64-ds64"
+        return None, f"truncated-{kind}-ds64"
     raw = stream.read(payload)
     if len(raw) != payload:
-        return None, "truncated-rf64-ds64"
+        return None, f"truncated-{kind}-ds64"
     riff, audio, samples, count = DS64.unpack_from(raw)
     if payload != DS64.size + DS64_ENTRY.size * count:
-        return None, "invalid-rf64-ds64-table"
+        return None, f"invalid-{kind}-ds64-table"
     sizes = defaultdict(deque)
     for identifier, length in DS64_ENTRY.iter_unpack(raw[DS64.size:]):
         sizes[identifier].append(length)
     # Exact decimal values survive readers with 53-bit JSON integer precision.
-    report["rf64"] = {"riff_size_bytes": str(riff), "data_size_bytes": str(audio),
-                      "sample_count": str(samples), "table_entries": count}
+    report[kind] = {"riff_size_bytes": str(riff), "data_size_bytes": str(audio), "table_entries": count}
+    if kind == "rf64":
+        report[kind]["sample_count"] = str(samples)
     return (riff, audio, sizes), None
 
 
@@ -83,14 +84,18 @@ def _inspect(stream: BinaryIO, size: int) -> dict:
         return report
     marker, declared, form = HEADER.unpack(header)
     report["container"] = _identifier(marker)
-    if form != b"WAVE" or marker not in {b"RIFF", b"RF64"}:
+    if form != b"WAVE" or marker not in {b"RIFF", b"RF64", b"BW64"}:
         findings.append({"code": "unsupported-container", "offset": 0})
         return report
 
-    rf64 = marker == b"RF64"
-    if rf64:
-        report["scope"] = "rf64-wave-top-level-v1"
-        fields, problem = _rf64_fields(stream, size, report)
+    extended = report["container"].lower() if marker != b"RIFF" else None
+    if extended:
+        report["scope"] = f"{extended}-wave-top-level-v1"
+        if extended == "bw64" and declared != RF64_SENTINEL:
+            findings.append({"code": "invalid-bw64-riff-placeholder", "offset": 4})
+            report["status"] = "incomplete"
+            return report
+        fields, problem = _ds64_fields(stream, size, extended, report)
         if problem:
             findings.append({"code": problem, "offset": HEADER.size})
             report["status"] = "incomplete"
@@ -128,9 +133,9 @@ def _inspect(stream: BinaryIO, size: int) -> dict:
             incomplete = True
             break
         chunk_id, length = CHUNK.unpack(chunk_data)
-        if rf64:
+        if extended:
             if chunk_id == b"ds64" and offset != HEADER.size:
-                findings.append({"code": "duplicate-rf64-ds64", "offset": offset})
+                findings.append({"code": f"duplicate-{extended}-ds64", "offset": offset})
                 incomplete = True
                 break
             if length == RF64_SENTINEL:
@@ -139,7 +144,7 @@ def _inspect(stream: BinaryIO, size: int) -> dict:
                 elif overrides[chunk_id]:
                     length = overrides[chunk_id].popleft()
                 else:
-                    findings.append({"code": "missing-rf64-size-override", "offset": offset})
+                    findings.append({"code": f"missing-{extended}-size-override", "offset": offset})
                     incomplete = True
                     break
             if chunk_id == b"data":
@@ -187,8 +192,8 @@ def _inspect(stream: BinaryIO, size: int) -> dict:
         incomplete = True
     counts = Counter(item[0] for item in size_by_chunk)
     if not incomplete:
-        if rf64 and any(overrides.values()):
-            findings.append({"code": "unused-rf64-size-override", "offset": HEADER.size})
+        if extended and any(overrides.values()):
+            findings.append({"code": f"unused-{extended}-size-override", "offset": HEADER.size})
         for chunk_id, label in ((b"fmt ", "format"), (b"data", "audio-data")):
             if not counts[chunk_id]:
                 findings.append({"code": f"missing-{label}", "offset": None})
@@ -233,7 +238,7 @@ def main(arguments: list[str] | None = None) -> int:
     import argparse
     import json
 
-    parser = argparse.ArgumentParser(description="Map a local RIFF or RF64 WAVE file and compute its SHA-256.")
+    parser = argparse.ArgumentParser(description="Map a local RIFF, RF64 or BW64 WAVE file and compute its SHA-256.")
     parser.add_argument("audio", type=Path)
     options = parser.parse_args(arguments)
     try:

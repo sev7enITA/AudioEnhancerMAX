@@ -1,4 +1,4 @@
-"""Known RIFF and RF64 layout cases for the bounded defensive WAVE inspector."""
+"""RIFF, RF64 and BW64 cases for the bounded WAVE inspector."""
 from hashlib import sha256
 import io
 import json
@@ -136,3 +136,31 @@ def test_rf64_invalid_override_and_exact_large_numbers():
     report = inspect(inconsistent)
     assert report["status"] == "incomplete"
     assert report["findings"] == [{"code": "invalid-rf64-ds64-table", "offset": 12}]
+
+
+def test_bw64_maps_metadata_chunks_and_ignores_the_reserved_ds64_word():
+    private = b"<metadata>private production note</metadata>"
+    oversized = struct.pack("<4sI", b"axml", layout.RF64_SENTINEL) + private
+    oversized += bytes(len(private) & 1)
+    wave_bytes = b"BW64" + rf64_prefix(8, extra=(oversized,), overrides=((b"axml", len(private)),))[4:] + bytes(8)
+    wav = bytearray(wave_bytes)
+    struct.pack_into("<Q", wav, 36, 0xFFFFFFFFFFFFFFEF)
+    report = inspect(bytes(wav))
+    assert report["status"] == "mapped"
+    assert report["scope"] == "bw64-wave-top-level-v1"
+    assert report["bw64"] == {"riff_size_bytes": str(len(wav) - 8), "data_size_bytes": "8", "table_entries": 1}
+    assert [item["id"] for item in report["chunks"]] == ["ds64", "fmt ", "axml", "data"]
+    response = CLIENT.post(ENDPOINT, content=bytes(wav), headers=BINARY)
+    assert response.status_code == 200 and response.json()["structure"] == report
+    assert response.json()["asset"]["sha256"] == sha256(wav).hexdigest()
+    assert "private production note" not in response.text
+
+
+def test_bw64_requires_size_placeholder_and_matching_table():
+    missing_entry = struct.pack("<4sI", b"axml", layout.RF64_SENTINEL)
+    wav = b"BW64" + rf64_prefix(4, extra=(missing_entry,))[4:] + bytes(4)
+    report = inspect(wav)
+    assert report["status"] == "incomplete"
+    assert report["findings"][0]["code"] == "missing-bw64-size-override"
+    wrong_size = b"BW64" + struct.pack("<I", len(wav) - 8) + wav[8:]
+    assert inspect(wrong_size)["findings"] == [{"code": "invalid-bw64-riff-placeholder", "offset": 4}]
