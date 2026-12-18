@@ -182,6 +182,10 @@ def main() -> int:
         from desktop.c2pa_enrollment import write_certificate_request
 
         return write_certificate_request(sys.argv[2:], _support_dir("direct"))
+    if sys.argv[1:2] == ["--c2pa-preflight"]:
+        from desktop.c2pa_enrollment import check_certificate_request
+
+        return check_certificate_request(sys.argv[2:])
     app_version, app_build = _bundle_metadata()
     os.environ.setdefault("AEMAX_BUILD_NUMBER", app_build)
     distribution = _distribution_channel()
