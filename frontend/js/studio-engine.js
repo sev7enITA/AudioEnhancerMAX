@@ -322,6 +322,8 @@
         el('studio-add-track').disabled = project.tracks.length >= 32;
         el('studio-add-marker').disabled = project.markers.length >= 128;
         el('studio-export').disabled = !project.clips.length;
+        const audibleTracks = new Set(project.tracks.filter(track => !track.muted).map(track => track.id));
+        el('studio-export-fcpxml').disabled = !project.clips.some(clip => audibleTracks.has(clip.track_id));
         el('studio-delivery-preflight').disabled = !el('studio-delivery-policy').value;
         el('studio-redact').disabled = !project.clips.length;
         el('studio-play').disabled = !project.clips.length;
@@ -727,6 +729,7 @@
             'revision-comparison':'Rendering aligned passages locally…',
             'redacted-delivery':'Creating and verifying the minimized WAV…',
             'signed-studio-wav':'Signing and verifying Studio Content Credentials…',
+            'fcpxml-delivery':'Packaging the editable timeline and checking media…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -883,7 +886,8 @@
 
     function clearDownloads() {
         for (const id of ['studio-consolidation-download', 'studio-render-download', 'studio-render-report',
-            'studio-redaction-audio', 'studio-redaction-public', 'studio-redaction-internal']) {
+            'studio-redaction-audio', 'studio-redaction-public', 'studio-redaction-internal',
+            'studio-fcpxml-download', 'studio-fcpxml-report']) {
             const link = el(id);
             if (!link) continue;
             if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
@@ -979,6 +983,21 @@
             link.hidden = false;
         }
         tell(`Signed WAV verified · ${result.interval_count} declared generated interval(s).`);
+    }
+
+    async function exportFcpxml() {
+        const links = [[el('studio-fcpxml-download'), 'url'], [el('studio-fcpxml-report'), 'report_url']];
+        for (const [link] of links) {
+            link.hidden = true;
+            link.removeAttribute('href');
+        }
+        const result = await runJob('fcpxml-delivery');
+        if (!result || result.revision !== project.revision) return;
+        for (const [link, key] of links) {
+            link.href = result[key];
+            link.hidden = false;
+        }
+        tell(`Timeline ready · r${result.revision} · ${result.clip_count} clip(s).`);
     }
 
     async function exportFile(kind) {
@@ -1383,6 +1402,7 @@
     on('studio-sign-render', signStudioWav);
     on('studio-redact', exportRedactedDelivery);
     on('studio-consolidate', () => exportFile('consolidate'));
+    on('studio-export-fcpxml', exportFcpxml);
     on('studio-undo', () => undoOrRedo(true));
     on('studio-redo', () => undoOrRedo(false));
     on('studio-caption-undo', () => undoOrRedo(true));

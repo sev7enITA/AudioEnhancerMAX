@@ -22,7 +22,7 @@ from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
-from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials
+from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -108,7 +108,7 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery", "signed-studio-wav"]
+                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery", "signed-studio-wav", "fcpxml-delivery"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
@@ -524,6 +524,10 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                 "urls": {name: f"{url}?variant={name}" for name in studio_comparison.VARIANTS},
                 "report_url": f"{url}?report=true",
             }
+        elif body.kind == "fcpxml-delivery":
+            outcome = studio_fcpxml.export_package(project, root, identity, update)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(url=url, report_url=f"{url}?report=true")
         elif body.kind == "signed-studio-wav":
             outcome = studio_credentials.sign(project, source_render, root, identity, APP_VERSION)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
@@ -641,6 +645,15 @@ def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTIT
     root = studio.project_path(project_id) / "output"
     if detail == "internal" and (info["kind"] != "redacted-delivery" or not report):
         raise HTTPException(404, "An internal report is unavailable for this output.")
+    if info["kind"] == "fcpxml-delivery":
+        path = root / f"{identity}-fcpxml" / ("report.json" if report else "timeline.zip")
+        if not path.is_file():
+            raise HTTPException(404, "The FCPXML exchange package was removed.")
+        return FileResponse(
+            path, media_type="application/json" if report else "application/zip",
+            filename=f"AudioEnhancerMAX-Studio-r{info['revision']}-FCPXML.{extension}",
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
     if info["kind"] == "signed-studio-wav":
         path = root / f"{identity}-credentials" / ("report.json" if report else "signed.wav")
         if not path.is_file():
