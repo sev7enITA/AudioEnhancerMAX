@@ -3643,8 +3643,8 @@
         "it": "Verifica offline F01 su Linux"
       },
       "description": {
-        "en": "Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently.",
-        "it": "Verifica un pacchetto F01 con una CLI portabile in sola lettura. Riporta separatamente integrità audio, firma Ed25519, sequenza di custodia e fiducia nella chiave attesa."
+        "en": "Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently. An optional Dolphin action was exercised with KDialog in an offline Alpine x86-64 graphical guest.",
+        "it": "Verifica un pacchetto F01 con una CLI portabile in sola lettura. Riporta separatamente integrità audio, firma Ed25519, sequenza di custodia e fiducia nella chiave attesa. L’azione facoltativa di Dolphin è stata provata con KDialog in un ambiente grafico Alpine x86-64 offline."
       },
       "motivatedBy": {
         "@id": "#proposal-f14"
@@ -3652,9 +3652,14 @@
       "partialCoverageOf": {
         "@id": "#proposal-f14"
       },
-      "exposedIn": {
-        "@id": "#f14-surface"
-      },
+      "exposedIn": [
+        {
+          "@id": "#f14-surface"
+        },
+        {
+          "@id": "#f14-dolphin-surface"
+        }
+      ],
       "dependsOn": [
         {
           "@id": "#verified-copy"
@@ -3726,8 +3731,8 @@
       },
       "result": "pending",
       "description": {
-        "en": "Qualify two physical x86-64 machines, then test packaging and scoped file-manager actions on the supported distros.",
-        "it": "Qualifica due macchine x86-64 fisiche e prova pacchetti e azioni del file manager sulle distribuzioni indicate."
+        "en": "Qualify two physical x86-64 machines and verify installer, updates and the scoped Dolphin action on the supported Linux distributions.",
+        "it": "Qualificare due macchine fisiche x86-64 e verificare installazione, aggiornamenti e azione Dolphin sulle distribuzioni Linux supportate."
       }
     },
     {
@@ -3753,6 +3758,9 @@
       "hasEvidence": [
         {
           "@id": "#f14-local-qa"
+        },
+        {
+          "@id": "#f14-dolphin-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f14"
@@ -4810,6 +4818,49 @@
         }
       ],
       "dataSHA256": "3221f3945d27f928032e574e0e83ad4726cab559e1d94e0102aad162ce44ee0f"
+    },
+    {
+      "@id": "#f14-dolphin-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "KDE Dolphin context action",
+        "it": "Azione contestuale KDE Dolphin"
+      },
+      "command": "Verify AudioEnhancerMAX copy",
+      "description": {
+        "en": "Select one local package folder, supply or omit an independent fingerprint, and see integrity, signature, chain and key trust in KDialog.",
+        "it": "Seleziona un fascicolo locale, immetti facoltativamente un’impronta indipendente e consulta integrità, firma, catena e fiducia nella chiave in KDialog."
+      }
+    },
+    {
+      "@id": "#f14-dolphin-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Verified copy checked through the real Dolphin context menu",
+        "it": "Copia verificata dal menu contestuale reale di Dolphin"
+      },
+      "description": {
+        "en": "The native Dolphin menu in a Linux x86-64 guest launched real KDialog for a local package with spaces in its name. With no network adapter, the result separately displayed matching audio, valid Ed25519 receipt, valid custody chain and a match with the independently supplied key.",
+        "it": "Il menu nativo di Dolphin in una macchina virtuale Linux x86-64 ha aperto KDialog per un pacchetto locale con spazi nel nome. Senza scheda di rete, l’esito ha mostrato separatamente audio corrispondente, ricevuta Ed25519 valida, catena valida e chiave confermata dall’impronta indipendente."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#linux-f01-verifier-0-1-0"
+      },
+      "observedOn": {
+        "@id": "#f14-dolphin-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f14-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "dataSHA256": "300a791d79d4d14f1bfa33516b2d66a0f77bed8ccf5545a5b84ce6e04a116db1"
     }
   ]
 }

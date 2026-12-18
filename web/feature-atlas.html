@@ -232,12 +232,13 @@
 <section id="f14" aria-labelledby="f14-atlas-title">
 <h2 id="f14-atlas-title">F14 · Offline F01 verification on Linux</h2>
 <p><strong>Local QA</strong> · Linux x86-64 verifier source 0.1.0 build e54d4d1</p>
-<p>Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently.</p>
-<p><strong>Next gate</strong> · Physical Linux desktop pilots. Qualify two physical x86-64 machines, then test packaging and scoped file-manager actions on the supported distros.</p>
+<p>Check an F01 package with a portable read-only CLI. Report audio integrity, Ed25519 signature, custody chain and expected-key trust independently. An optional Dolphin action was exercised with KDialog in an offline Alpine x86-64 graphical guest.</p>
+<p><strong>Next gate</strong> · Physical Linux desktop pilots. Qualify two physical x86-64 machines and verify installer, updates and the scoped Dolphin action on the supported Linux distributions.</p>
 <p>The result includes the F01 acquisition and verification fields without audio, file names or filesystem paths.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Independent key pin and stable read</strong> Read the signed receipt and its referenced regular audio file beneath the selected package directory. The explicit key pin is independent of audio and signature checks.</li></ul>
 <section class="card" id="f14-local-qa"><div class="card-body"><h3>Offline x86-64 guest parity</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>15 declared F01 vectors matched the native Mac decisions and result fields in an Alpine Linux x86-64 guest without a network adapter. Cases included a wrong key, changed audio, a changed signature and a symlink.</p></div></section>
+<section class="card" id="f14-dolphin-qa"><div class="card-body"><h3>Verified copy checked through the real Dolphin context menu</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The native Dolphin menu in a Linux x86-64 guest launched real KDialog for a local package with spaces in its name. With no network adapter, the result separately displayed matching audio, valid Ed25519 receipt, valid custody chain and a match with the independently supplied key.</p></div></section>
 <p><a href="experimental-labs.html#f14">Labs research proposal</a> · <a href="roadmap.html#f14" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f14-linux-guest">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f14-status">DFIR technical review</a></p>
 </section>
 <section id="f15" aria-labelledby="f15-atlas-title">

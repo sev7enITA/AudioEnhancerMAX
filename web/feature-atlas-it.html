@@ -232,12 +232,13 @@
 <section id="f14" aria-labelledby="f14-atlas-title">
 <h2 id="f14-atlas-title">F14 · Verifica offline F01 su Linux</h2>
 <p><strong>QA locale</strong> · Sorgente verificatore Linux x86-64 0.1.0 build e54d4d1</p>
-<p>Verifica un pacchetto F01 con una CLI portabile in sola lettura. Riporta separatamente integrità audio, firma Ed25519, sequenza di custodia e fiducia nella chiave attesa.</p>
-<p><strong>Prossima verifica</strong> · Piloti su Linux fisico. Qualifica due macchine x86-64 fisiche e prova pacchetti e azioni del file manager sulle distribuzioni indicate.</p>
+<p>Verifica un pacchetto F01 con una CLI portabile in sola lettura. Riporta separatamente integrità audio, firma Ed25519, sequenza di custodia e fiducia nella chiave attesa. L’azione facoltativa di Dolphin è stata provata con KDialog in un ambiente grafico Alpine x86-64 offline.</p>
+<p><strong>Prossima verifica</strong> · Piloti su Linux fisico. Qualificare due macchine fisiche x86-64 e verificare installazione, aggiornamenti e azione Dolphin sulle distribuzioni Linux supportate.</p>
 <p>Il risultato include i campi di verifica e acquisizione F01 e omette audio, nomi e percorsi.</p>
 <h3>Controlli ed evidenze</h3>
 <ul><li><strong>Impronta della chiave e lettura stabile</strong> Legge la ricevuta firmata e il file audio regolare nella directory selezionata. Il pin della chiave è indipendente dai controlli su audio e firma.</li></ul>
 <section class="card" id="f14-local-qa"><div class="card-body"><h3>Parità offline in un guest x86-64</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>15 vettori F01 hanno riprodotto esiti e campi del verificatore Mac in un guest Alpine Linux x86-64 privo di rete. I casi includevano chiave diversa, audio e firma alterati e un link simbolico.</p></div></section>
+<section class="card" id="f14-dolphin-qa"><div class="card-body"><h3>Copia verificata dal menu contestuale reale di Dolphin</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Il menu nativo di Dolphin in una macchina virtuale Linux x86-64 ha aperto KDialog per un pacchetto locale con spazi nel nome. Senza scheda di rete, l’esito ha mostrato separatamente audio corrispondente, ricevuta Ed25519 valida, catena valida e chiave confermata dall’impronta indipendente.</p></div></section>
 <p><a href="experimental-labs-it.html#f14">Proposta in Experimental Labs</a> · <a href="roadmap.html#f14" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f14-linux-guest">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f14-status">Revisione tecnica DFIR</a></p>
 </section>
 <section id="f15" aria-labelledby="f15-atlas-title">
