@@ -4492,13 +4492,40 @@ async function loadRuntimePrivacySettings() {
         document.getElementById('setting-ollama-editorial').checked = state.runtimePrivacy.ollama_editorial_allowed;
         document.getElementById('setting-trusted-lan').checked = state.runtimePrivacy.trusted_lan_processing_allowed;
         applyRuntimePrivacyUi();
-        document.getElementById('privacy-settings-status').textContent = state.runtimePrivacy.warning || 'Current boundaries loaded from this Mac.';
+        const offline = state.runtimePrivacy.status === 'offline-profile';
+        for (const id of ['setting-external-services', 'setting-ollama-editorial', 'setting-trusted-lan', 'btn-save-privacy']) {
+            document.getElementById(id).disabled = offline;
+        }
+        document.getElementById('privacy-settings-status').textContent = offline
+            ? 'Offline launch profile active. Preferences stay saved for a standard launch.'
+            : state.runtimePrivacy.warning || 'Current boundaries loaded from this Mac.';
         if (['invalid', 'unavailable'].includes(state.runtimePrivacy.status) && state.runtimePrivacy.warning) {
             showToast('warning', state.runtimePrivacy.warning);
         }
     } catch (error) {
         const status = document.getElementById('privacy-settings-status');
         if (status) status.textContent = error.message;
+    }
+}
+
+async function exportOfflineInventory() {
+    const button = document.getElementById('btn-export-offline-inventory');
+    button.disabled = true;
+    try {
+        const response = await fetch('/api/system/offline-inventory', { method: 'POST' });
+        if (!response.ok) throw new Error('Could not sign the local environment inventory.');
+        const anchor = document.createElement('a');
+        const url = URL.createObjectURL(await response.blob());
+        anchor.href = url;
+        anchor.download = 'AudioEnhancerMAX-offline-inventory.json';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (error) {
+        showToast('error', error.message);
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -4685,6 +4712,6 @@ document.addEventListener('DOMContentLoaded', () => {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         state, options, startProcessing, loadDeliveryCompliance, downloadFile,
-        loadRuntimePrivacySettings, saveRuntimePrivacySettings, updateOptions, copyTranscript,
+        loadRuntimePrivacySettings, exportOfflineInventory, saveRuntimePrivacySettings, updateOptions, copyTranscript,
     };
 }

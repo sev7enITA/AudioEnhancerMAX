@@ -67,7 +67,10 @@ def runtime_python() -> Path:
 
 
 def platform_available() -> bool:
-    if APP_STORE_MODE or platform.system() != "Darwin" or platform.machine() != "arm64":
+    from app.services.runtime_settings import offline_profile_active
+
+    if (APP_STORE_MODE or offline_profile_active()
+            or platform.system() != "Darwin" or platform.machine() != "arm64"):
         return False
     major = platform.mac_ver()[0].split(".")[0]
     return major.isdigit() and int(major) >= manifest()["min_macos"] and os.access(_NO_NETWORK[0], os.X_OK)

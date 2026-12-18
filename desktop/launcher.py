@@ -22,6 +22,23 @@ from app.release import (
     APP_NAME, APP_VERSION, APP_BUILD, DEFAULT_PORT, BUNDLE_IDENTIFIER, RELEASE_CHANNEL,
 )
 
+_OFFLINE_PROFILE = """(version 1)
+(allow default)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))"""
+
+
+def _launch_offline(distribution: str) -> None:
+    if sys.platform != "darwin" or distribution != "direct" or not getattr(sys, "frozen", False):
+        raise SystemExit("Offline launch is available in the packaged direct macOS app.")
+    environment = {**os.environ, "AEMAX_OFFLINE_PROFILE": "1", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+    executable = str(Path(sys.executable).resolve())
+    try:
+        os.execve("/usr/bin/sandbox-exec", ["sandbox-exec", "-p", _OFFLINE_PROFILE, executable], environment)
+    except OSError as exc:
+        raise SystemExit("The macOS offline network profile could not start.") from exc
+
+
 def _bundle_metadata() -> tuple[str, str]:
     """Return the version/build advertised by the installed app bundle."""
     version = APP_VERSION
@@ -155,6 +172,10 @@ def _write_state(state_path: Path, port: int) -> None:
 
 def main() -> int:
     multiprocessing.freeze_support()
+    if sys.argv[1:2] == ["--verify-offline-inventory"]:
+        from app.services.offline_inventory import main as verify_inventory
+
+        return verify_inventory(sys.argv[2:])
     if sys.argv[1:2] == ["--c2pa-csr"]:
         if _distribution_channel() == "app-store":
             raise SystemExit("C2PA Keychain enrollment is available in the direct Mac build.")
@@ -165,6 +186,9 @@ def main() -> int:
     os.environ.setdefault("AEMAX_BUILD_NUMBER", app_build)
     distribution = _distribution_channel()
     os.environ.setdefault("AEMAX_DISTRIBUTION", distribution)
+    if sys.argv[1:] == ["--offline"]:
+        _launch_offline(distribution)
+    offline = os.getenv("AEMAX_OFFLINE_PROFILE") == "1"
     if distribution == "app-store":
         os.environ.setdefault("AEMAX_APP_STORE", "1")
     support_dir = _support_dir(distribution)
@@ -176,6 +200,8 @@ def main() -> int:
     try:
         fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
+        if offline:
+            raise SystemExit("Quit the current AudioEnhancerMAX instance before starting Offline mode.")
         running_port = _read_running_port(state_path)
         if running_port and _is_audioenhancermax(running_port):
             from desktop.native_window import activate_existing_application
@@ -190,6 +216,8 @@ def main() -> int:
 
     port = _select_port()
     if not _port_available(port) and _is_audioenhancermax(port):
+        if offline:
+            raise SystemExit("Use an unused port for Offline mode or quit the current instance.")
         from desktop.native_window import activate_existing_application
 
         activate_existing_application(BUNDLE_IDENTIFIER)

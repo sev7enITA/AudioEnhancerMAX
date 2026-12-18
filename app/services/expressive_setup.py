@@ -181,7 +181,13 @@ def _install(source: Path | None) -> None:
 
 
 def status() -> dict:
+    from app.services.runtime_settings import offline_profile_active
+
     lock = voice.manifest()
+    if offline_profile_active():
+        return {"state": "unsupported",
+                "detail": "Expressive voice helpers use their own network sandbox. Use a standard launch to run them.",
+                "download_bytes": 0}
     with _guard:
         result = dict(_job)
     if result["state"] != "installing":
@@ -193,6 +199,10 @@ def status() -> dict:
 
 
 def start(source: str | None) -> dict:
+    from app.services.runtime_settings import offline_profile_active
+
+    if offline_profile_active():
+        raise SetupError("Voice pack setup requires a standard launch and supports an offline folder.")
     if not voice.platform_available() or voice.is_available():
         return status()
     folder = Path(source).expanduser() if source else None

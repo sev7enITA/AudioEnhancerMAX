@@ -30,7 +30,12 @@ def helper() -> Path | None:
 
 
 def offline_helper(name: str) -> Path | None:
-    if sys.platform != "darwin" or APP_STORE_MODE or not os.access(_SANDBOX[0], os.X_OK):
+    from app.services.runtime_settings import offline_profile_active
+
+    # macOS cannot apply a second process sandbox. Keep the helper's deny-all
+    # requirement in place, even when the main app uses a loopback-only profile.
+    if (sys.platform != "darwin" or APP_STORE_MODE or offline_profile_active()
+            or not os.access(_SANDBOX[0], os.X_OK)):
         return None
     if getattr(sys, "frozen", False):
         path = RESOURCE_DIR / "app" / "resources" / "speech" / name

@@ -312,6 +312,10 @@ def qr_image(request: Request):
 def start(payload: StartRequest, request: Request):
     global _gateway, _starting, _revocation_reason
     owner_only(request)
+    from app.services.runtime_settings import offline_profile_active
+
+    if offline_profile_active():
+        raise HTTPException(409, "Companion pairing is unavailable in the Offline launch profile.")
     selected = next(
         (item for item in network_addresses() if item["address"] == payload.host), None
     )

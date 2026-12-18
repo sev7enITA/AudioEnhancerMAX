@@ -279,15 +279,33 @@ async def get_system_capabilities():
     return capabilities
 
 
+@app.post("/api/system/offline-inventory")
+def export_offline_inventory(request: Request):
+    _require_local_credentials_request(request, "Offline inventories")
+    from app.services.offline_inventory import snapshot
+    try:
+        evidence = snapshot(version=APP_VERSION, build=APP_BUILD, channel=RELEASE_CHANNEL)
+    except OSError as exc:
+        raise HTTPException(503, "The offline inventory could not be signed.") from exc
+    return JSONResponse(evidence, headers={
+        "Cache-Control": "no-store",
+        "Content-Disposition": 'attachment; filename="AudioEnhancerMAX-offline-inventory.json"',
+    })
+
+
 @app.get("/api/settings/privacy")
 async def get_runtime_privacy_settings():
-    from app.services.runtime_settings import runtime_settings_status
+    from app.services.runtime_settings import load_runtime_settings, offline_profile_active, runtime_settings_status
+    if offline_profile_active():
+        return {**load_runtime_settings(), "status": "offline-profile", "warning": None}
     return runtime_settings_status()
 
 
 @app.patch("/api/settings/privacy")
 async def update_runtime_privacy_settings(request: RuntimePrivacySettingsRequest):
-    from app.services.runtime_settings import save_runtime_settings
+    from app.services.runtime_settings import offline_profile_active, save_runtime_settings
+    if offline_profile_active():
+        raise HTTPException(409, "Restart without the Offline launch profile to change saved privacy preferences.")
     settings = save_runtime_settings(request.model_dump())
     if not settings["trusted_lan_processing_allowed"]:
         from app.services.cluster_manager import cluster_manager

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 from typing import Any
 
@@ -37,7 +38,14 @@ def runtime_settings_status() -> dict[str, Any]:
         return {**_DEFAULTS, "status": status, "warning": warning}
 
 
+def offline_profile_active() -> bool:
+    """Identify a process started in the direct macOS offline launch profile."""
+    return os.getenv("AEMAX_OFFLINE_PROFILE") == "1"
+
+
 def load_runtime_settings() -> dict[str, bool]:
+    if offline_profile_active():
+        return dict(_DEFAULTS)
     settings = runtime_settings_status()
     return {key: settings[key] for key in _DEFAULTS}
 

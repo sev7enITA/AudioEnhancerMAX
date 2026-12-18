@@ -26,9 +26,11 @@ def _temporary_wav_path() -> Path:
 
 
 def _init_model(model_size: str = "medium", *, local_only: bool = False):
+    from app.services.runtime_settings import offline_profile_active
+
     with _model_lock:
         if _model is None:
-            _load_model(model_size, local_only)
+            _load_model(model_size, local_only or offline_profile_active())
 
 
 def _load_model(model_size: str, local_only: bool):
