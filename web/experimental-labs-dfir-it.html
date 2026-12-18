@@ -41,6 +41,15 @@
 <p>La build indicata è stata collaudata in locale sul canale Development. La prova sul secondo Mac è ancora da eseguire. <a href="feature-atlas-it.html#evidence">Vedi i controlli e il loro ambito</a> · <a href="roadmap.html#f01" hreflang="en">Tappa della roadmap</a></p>
 </section>
 <!-- feature-atlas-f01:end -->
+<!-- feature-atlas-f04:start -->
+<section id="f04-status" aria-labelledby="f04-review-title">
+<h2 id="f04-review-title">F04 · Verifica offline della copia audio</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+<p>macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti.</p>
+<p><strong>Prossima verifica</strong> · Verifica offline sul secondo Mac. Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione.</p>
+<p><a href="feature-atlas-it.html#f04">Atlante delle funzionalità</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a></p>
+</section>
+<!-- feature-atlas-f04:end -->
 <div class="layout">
 <article class="body study"><p>Il report propone una direzione che adotterei. La combinazione più distintiva è <strong>conservare la sorgente, rendere udibile e verificabile ogni trasformazione significativa e consegnare a terzi un fascicolo che possano verificare autonomamente</strong>. Il confronto con Linux DFIR offre buoni modelli operativi. Diventa una tesi di mercato più solida se il confronto include anche strumenti specialistici di audio forense e se le conclusioni sono circoscritte alle configurazioni effettivamente osservate.</p>
 <p>Ho esaminato la revisione del rapporto di ricerca del 18 dicembre, comprese entrambe le tabelle complete, i sette moduli, le 13 righe del backlog, la bibliografia e l’export PDF di 26 pagine. Ho confrontato le proposte con il codice di sviluppo verificato in laboratorio, con i bundle locali disponibili e con le fonti primarie per i punti che incidono sulle decisioni. Versioni di singoli pacchetti, installazioni sul campo e copertura delle distro richiedono un’ulteriore verifica puntuale prima della pubblicazione. Le attività di prodotto qui sotto sono proposte di integrazione.</p>

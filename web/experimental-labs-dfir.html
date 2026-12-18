@@ -41,6 +41,15 @@
 <p>The recorded build was tested locally in the development channel. The second-Mac pilot is still pending. <a href="feature-atlas.html#evidence">See the checks and their scope</a> · <a href="roadmap.html#f01" hreflang="en">Roadmap milestone</a></p>
 </section>
 <!-- feature-atlas-f01:end -->
+<!-- feature-atlas-f04:start -->
+<section id="f04-status" aria-labelledby="f04-review-title">
+<h2 id="f04-review-title">F04 · Offline audio copy verification</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+<p>macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.</p>
+<p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+<p><a href="feature-atlas.html#f04">Feature Atlas</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a></p>
+</section>
+<!-- feature-atlas-f04:end -->
 <div class="layout">
 <article class="body study"><p>I would adopt the direction proposed in the report. The strongest combination is to <strong>preserve the source, make significant changes audible and verifiable, and deliver a case file that a third party can verify independently</strong>. Linux DFIR offers useful operating models. The market case becomes stronger when it also considers specialist audio-forensics tools and limits its conclusions to the configurations actually observed.</p>
 <p>I reviewed the December 18 research report, including both complete tables, all seven modules, the 13 backlog entries, the bibliography, and the 26-page PDF export. I compared the proposals with the development code verified in the lab, the local builds available for inspection, and primary sources for claims that affect decisions. Individual package versions, field deployments, and distribution coverage need further verification. The sections below propose product integrations.</p>

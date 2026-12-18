@@ -81,6 +81,15 @@
 <details class="card" data-effort="2" data-phase="P0" data-score="98" id="f04">
 <summary><span class="card-title">F04 · Independent verification, Quick Look and Finder Quick Actions</span>
 <span class="card-meta"><span class="card-phase">P0 · Foundations</span><span>98/100</span><span>2–4 person-weeks</span></span></summary>
+<!-- feature-atlas-f04:start -->
+<div class="card-body" aria-label="F04 · Offline audio copy verification">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+<p>macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.</p>
+<p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+<p><a href="feature-atlas.html#f04">Feature Atlas</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f04:end -->
 <div class="card-body"><p>One workflow verifies an individual file, a case file, or media with its receipt. It displays integrity, signer, signer trust, time, and coverage.</p><dl><dt>Source</dt><dd>CAINE/Caja, Autopsy, CAI, Kali</dd><dt>Acceptance criteria</dt><dd>GUI, CLI, Finder and Quick Look agree on 100% of the test corpus, including missing or altered evidence. Target P90 below 5 seconds for lightweight verification of a 58 MB WAV on the reference Mac.</dd><dt>Finder, CLI and other apps</dt><dd>Extend “Inspect audio.” Add “Verify case file,” preview for a dedicated document type, and commands for Shortcuts.</dd><dt>Comparison</dt><dd><a href="https://opensource.contentauthenticity.org/docs/c2patool/">c2patool</a> covers C2PA manifests. AudioEnhancerMAX also verifies revisions, receipts, and decisions.</dd></dl><a class="card-anchor" href="#f04">Link to proposal F04</a></div>
 </details>
 <details class="card" data-effort="2" data-phase="P0" data-score="96" id="f05">

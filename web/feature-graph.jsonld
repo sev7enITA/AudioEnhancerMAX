@@ -70,7 +70,10 @@
         {
           "@id": "#interrupted-write"
         }
-      ]
+      ],
+      "complementedBy": {
+        "@id": "#offline-copy-verification"
+      }
     },
     {
       "@id": "#finder-quick-action",
@@ -103,7 +106,10 @@
       },
       "identifier": "F04",
       "priority": "P0",
-      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f04"
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f04",
+      "localMilestone": {
+        "@id": "#f04-macos-direct"
+      }
     },
     {
       "@id": "#byte-preserving-copy",
@@ -166,7 +172,21 @@
       "nextGate": {
         "@id": "#second-mac-offline"
       },
-      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f01"
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f01",
+      "hasEvidence": [
+        {
+          "@id": "#finder-wav-qa"
+        },
+        {
+          "@id": "#receipt-and-trust-qa"
+        },
+        {
+          "@id": "#negative-cases-qa"
+        },
+        {
+          "@id": "#offline-rehearsal-qa"
+        }
+      ]
     },
     {
       "@id": "#source-integrity",
@@ -329,6 +349,324 @@
       "description": {
         "en": "Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.",
         "it": "Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione."
+      }
+    },
+    {
+      "@id": "#offline-copy-verification",
+      "@type": "Feature",
+      "name": {
+        "en": "Offline audio copy verification",
+        "it": "Verifica offline della copia audio"
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f04"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f04"
+      },
+      "extendsFeature": {
+        "@id": "#verified-copy"
+      },
+      "consumes": [
+        {
+          "@id": "#byte-preserving-copy"
+        },
+        {
+          "@id": "#custody-receipt"
+        }
+      ],
+      "exposedIn": [
+        {
+          "@id": "#finder-verify-copy"
+        },
+        {
+          "@id": "#quick-look-verified-copy"
+        },
+        {
+          "@id": "#offline-receipt-cli"
+        }
+      ],
+      "governedBy": [
+        {
+          "@id": "#f04-integrity"
+        },
+        {
+          "@id": "#f04-signature"
+        },
+        {
+          "@id": "#f04-key-trust"
+        },
+        {
+          "@id": "#f04-read-only"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f01-verified-copy-package"
+      },
+      "description": {
+        "en": "macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.",
+        "it": "macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti."
+      }
+    },
+    {
+      "@id": "#finder-verify-copy",
+      "@type": "Surface",
+      "name": {
+        "en": "Verify Audio Copy in Finder",
+        "it": "Verify Audio Copy in Finder"
+      },
+      "identifier": "com.fabriziodegni.audioenhancermax.finder.verify-copy",
+      "command": "Verify Audio Copy"
+    },
+    {
+      "@id": "#quick-look-verified-copy",
+      "@type": "Surface",
+      "name": {
+        "en": "Quick Look preview",
+        "it": "Anteprima Quick Look"
+      },
+      "identifier": "com.fabriziodegni.audioenhancermax.quicklook.verified-copy",
+      "accepts": {
+        "@id": "#f01-verified-copy-package"
+      }
+    },
+    {
+      "@id": "#f01-verified-copy-package",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Verified copy package",
+        "it": "Pacchetto copia verificata"
+      },
+      "contentType": "com.fabriziodegni.audioenhancermax.verified-copy-package",
+      "contains": [
+        {
+          "@id": "#byte-preserving-copy"
+        },
+        {
+          "@id": "#custody-receipt"
+        }
+      ],
+      "description": {
+        "en": "The package is a folder with the .aemverifiedcopy extension. It contains the same audio and signed v1 receipt as an F01 folder. Copy an older folder and give the duplicate the extension to use Quick Look.",
+        "it": "Il pacchetto è una cartella con estensione .aemverifiedcopy. Contiene l’audio e la ricevuta v1 firmata delle cartelle F01. Per usare Quick Look con una cartella precedente, duplicala e aggiungi l’estensione alla copia."
+      }
+    },
+    {
+      "@id": "#f04-integrity",
+      "@type": "Control",
+      "name": {
+        "en": "Audio integrity",
+        "it": "Integrità dell’audio"
+      },
+      "algorithm": "SHA-256",
+      "appliesTo": {
+        "@id": "#byte-preserving-copy"
+      },
+      "description": {
+        "en": "Compare the local audio data fork against the byte count and SHA-256 in the authenticated receipt. The result can match, differ, be unavailable or remain unchecked.",
+        "it": "Confronta il data fork dell’audio locale con la dimensione e lo SHA-256 nella ricevuta autenticata. L’esito può essere corrispondente, discordante, indisponibile o non verificato."
+      }
+    },
+    {
+      "@id": "#f04-signature",
+      "@type": "Control",
+      "name": {
+        "en": "Receipt signature and custody",
+        "it": "Firma della ricevuta e custodia"
+      },
+      "algorithm": "Ed25519",
+      "appliesTo": {
+        "@id": "#custody-receipt"
+      },
+      "description": {
+        "en": "Verify the Ed25519 signature over the exact receipt payload and separately validate the three linked custody events. The events use the acquisition Mac’s local clock.",
+        "it": "Verifica la firma Ed25519 sui byte esatti della ricevuta e controlla separatamente i tre eventi di custodia concatenati. Gli eventi usano l’orologio locale del Mac di acquisizione."
+      }
+    },
+    {
+      "@id": "#f04-key-trust",
+      "@type": "Control",
+      "name": {
+        "en": "Expected signing key",
+        "it": "Chiave di firma attesa"
+      },
+      "appliesTo": {
+        "@id": "#custody-receipt"
+      },
+      "description": {
+        "en": "Compare the SHA-256 fingerprint of the public key with a fingerprint obtained through a separate channel. Without an expected fingerprint, trust remains unconfirmed. Personal identity and trusted time require separate evidence.",
+        "it": "Confronta lo SHA-256 della chiave pubblica con un’impronta ottenuta tramite un canale separato. Senza un’impronta attesa la fiducia resta non confermata. Identità personale e tempo attendibile richiedono evidenze separate."
+      }
+    },
+    {
+      "@id": "#f04-read-only",
+      "@type": "Control",
+      "name": {
+        "en": "Local, read-only verification",
+        "it": "Verifica locale in sola lettura"
+      },
+      "specializes": {
+        "@id": "#local-execution"
+      },
+      "description": {
+        "en": "Both extensions are sandboxed with read-only access to the selected item. The optional expected fingerprint is held in the panel for the comparison.",
+        "it": "Le due estensioni operano in sandbox con accesso in sola lettura all’elemento selezionato. L’impronta attesa facoltativa è mantenuta nel pannello per il confronto."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-20-4-2-21",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.20",
+      "buildNumber": "4.2.21",
+      "revision": "91abe80",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f04-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F04 · Offline receipt verification",
+        "it": "F04 · Verifica offline della ricevuta"
+      },
+      "feature": {
+        "@id": "#offline-copy-verification"
+      },
+      "proposal": {
+        "@id": "#proposal-f04"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-20-4-2-21"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#second-mac-offline"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f04",
+      "hasEvidence": [
+        {
+          "@id": "#f04-finder-qa"
+        },
+        {
+          "@id": "#f04-quick-look-qa"
+        },
+        {
+          "@id": "#f04-offline-negative-qa"
+        }
+      ]
+    },
+    {
+      "@id": "#f04-finder-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Finder and expected key",
+        "it": "Finder e chiave attesa"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-wav",
+      "build": {
+        "@id": "#macos-direct-4-2-20-4-2-21"
+      },
+      "verifies": [
+        {
+          "@id": "#f04-integrity"
+        },
+        {
+          "@id": "#f04-signature"
+        },
+        {
+          "@id": "#f04-key-trust"
+        }
+      ],
+      "observedOn": [
+        {
+          "@id": "#finder-verify-copy"
+        }
+      ],
+      "description": {
+        "en": "On macOS 27.3 Apple Silicon, Finder’s Verify Audio Copy showed matching SHA-256, valid signature and three events for a synthetic 768,044-byte file. Trust moved from unconfirmed to key mismatch and then to key matched as distinct fingerprints were supplied. A legacy F01 folder also passed.",
+        "it": "Su macOS 27.3 Apple Silicon, Verify Audio Copy in Finder ha mostrato SHA-256 corrispondente, firma valida e tre eventi per un file sintetico di 768.044 byte. La fiducia è passata da non confermata a chiave discordante e poi corrispondente quando sono state inserite impronte diverse. Ha superato la verifica anche una cartella F01 precedente."
+      }
+    },
+    {
+      "@id": "#f04-quick-look-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Quick Look and altered media",
+        "it": "Quick Look e audio alterato"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-wav",
+      "build": {
+        "@id": "#macos-direct-4-2-20-4-2-21"
+      },
+      "verifies": [
+        {
+          "@id": "#f04-integrity"
+        },
+        {
+          "@id": "#f04-signature"
+        },
+        {
+          "@id": "#f04-key-trust"
+        }
+      ],
+      "observedOn": [
+        {
+          "@id": "#quick-look-verified-copy"
+        }
+      ],
+      "description": {
+        "en": "Finder opened the native preview for the verified-copy file type. A same-length audio modification showed an integrity mismatch with a valid Ed25519 receipt signature. The expected key still matched when supplied.",
+        "it": "Finder ha aperto l’anteprima nativa del tipo copia verificata. Una modifica dell’audio a dimensione invariata ha prodotto un esito di integrità discordante con firma Ed25519 della ricevuta valida. L’impronta della chiave attesa corrispondeva quando è stata inserita."
+      }
+    },
+    {
+      "@id": "#f04-offline-negative-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Network-denied CLI and failure cases",
+        "it": "CLI con rete negata e casi di errore"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "synthetic-wav",
+      "build": {
+        "@id": "#macos-direct-4-2-20-4-2-21"
+      },
+      "verifies": [
+        {
+          "@id": "#f04-read-only"
+        },
+        {
+          "@id": "#f04-integrity"
+        },
+        {
+          "@id": "#f04-signature"
+        },
+        {
+          "@id": "#f04-key-trust"
+        }
+      ],
+      "observedOn": [
+        {
+          "@id": "#offline-receipt-cli"
+        }
+      ],
+      "description": {
+        "en": "Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.",
+        "it": "Sette casi CLI sullo stesso Mac hanno negato la rete al verificatore. Includevano audio integro, chiave assente o diversa, audio alterato, ricevuta alterata o mancante e cartelle precedenti. Sono stati confrontati byte e date di modifica dei campioni prima e dopo. I test del motore hanno verificato anche una catena di custodia invalida con firma valida e il rifiuto della sostituzione con un link simbolico."
       }
     }
   ]

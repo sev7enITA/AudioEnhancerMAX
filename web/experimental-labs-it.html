@@ -81,6 +81,15 @@
 <details class="card" data-effort="2" data-phase="P0" data-score="98" id="f04">
 <summary><span class="card-title">F04 · Verificatore indipendente, Quick Look e Quick Actions</span>
 <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>98/100</span><span>2–4 settimane-persona</span></span></summary>
+<!-- feature-atlas-f04:start -->
+<div class="card-body" aria-label="F04 · Verifica offline della copia audio">
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+<p>macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti.</p>
+<p><strong>Prossima verifica</strong> · Verifica offline sul secondo Mac. Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione.</p>
+<p><a href="feature-atlas-it.html#f04">Atlante delle funzionalità</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a></p>
+<h3>Proposta originale di ricerca</h3>
+</div>
+<!-- feature-atlas-f04:end -->
 <div class="card-body"><p>Una verifica per file, fascicolo o media + ricevuta. Rende visibili l’integrità, il firmatario, l’attendibilità, il tempo e la copertura.</p><dl><dt>Origine</dt><dd>CAINE/Caja, Autopsy, CAI, Kali</dd><dt>Criterio di collaudo</dt><dd>Accordo GUI/CLI/Finder/Quick Look sul 100% del corpus previsto, incluse evidenze assenti o alterate. P90 &lt;5 s per verifica leggera di un WAV da 58 MB su Mac di riferimento.</dd><dt>Finder, CLI e altre app</dt><dd>Estende «Inspect audio». Aggiunge «Verifica fascicolo» e preview di un tipo documento dedicato. Comandi per Shortcuts.</dd><dt>Confronto</dt><dd><a href="https://opensource.contentauthenticity.org/docs/c2patool/">c2patool</a> copre manifesti C2PA. AEMAX verifica anche revisioni, ricevute e decisioni.</dd></dl><a class="card-anchor" href="#f04">Link alla scheda F04</a></div>
 </details>
 <details class="card" data-effort="2" data-phase="P0" data-score="96" id="f05">

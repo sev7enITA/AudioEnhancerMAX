@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the F01 feature atlas and its shared website status from JSON-LD."""
+"""Render the F01 and F04 evidence and website status from JSON-LD."""
 
 import argparse
 import json
@@ -65,14 +65,19 @@ def graph_index(path):
         for ref in linked_ids({key: value for key, value in node.items() if not key.startswith("@")}):
             if ref not in nodes:
                 raise ValueError(f"Unresolved entity {ref} in {node['@id']}")
-    milestone = nodes["#f01-macos-direct"]
+    return nodes
+
+
+def milestone_details(nodes, identifier):
+    milestone = nodes[identifier]
     build = nodes[milestone["build"]["@id"]]
     gate = nodes[milestone["nextGate"]["@id"]]
-    evidence = [node for node in records if node["@type"] == "Evidence"]
+    evidence = [nodes[ref["@id"]] for ref in milestone["hasEvidence"]]
     if (milestone["stage"] != "local-qa" or build["publicDistribution"] != "unreleased" or gate["result"] != "pending"
-            or not evidence or any(node["scope"] != "local-qa" or node["build"] != milestone["build"] for node in evidence)):
-        raise ValueError("The published F01 view requires local-QA evidence and a pending independent gate")
-    return nodes, milestone, build, gate, evidence
+            or not evidence or any(node["@type"] != "Evidence" or node["scope"] != "local-qa"
+                                   or node["result"] != "passed" or node["build"] != milestone["build"] for node in evidence)):
+        raise ValueError(f"{identifier} requires local-QA evidence and a pending independent gate")
+    return milestone, build, gate, evidence
 
 
 def localized(node, field, lang):
@@ -140,7 +145,7 @@ def roadmap(html, nodes, build, gate):
     return update_block(html, "feature-atlas-f01", "    <main>", status_block(nodes, build, gate, "en", "roadmap"))
 
 
-def atlas(nodes, milestone, build, gate, evidence, lang):
+def atlas(nodes, milestone, build, gate, evidence, lang, f04):
     words = COPY[lang]
     other = "it" if lang == "en" else "en"
     release = build_label(build, lang)
@@ -200,7 +205,7 @@ def atlas(nodes, milestone, build, gate, evidence, lang):
 <p class="lede">{description}</p>
 <p><strong>{words['state']}</strong> · {release}</p>
 <div class="actions">
-<a class="button button-primary" href="#evidence">{words['evidence']}</a><a class="button" href="{GRAPH}" download="{GRAPH}">{words['graph']}</a>
+<a class="button button-primary" href="#evidence">{words['evidence']}</a><a class="button" href="#f04">F04 · {localized(nodes['#offline-copy-verification'], 'name', lang)}</a><a class="button" href="{GRAPH}" download="{GRAPH}">{words['graph']}</a>
 </div>
 </header>
 <div class="layout">
@@ -224,9 +229,10 @@ def atlas(nodes, milestone, build, gate, evidence, lang):
 <h3>{words['evidence_scope']}</h3><p>{words['boundary']}</p>
 <p><a href="{REVIEWS[lang]}">{words['technical']}</a></p>
 </section>
+{f04}
 </article>
 <aside class="toc" aria-label="{words['atlas']}"><strong>{words['atlas']}</strong><ul>
-<li><a href="#availability">{words['published']}</a></li><li><a href="#relations">{words['relations']}</a></li><li><a href="#evidence">{words['evidence']}</a></li>
+<li><a href="#availability">{words['published']}</a></li><li><a href="#relations">{words['relations']}</a></li><li><a href="#evidence">{words['evidence']}</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>
@@ -234,6 +240,60 @@ def atlas(nodes, milestone, build, gate, evidence, lang):
 </body>
 </html>
 '''
+
+
+def f04_block(nodes, scope, lang, placement):
+    milestone, build, gate, evidence = scope
+    feature = nodes[milestone["feature"]["@id"]]
+    words = COPY[lang]
+    label = localized(feature, "name", lang)
+    version = build_label(build, lang)
+    summary = localized(feature, "description", lang)
+    next_gate = localized(gate, "name", lang)
+    atlas_link = f'<a href="{PAGES[lang]}#f04">{words["atlas"]}</a>'
+    roadmap_link = f'<a href="roadmap.html#f04" hreflang="en">{words["roadmap"]}</a>'
+    labs_link = f'<a href="{LABS[lang]}#f04">{words["research"]}</a>'
+    header = f"""<p><strong>{words['state']}</strong> · {version}</p>
+<p>{summary}</p>
+<p><strong>{words['next_gate']}</strong> · {next_gate}. {localized(gate, 'description', lang)}</p>"""
+    if placement == "labs":
+        return f"""<div class="card-body" aria-label="F04 · {label}">
+{header}
+<p>{atlas_link} · {roadmap_link}</p>
+<h3>{words['original']}</h3>
+</div>"""
+    if placement == "roadmap":
+        return f"""<section class="container" id="f04" aria-labelledby="f04-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
+<p class="eyebrow">Experimental Labs · P0</p>
+<h2 id="f04-roadmap-title">F04 · {label}</h2>
+{header}
+<p>{labs_link} · {atlas_link}</p>
+</section>"""
+    if placement == "review":
+        return f"""<section id="f04-status" aria-labelledby="f04-review-title">
+<h2 id="f04-review-title">F04 · {label}</h2>
+{header}
+<p>{atlas_link} · {roadmap_link}</p>
+</section>"""
+    items = "\n".join(
+        f"<li><strong>{localized(nodes[ref['@id']], 'name', lang)}</strong> "
+        f"{localized(nodes[ref['@id']], 'description', lang)}</li>" for ref in feature["governedBy"]
+    )
+    checks = "\n".join(
+        f'<section class="card" id="{item["@id"][1:]}"><div class="card-body">'
+        f'<h3>{localized(item, "name", lang)}</h3><p><strong>{words["local_pass"]}</strong> · '
+        f'<time datetime="{item["recordedOn"]}">{item["recordedOn"]}</time></p>'
+        f'<p>{localized(item, "description", lang)}</p></div></section>' for item in evidence
+    )
+    return f"""<section id="f04" aria-labelledby="f04-atlas-title">
+<h2 id="f04-atlas-title">F04 · {label}</h2>
+{header}
+<p>{localized(nodes[feature['supportsFormat']['@id']], 'description', lang)}</p>
+<h3>{words['evidence']}</h3>
+<ul>{items}</ul>
+{checks}
+<p>{labs_link} · {roadmap_link} · <a href="{REVIEWS[lang]}#f04-status">{words['technical']}</a></p>
+</section>"""
 
 
 def sitemap(html, evidence_date):
@@ -266,22 +326,33 @@ def insert_after(html, marker, section_start, closing_tag, block):
 
 
 def render(directory):
-    nodes, milestone, build, gate, evidence = graph_index(directory / GRAPH)
+    nodes = graph_index(directory / GRAPH)
+    milestone, build, gate, evidence = milestone_details(nodes, "#f01-macos-direct")
+    f04 = milestone_details(nodes, "#f04-macos-direct")
     def read(name):
         return (directory / name).read_text(encoding="utf-8")
 
-    results = {"roadmap.html": roadmap(read("roadmap.html"), nodes, build, gate)}
+    roadmap_html = roadmap(read("roadmap.html"), nodes, build, gate)
+    roadmap_html = update_block(roadmap_html, "feature-atlas-f04-link", '<li><a href="#f01">F01 · Finder QA</a></li>',
+                                '                <li><a href="#f04">F04 · Offline verification QA</a></li>')
+    roadmap_html = update_block(roadmap_html, "feature-atlas-f04", "<!-- feature-atlas-f01:end -->",
+                                f04_block(nodes, f04, "en", "roadmap"))
+    results = {"roadmap.html": roadmap_html}
     for lang in COPY:
         labs, reviews = LABS[lang], REVIEWS[lang]
         labs_html = read(labs).replace("The baseline distinguishes", "The research baseline distinguished", 1)
         labs_html = labs_html.replace("The research baseline compared", "The research baseline distinguished", 1)
         labs_html = labs_html.replace("La baseline distingue", "La baseline della ricerca confrontava", 1)
-        results[labs] = insert_after(labs_html, "feature-atlas-f01", 'id="f01">', '</summary>',
-                                     status_block(nodes, build, gate, lang, "labs"))
-        results[reviews] = insert_after(read(reviews), "feature-atlas-f01", '<div class="actions">', '</header>',
-                                        status_block(nodes, build, gate, lang, "review"))
-        results[PAGES[lang]] = atlas(nodes, milestone, build, gate, evidence, lang)
-    results["sitemap.xml"] = sitemap(read("sitemap.xml"), max(item["recordedOn"] for item in evidence))
+        labs_html = insert_after(labs_html, "feature-atlas-f01", 'id="f01">', "</summary>",
+                                 status_block(nodes, build, gate, lang, "labs"))
+        results[labs] = insert_after(labs_html, "feature-atlas-f04", 'id="f04">', "</summary>",
+                                     f04_block(nodes, f04, lang, "labs"))
+        review_html = insert_after(read(reviews), "feature-atlas-f01", '<div class="actions">', "</header>",
+                                   status_block(nodes, build, gate, lang, "review"))
+        results[reviews] = update_block(review_html, "feature-atlas-f04", "<!-- feature-atlas-f01:end -->",
+                                        f04_block(nodes, f04, lang, "review"))
+        results[PAGES[lang]] = atlas(nodes, milestone, build, gate, evidence, lang, f04_block(nodes, f04, lang, "atlas"))
+    results["sitemap.xml"] = sitemap(read("sitemap.xml"), max(item["recordedOn"] for item in evidence + f04[-1]))
     return results
 
 

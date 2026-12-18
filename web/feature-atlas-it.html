@@ -29,7 +29,7 @@
 <p class="lede">Legge un file audio locale e salva in Download una copia verificata del suo data fork e una ricevuta firmata.</p>
 <p><strong>QA locale</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="#evidence">Controlli ed evidenze</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
+<a class="button button-primary" href="#evidence">Controlli ed evidenze</a><a class="button" href="#f04">F04 · Verifica offline della copia audio</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Scarica JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -65,9 +65,25 @@
 <h3>Ambito della verifica</h3><p>La prova copre un file audio sintetico, la copia locale del data fork e la ricevuta firmata. Restano fuori dall’ambito verificato l’identità della persona, l’ora della registrazione originale, i resource fork e i trasferimenti successivi all’acquisizione.</p>
 <p><a href="experimental-labs-dfir-it.html">Revisione tecnica DFIR</a></p>
 </section>
+<section id="f04" aria-labelledby="f04-atlas-title">
+<h2 id="f04-atlas-title">F04 · Verifica offline della copia audio</h2>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+<p>macOS Direct Development verifica una copia F01 locale e la sua ricevuta in Finder o Quick Look. Mostra separatamente l’integrità SHA-256 dell’audio, la firma Ed25519 della ricevuta e il confronto con la chiave attesa. Le nuove copie si aprono in Quick Look con estensione .aemverifiedcopy. Finder e CLI verificano anche le cartelle F01 precedenti.</p>
+<p><strong>Prossima verifica</strong> · Verifica offline sul secondo Mac. Ripeti i controlli di ricezione su un secondo Mac senza rete, confronta l’impronta della chiave ricevuta separatamente e registra gli esiti positivi e di manomissione.</p>
+<p>Il pacchetto è una cartella con estensione .aemverifiedcopy. Contiene l’audio e la ricevuta v1 firmata delle cartelle F01. Per usare Quick Look con una cartella precedente, duplicala e aggiungi l’estensione alla copia.</p>
+<h3>Controlli ed evidenze</h3>
+<ul><li><strong>Integrità dell’audio</strong> Confronta il data fork dell’audio locale con la dimensione e lo SHA-256 nella ricevuta autenticata. L’esito può essere corrispondente, discordante, indisponibile o non verificato.</li>
+<li><strong>Firma della ricevuta e custodia</strong> Verifica la firma Ed25519 sui byte esatti della ricevuta e controlla separatamente i tre eventi di custodia concatenati. Gli eventi usano l’orologio locale del Mac di acquisizione.</li>
+<li><strong>Chiave di firma attesa</strong> Confronta lo SHA-256 della chiave pubblica con un’impronta ottenuta tramite un canale separato. Senza un’impronta attesa la fiducia resta non confermata. Identità personale e tempo attendibile richiedono evidenze separate.</li>
+<li><strong>Verifica locale in sola lettura</strong> Le due estensioni operano in sandbox con accesso in sola lettura all’elemento selezionato. L’impronta attesa facoltativa è mantenuta nel pannello per il confronto.</li></ul>
+<section class="card" id="f04-finder-qa"><div class="card-body"><h3>Finder e chiave attesa</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Su macOS 27.3 Apple Silicon, Verify Audio Copy in Finder ha mostrato SHA-256 corrispondente, firma valida e tre eventi per un file sintetico di 768.044 byte. La fiducia è passata da non confermata a chiave discordante e poi corrispondente quando sono state inserite impronte diverse. Ha superato la verifica anche una cartella F01 precedente.</p></div></section>
+<section class="card" id="f04-quick-look-qa"><div class="card-body"><h3>Quick Look e audio alterato</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Finder ha aperto l’anteprima nativa del tipo copia verificata. Una modifica dell’audio a dimensione invariata ha prodotto un esito di integrità discordante con firma Ed25519 della ricevuta valida. L’impronta della chiave attesa corrispondeva quando è stata inserita.</p></div></section>
+<section class="card" id="f04-offline-negative-qa"><div class="card-body"><h3>CLI con rete negata e casi di errore</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Sette casi CLI sullo stesso Mac hanno negato la rete al verificatore. Includevano audio integro, chiave assente o diversa, audio alterato, ricevuta alterata o mancante e cartelle precedenti. Sono stati confrontati byte e date di modifica dei campioni prima e dopo. I test del motore hanno verificato anche una catena di custodia invalida con firma valida e il rifiuto della sostituzione con un link simbolico.</p></div></section>
+<p><a href="experimental-labs-it.html#f04">Proposta in Experimental Labs</a> · <a href="roadmap.html#f04" hreflang="en">Tappa della roadmap</a> · <a href="experimental-labs-dfir-it.html#f04-status">Revisione tecnica DFIR</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Atlante delle funzionalità"><strong>Atlante delle funzionalità</strong><ul>
-<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li>
+<li><a href="#availability">Disponibilità pubblica</a></li><li><a href="#relations">Relazioni della funzionalità</a></li><li><a href="#evidence">Controlli ed evidenze</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>

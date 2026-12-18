@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="#evidence">Controls and evidence</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="#evidence">Controls and evidence</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -65,9 +65,25 @@
 <h3>Evidence scope</h3><p>The proof covers one synthetic audio file, the local data-fork copy and its signed receipt. It leaves human identity, original capture time, resource forks and transfers after acquisition outside the verified scope.</p>
 <p><a href="experimental-labs-dfir.html">DFIR technical review</a></p>
 </section>
+<section id="f04" aria-labelledby="f04-atlas-title">
+<h2 id="f04-atlas-title">F04 · Offline audio copy verification</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+<p>macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.</p>
+<p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+<p>The package is a folder with the .aemverifiedcopy extension. It contains the same audio and signed v1 receipt as an F01 folder. Copy an older folder and give the duplicate the extension to use Quick Look.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Audio integrity</strong> Compare the local audio data fork against the byte count and SHA-256 in the authenticated receipt. The result can match, differ, be unavailable or remain unchecked.</li>
+<li><strong>Receipt signature and custody</strong> Verify the Ed25519 signature over the exact receipt payload and separately validate the three linked custody events. The events use the acquisition Mac’s local clock.</li>
+<li><strong>Expected signing key</strong> Compare the SHA-256 fingerprint of the public key with a fingerprint obtained through a separate channel. Without an expected fingerprint, trust remains unconfirmed. Personal identity and trusted time require separate evidence.</li>
+<li><strong>Local, read-only verification</strong> Both extensions are sandboxed with read-only access to the selected item. The optional expected fingerprint is held in the panel for the comparison.</li></ul>
+<section class="card" id="f04-finder-qa"><div class="card-body"><h3>Finder and expected key</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On macOS 27.3 Apple Silicon, Finder’s Verify Audio Copy showed matching SHA-256, valid signature and three events for a synthetic 768,044-byte file. Trust moved from unconfirmed to key mismatch and then to key matched as distinct fingerprints were supplied. A legacy F01 folder also passed.</p></div></section>
+<section class="card" id="f04-quick-look-qa"><div class="card-body"><h3>Quick Look and altered media</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Finder opened the native preview for the verified-copy file type. A same-length audio modification showed an integrity mismatch with a valid Ed25519 receipt signature. The expected key still matched when supplied.</p></div></section>
+<section class="card" id="f04-offline-negative-qa"><div class="card-body"><h3>Network-denied CLI and failure cases</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.</p></div></section>
+<p><a href="experimental-labs.html#f04">Labs research proposal</a> · <a href="roadmap.html#f04" hreflang="en">Roadmap milestone</a> · <a href="experimental-labs-dfir.html#f04-status">DFIR technical review</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f04">F04</a></li>
 </ul></aside>
 </div>
 </main>
