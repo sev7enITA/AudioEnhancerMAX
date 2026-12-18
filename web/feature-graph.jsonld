@@ -1158,8 +1158,11 @@
         }
       ],
       "description": {
-        "en": "Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence.",
-        "it": "Confronta una revisione Studio precedente con quella corrente sullo stesso passaggio della timeline. Ascolta l’originale, la revisione o la differenza campione per campione in stereo o su un singolo canale. Esporta tre WAV PCM24 e le evidenze del confronto."
+        "en": "Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence. Development 4.2.40 build 4.2.41 signs a listening decision against the exact comparison files and selected sample frames.",
+        "it": "Confronta una revisione Studio precedente con quella corrente sullo stesso passaggio della timeline. Ascolta l’originale, la revisione o la differenza campione per campione in stereo o su un singolo canale. Esporta tre WAV PCM24 e le evidenze del confronto. Development 4.2.40 build 4.2.41 firma una decisione sulle versioni esatte del confronto e sui frame selezionati."
+      },
+      "supportedBy": {
+        "@id": "#f03-signed-listening-qa"
       }
     },
     {
@@ -1333,8 +1336,8 @@
       },
       "result": "pending",
       "description": {
-        "en": "Use representative restoration material with reviewers to measure review time and validate binding a signed listening decision to a specific passage.",
-        "it": "Usa materiale di restauro rappresentativo con revisori per misurare il tempo di revisione e validare il collegamento di una decisione d’ascolto firmata a un passaggio preciso."
+        "en": "Use representative restoration material with independent reviewers to measure review time and exercise an offline return of the signed passage decision under a separately confirmed key.",
+        "it": "Usare materiale di restauro rappresentativo con revisori indipendenti per misurare i tempi e verificare la restituzione offline della decisione firmata con una chiave confermata a parte."
       }
     },
     {
@@ -4586,6 +4589,51 @@
         }
       ],
       "dataSHA256": "5fa4d5646ba0e4756d64badef5aa997332684b96ff306543e1448b311befd641"
+    },
+    {
+      "@id": "#macos-direct-4-2-40-4-2-41",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.40",
+      "buildNumber": "4.2.41",
+      "revision": "ad0470e",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f03-signed-listening-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed local listening decision",
+        "it": "Decisione di ascolto locale firmata"
+      },
+      "description": {
+        "en": "The signed Studio build bound a test listening decision to two saved revisions, the exact report and all three audio digests. Both desktop and compact browser widths verified Ed25519 independently. A changed WAV blocked a new decision in the API regression. The reviewer label is self-declared.",
+        "it": "Studio firmato ha legato una decisione di prova a due revisioni salvate, al report esatto e alle tre impronte audio. La verifica indipendente Ed25519 ha funzionato a larghezza desktop e compatta. Nelle prove API un WAV alterato ha bloccato una nuova decisione. L’identità del revisore è autodichiarata."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-40-4-2-41"
+      },
+      "observedOn": {
+        "@id": "#f03-studio-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f03-evidence-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "dataSHA256": "bb0b6d1e79ad96570f641e4e6bb2318b8665641e6e8a7e3f9f7c488f406c2719"
     }
   ]
 }
