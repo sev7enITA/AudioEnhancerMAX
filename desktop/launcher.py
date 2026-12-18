@@ -185,6 +185,10 @@ def main() -> int:
         from app.services.offline_inventory import main as verify_inventory
 
         return verify_inventory(sys.argv[2:])
+    if sys.argv[1:2] == ["--low-cut-bounce"]:
+        from app.services.low_cut_bounce import main as low_cut_bounce
+
+        return low_cut_bounce(sys.argv[2:])
     if sys.argv[1:2] == ["--verify-studio-handoff"]:
         from app.services.studio_handoff import main as verify_handoff
 
