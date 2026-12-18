@@ -11,8 +11,23 @@ The unsigned verification report binds the result to the original file's
 SHA-256. It records the scope, method, frequency band, window length,
 observations and reasons for abstention. Each reported value is a spectral
 measurement. Establishing grid, region, time, recording authenticity or editing
-history requires separate evidence. Reference-data comparison remains a
-follow-on research task.
+history requires separate evidence.
+
+## Compare an authorized grid reference
+
+After an observed result, open **Mains frequency observations** and select a
+UTF-8 CSV with the header `reference_seconds,frequency_hz`. Use strictly
+increasing relative seconds and frequencies around the selected nominal
+frequency. Specify which reference time corresponds to time zero in the
+recording. The app compares each observed window midpoint at that offset
+using linear interpolation when neighboring reference samples are within two
+seconds. Windows outside the reference range or in wider gaps abstain.
+
+The local browser report records the exact reference CSV SHA-256, offset,
+paired windows and frequency residuals in millihertz. The origin of the
+reference remains unconfirmed. Compare only a reference supplied with
+independent provenance and review the residuals before drawing conclusions.
+The app leaves the source audio unchanged.
 
 The research is informed by the
 [ENFSI best-practice manual for digital audio authenticity](https://enfsi.eu/wp-content/uploads/2026/01/FSA-BPM-002_Digital-Audio-Authenticity-Analysis-FIXED.pdf)

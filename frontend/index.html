@@ -835,6 +835,16 @@
                     <summary>Mains frequency observations</summary>
                     <p id="media-mains-status" class="text-sm"></p>
                     <ul id="media-mains-windows" class="text-sm"></ul>
+                    <form id="media-mains-reference" hidden>
+                        <label class="studio-caption-select">Grid reference CSV
+                            <input id="media-mains-reference-file" type="file" accept=".csv,text/csv" required>
+                        </label>
+                        <label class="studio-caption-select">Reference time at audio start (seconds)
+                            <input id="media-mains-reference-offset" type="number" step="any" value="0" required>
+                        </label>
+                        <button class="btn btn-secondary" type="submit">Compare reference locally</button>
+                        <p id="media-mains-reference-status" class="text-sm" role="status"></p>
+                    </form>
                 </details>
                 <details id="media-studio-intervals" class="media-verification-comparison" hidden>
                     <summary>Generated audio declared by Studio</summary>
@@ -2633,6 +2643,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/music-assistant.js?v=1"></script>
 <script src="/static/js/workspace-dock.js"></script>
 
+<script src="/static/js/mains-reference.js"></script>
 <script src="/static/js/content-credentials.js"></script>
 </body>
 </html>

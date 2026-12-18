@@ -21,6 +21,12 @@
     const mainsEvidence = document.getElementById('media-mains-evidence');
     const mainsStatus = document.getElementById('media-mains-status');
     const mainsWindows = document.getElementById('media-mains-windows');
+    const mainsReference = document.getElementById('media-mains-reference');
+    const mainsReferenceFile = document.getElementById('media-mains-reference-file');
+    const mainsReferenceOffset = document.getElementById('media-mains-reference-offset');
+    const mainsReferenceStatus = document.getElementById('media-mains-reference-status');
+    let mainsComparison = null;
+    let mainsRequest = 0;
     const studioMap = document.getElementById('media-studio-intervals');
     const studioMapList = document.getElementById('media-studio-interval-list');
     const downloadReport = document.getElementById('media-verification-download');
@@ -128,6 +134,11 @@
             ? 'The file fingerprint matches.' : 'The file fingerprint differs from the expected value.';
     });
 
+    async function sha256Hex(bytes) {
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
     linkedReportFile.addEventListener('change', async () => {
         const file = linkedReportFile.files[0];
         const expected = normalizeFingerprint(currentReport?.credentials.processing_report_sha256);
@@ -140,9 +151,8 @@
             if (!/\.json$/i.test(file.name) || file.size > maxLinkedReportBytes) {
                 throw new Error('Choose a JSON processing report up to 16 MB.');
             }
-            const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+            const actual = await sha256Hex(await file.arrayBuffer());
             if (request !== linkedComparisonRequest) return;
-            const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
             linkedComparison = {...compareFingerprint(expected, actual), actual_sha256: actual};
             linkedReportStatus.textContent = linkedComparison.result === 'match'
                 ? 'The report matches the fingerprint declared in the manifest.'
@@ -295,6 +305,9 @@
 
     function showMainsFrequency(result) {
         mainsEvidence.hidden = !result;
+        mainsReference.hidden = result?.status !== 'observed';
+        mainsReference.reset();
+        clearMainsComparison();
         mainsWindows.replaceChildren();
         mainsStatus.textContent = '';
         if (!result) return;
@@ -304,13 +317,49 @@
             observed:`Observed a component near ${result.nominal_hz} Hz in ${result.observed_windows} of ${result.windows.length} windows.`,
             abstain:`No window supported a frequency estimate near ${result.nominal_hz} Hz.`,
         };
-        mainsStatus.textContent = `${summary[result.status]} This research trace has no grid reference comparison.`;
+        mainsStatus.textContent = summary[result.status];
         const reasons = {'no-prominent-component':'weak or off-band', 'harmonics-disagree':'harmonics disagree'};
         for (const window of result.windows) {
             const reading = window.status === 'observed' ? `${window.frequency_hz.toFixed(3)} Hz` : reasons[window.reason];
             addLine(mainsWindows, `${window.start_seconds} to ${window.end_seconds} s · ${reading}`);
         }
     }
+
+    function clearMainsComparison() {
+        mainsRequest += 1;
+        mainsComparison = null;
+        mainsReferenceStatus.textContent = '';
+    }
+
+    mainsReferenceFile.addEventListener('change', clearMainsComparison);
+    mainsReferenceOffset.addEventListener('input', clearMainsComparison);
+    mainsReference.addEventListener('submit', async event => {
+        event.preventDefault();
+        const file = mainsReferenceFile.files[0];
+        const trace = currentReport?.mains_frequency;
+        if (!file || trace?.status !== 'observed') return;
+        const request = ++mainsRequest;
+        mainsComparison = null;
+        mainsReferenceStatus.textContent = 'Comparing against the selected local reference…';
+        try {
+            if (file.size > 256 * 1024 || !/[.]csv$/i.test(file.name)) {
+                throw new Error('Choose a reference CSV up to 256 KiB.');
+            }
+            const offset = mainsReferenceOffset.valueAsNumber;
+            const bytes = await file.arrayBuffer();
+            const csv = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+            const reference = window.aemMainsReference.parseCsv(csv, trace.nominal_hz);
+            const result = window.aemMainsReference.compare(trace, reference, offset);
+            const reference_sha256 = await sha256Hex(bytes);
+            if (request !== mainsRequest) return;
+            mainsComparison = {...result, reference_sha256, source_sha256:currentReport.asset.sha256};
+            mainsReferenceStatus.textContent = result.status === 'compared'
+                ? `${result.paired_windows} of ${result.observed_audio_windows} observed windows paired · mean difference ${result.mean_absolute_residual_mhz} mHz. Reference origin awaits review.`
+                : 'No observed window aligns with a sufficiently dense part of the selected reference.';
+        } catch (error) {
+            if (request === mainsRequest) mainsReferenceStatus.textContent = error.message;
+        }
+    });
 
     fileInput.addEventListener('change', async () => {
         const file = fileInput.files[0];
@@ -401,6 +450,7 @@
         if (expected) report.fingerprint_comparison = compareFingerprint(expected, currentReport.asset.sha256);
         if (linkedComparison) report.linked_report_comparison = linkedComparison;
         if (waveComparison) report.structure_comparison = waveComparison;
+        if (mainsComparison) report.mains_frequency = {...report.mains_frequency, reference_comparison:mainsComparison};
         const json = new Blob([JSON.stringify(report, null, 2) + '\n'], {type: 'application/json'});
         const url = URL.createObjectURL(json);
         const anchor = document.createElement('a');
