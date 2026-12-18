@@ -834,14 +834,15 @@ class ClipRender:
         mix[first - block_start:last - block_start] += audio * env[:, None]
 
 
-def mix_blocks(project: dict, *, window=None, bypass_effects=False, prepared_pcm=None, block=BLOCK, check=None):
+def mix_blocks(project: dict, *, window=None, bypass_effects=False, prepared_pcm=None, block=BLOCK, check=None,
+               preserve_state=False):
     """Render sequential stereo blocks using the same clip and track path for export and preview."""
     muted_tracks = {track["id"] for track in project["tracks"] if track["muted"]}
     clips = sorted(
         (clip for clip in project["clips"] if clip["track_id"] not in muted_tracks),
         key=lambda clip: clip["start"],
     )
-    if not clips:
+    if not clips and not (preserve_state and window):
         raise ValueError("Add an unmuted audio clip before rendering.")
     assets = {item["id"]: item for item in project["assets"]}
     first, last = window or (0, round(max(map(clip_end, clips)) * RATE))
@@ -860,14 +861,20 @@ def mix_blocks(project: dict, *, window=None, bypass_effects=False, prepared_pcm
             path = prepared if prepared is not None else checked_pcm(project["id"], assets[asset_id])
             streams[asset_id] = stack.enter_context(sf.SoundFile(path))
         renderers = [ClipRender(clip, streams[clip["asset_id"]], fades[clip["id"]]) for clip in audible]
-        for offset in range(first, last, block):
+        render_from = first
+        if preserve_state and renderers:
+            # Prime only clips that intersect the passage. Keep the full-render block grid.
+            earliest = min(renderer.first for renderer in renderers)
+            render_from = min(first, earliest) // block * block
+        for offset in range(render_from, last, block):
             if check:
                 check()
             stop = min(last, offset + block)
             mix = np.zeros((stop - offset, 2), dtype=np.float32)
             for renderer in renderers:
                 renderer.apply(mix, offset, stop)
-            yield mix, (stop - first) / (last - first)
+            if stop > first:
+                yield mix[max(0, first - offset):], (stop - first) / (last - first)
 
 
 def render_audio(project: dict, destination: Path, fmt: str, progress, *,

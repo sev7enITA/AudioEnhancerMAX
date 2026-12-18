@@ -433,6 +433,17 @@ body:has(#project-studio-panel.active) {
 .studio-dialog::backdrop { background: #121214b8; }
 .studio-dialog h2 { font-size: 1.25rem !important; margin-bottom: 12px !important; }
 .studio-dialog .studio-inline { justify-content: end; margin-top: 13px; }
+#studio-comparison-dialog { width: min(585px, calc(100vw - 28px)); }
+.studio-comparison-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: 8px 12px;
+    margin-bottom: 12px;
+}
+.studio-comparison-fields label { display: grid; gap: 4px; min-width: 0; }
+.studio-comparison-fields :is(select, input) { width: 100%; min-width: 0; }
+#studio-comparison-results audio { display: block; width: 100%; margin-top: 9px; }
+#studio-comparison-results .studio-helper { margin: 8px 0; }
 #studio-dub-dialog { width: min(660px, calc(100vw - 28px)); }
 #studio-dub-dialog .studio-inline { flex-wrap: wrap; }
 #studio-dub-dialog .studio-dub-controls { justify-content: start; align-items: end; }

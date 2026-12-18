@@ -876,6 +876,7 @@
                     <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
                     <button type="button" class="studio-button" id="studio-dub-open" disabled>Dub scene</button>
                     <button type="button" class="studio-button" id="studio-generate-effect">Generate effect</button>
+                    <button type="button" class="studio-button" id="studio-compare-revisions" disabled>Compare revisions</button>
                     <div id="studio-mix-stream-controls" class="studio-action-list">
                         <button type="button" class="studio-button" id="studio-mix-stream" disabled>Stream mix preview</button>
                         <button type="button" class="studio-button" data-preview-stop hidden>Stop mix preview</button>
@@ -1225,6 +1226,38 @@
                 <div class="studio-floating-layer" id="studio-floating-layer"></div>
             </fieldset>
 
+
+            <dialog id="studio-comparison-dialog" class="studio-dialog" aria-labelledby="studio-comparison-title">
+                <h2 id="studio-comparison-title">Compare Studio revisions</h2>
+                <form id="studio-comparison-form">
+                    <div class="studio-comparison-fields">
+                        <label>Original revision <select id="studio-comparison-original" required></select></label>
+                        <label>Channel <select id="studio-comparison-channel">
+                            <option value="stereo">Stereo</option><option value="left">Left</option><option value="right">Right</option>
+                        </select></label>
+                        <label>Start (seconds) <input id="studio-comparison-start" type="number" step="any" min="0" max="7200" required></label>
+                        <label>End (seconds) <input id="studio-comparison-end" type="number" step="any" min="0" max="7200" required></label>
+                    </div>
+                    <div class="studio-action-list">
+                        <button class="studio-button" id="studio-comparison-render" type="submit">Render comparison</button>
+                    </div>
+                </form>
+                <p id="studio-comparison-status" class="studio-helper" role="status"></p>
+                <section id="studio-comparison-results" aria-label="Comparison audio" hidden>
+                    <div class="studio-action-list" role="group" aria-label="Select version">
+                        <button type="button" class="studio-button" data-comparison-mode="original" aria-pressed="false">Original</button>
+                        <button type="button" class="studio-button" data-comparison-mode="revision" aria-pressed="false">Revision</button>
+                        <button type="button" class="studio-button" data-comparison-mode="residual" aria-pressed="false">Residual</button>
+                    </div>
+                    <audio id="studio-comparison-audio" controls preload="metadata" aria-label="Comparison playback"></audio>
+                    <p class="studio-helper">The residual is the sample difference. It can contain speech, timing changes and processing effects.</p>
+                    <div class="studio-action-list" aria-label="Download comparison">
+                        <a class="studio-button" id="studio-comparison-wav" download>Download selected WAV</a>
+                        <a class="studio-button" id="studio-comparison-report" download>Evidence report</a>
+                    </div>
+                </section>
+                <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
 
             <dialog id="studio-file-identity" class="studio-dialog" aria-labelledby="studio-identity-title">
                 <h2 id="studio-identity-title">File identity</h2>
@@ -2462,6 +2495,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-dialogue.js"></script>
 <script src="/static/js/studio-effects.js"></script>
 <script src="/static/js/studio-dubbing.js"></script>
+<script src="/static/js/studio-comparison.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/usage-profile.js"></script>

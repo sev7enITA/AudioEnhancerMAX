@@ -20,7 +20,7 @@ from app.models.studio_dialogue import ApplyTurn, DialogueImport, PreviewTurn
 from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
-from app.services import studio_approvals, studio_captions, studio_signer_trust
+from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -102,11 +102,12 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison", "dubbing-comparison"]
+                  "effect-comparison", "dubbing-comparison", "revision-comparison"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
     dubbing: studio_dubbing.DubbingDraft | None = None
+    comparison: studio_comparison.Comparison | None = None
 
 
 @router.get("/projects")
@@ -412,7 +413,7 @@ def job_info(project_id: str, identity: str) -> dict:
         return dict(job)
 
 
-def execute_job(identity: str, project: dict, body: StudioJob):
+def execute_job(identity: str, project: dict, body: StudioJob, original: dict | None = None):
     project_id = project["id"]
     root = studio.project_path(project_id) / "output"
 
@@ -460,6 +461,27 @@ def execute_job(identity: str, project: dict, body: StudioJob):
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
             outcome.update(original_url=f"{url}?variant=original", dubbed_url=f"{url}?variant=dubbed",
                            report_url=f"{url}?report=true")
+        elif body.kind == "revision-comparison":
+            from app.main import APP_BUILD as running_build
+
+            evidence = studio_comparison.compare(original, project, body.comparison, root, identity, update,
+                                                 APP_VERSION, running_build)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome = {
+                "extension": "wav",
+                "comparison_id": identity,
+                "original_revision": evidence["original"]["revision"],
+                "revision": project["revision"],
+                "first_frame": evidence["first_frame"],
+                "end_frame_exclusive": evidence["end_frame_exclusive"],
+                "sample_rate_hz": evidence["sample_rate_hz"],
+                "channel": evidence["channel"],
+                "common_gain": evidence["common_gain"],
+                "reconstruction_max_lsb": evidence["reconstruction_max_lsb"],
+                "review_status": evidence["review_status"],
+                "urls": {name: f"{url}?variant={name}" for name in studio_comparison.VARIANTS},
+                "report_url": f"{url}?report=true",
+            }
         elif body.kind == "silences":
             outcome = studio.detect_silences(project_id, body.asset_id, update)
         elif body.kind == "isolate":
@@ -491,6 +513,12 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
         project = operation(studio_dialogue.current_project, project_id, body.revision)
     else:
         project = operation(studio.get_project, project_id, body.revision)
+    original = None
+    if body.kind == "revision-comparison":
+        if body.comparison is None:
+            raise HTTPException(422, "Choose an original revision and a listening interval.")
+        original = operation(studio.get_project, project_id, body.comparison.original_revision)
+        operation(studio_comparison.frame_window, original, project, body.comparison)
     if body.kind in {"transcribe", "silences", "subtitles", "captions", "isolate"}:
         if body.asset_id is None:
             raise HTTPException(422, "Select a clip first.")
@@ -509,7 +537,7 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
                 del jobs[stale]
         jobs[identity] = {"id": identity, "project_id": project_id, "kind": body.kind, "asset_id": body.asset_id,
                           "status": "running", "progress": 0, "revision": body.revision}
-    executor.submit(execute_job, identity, project, body)
+    executor.submit(execute_job, identity, project, body, original)
     return job_info(project_id, identity)
 
 
@@ -521,20 +549,30 @@ def status(request: Request, project_id: studio.IDENTITY, identity: studio.IDENT
 
 @router.get("/projects/{project_id}/jobs/{identity}/file")
 def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY, report: bool = False,
-         variant: Literal["with", "without", "original", "dubbed"] | None = None):
+         variant: Literal["with", "without", "original", "dubbed", "revision", "residual"] | None = None):
     require_local(request)
     info = job_info(project_id, identity)
     result = info.get("result", {})
     extension = result.get("extension")
     if info["status"] != "complete" or not extension or (report and not result.get("report_url")):
         raise HTTPException(404, "Studio output is unavailable.")
-    variants = {"effect-comparison": {"with", "without"}, "dubbing-comparison": {"original", "dubbed"}}
+    variants = {"effect-comparison": {"with", "without"}, "dubbing-comparison": {"original", "dubbed"},
+                "revision-comparison": set(studio_comparison.VARIANTS)}
     if not report and variant not in variants.get(info["kind"], {None}):
         raise HTTPException(404, "Select an available Studio output.")
     if report:
         extension = "json"
     suffix = f"-{variant}" if variant and not report else ""
-    path = studio.project_path(project_id) / "output" / f"{identity}{suffix}.{extension}"
+    root = studio.project_path(project_id) / "output"
+    if info["kind"] == "revision-comparison":
+        path = root / f"{identity}-comparison" / ("report.json" if report else f"{variant}.wav")
+        if not path.is_file():
+            raise HTTPException(404, "The comparison output was removed.")
+        filename = f"Studio-r{result['original_revision']}-r{info['revision']}-{path.name}"
+        return FileResponse(path, media_type="application/json" if report else "audio/wav", filename=filename,
+                            content_disposition_type="attachment" if report else "inline",
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+    path = root / f"{identity}{suffix}.{extension}"
     if not path.is_file():
         raise HTTPException(404, "The exported file was removed.")
     filename = None if info["kind"] == "preview" else f"AudioEnhancerMAX-Project-r{info['revision']}{suffix}.{extension}"

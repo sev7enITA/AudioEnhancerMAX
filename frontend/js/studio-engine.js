@@ -93,6 +93,17 @@
         apply:(preview_id, revision) => changeSavedProject(`${location()}/dubbing/apply`,
             {preview_id, revision}, () => selected),
     });
+    const comparison = window.aemStudioComparison({
+        snapshot: effectSnapshot,
+        prepare: async () => {
+            await flush();
+            pause();
+            dialogue.pause();
+            effects.pause();
+            dubbing.pause();
+        },
+        render: draft => runJob('revision-comparison', null, 'wav', {comparison:draft}),
+    });
     const mixPlayer = window.aemAudioPreview(el('studio-mix-stream-controls'), time => {
         tell(`Playing mix preview · first audio ≈ ${Math.round(time)} ms`);
     });
@@ -215,6 +226,7 @@
                     captions.refresh();
                     dialogue.update(dialogueSnapshot());
                     effects.update(effectSnapshot());
+                    comparison.update();
                     dubbing.update(effectSnapshot());
                     refreshNavigation();
                     tell(`Saved · revision ${saved.revision}`);
@@ -320,6 +332,7 @@
         dialogue.update(dialogueSnapshot());
         effects.update(effectSnapshot());
         dubbing.update(effectSnapshot());
+        comparison.update();
         el('studio-dialogue-package-note').hidden = !project.assets.some(asset => asset.dialogue);
         renderVideo();
         captions.refresh();
@@ -708,6 +721,7 @@
             transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…',
             'effect-comparison':'Rendering both versions of the scene…',
             'dubbing-comparison':'Generating and aligning local dialogue…',
+            'revision-comparison':'Rendering aligned passages locally…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -1455,6 +1469,7 @@
             dialogue.pause();
             effects.pause();
             dubbing.pause();
+            comparison.pause();
         }
     }
     new MutationObserver(activateStudio).observe(panel, {attributes:true, attributeFilter:['class']});
