@@ -34,6 +34,16 @@ flowchart TD
 
 The ZIP includes the exact approved SRT or WebVTT, its report and the available approval lineage. An explicit link to a previous approval preserves the work ID when an audio replacement changes the source hash. Studio verifies the Ed25519 registry and revision signatures offline. The browser-based verifier checks the enclosed media and package evidence on the device. C2PA is an independent check of embedded media credentials when present. An installation-key signature ties the evidence to that key. The report records a local review decision. Attested reviewer identity and certified time remain separate requirements.
 
+After signing a decision in **Compare revisions**, choose **Download evidence ZIP** to keep the exact original, revision and residual WAVs, comparison report and signed decision together. The ZIP carries the displayed reviewer identifier and the audio passage. A recipient can verify the exact bytes with the local app command:
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
+    --verify-listening-evidence "Studio-listening-evidence.zip" \
+    --expect-signer INDEPENDENTLY_OBTAINED_SHA256
+```
+
+The verifier reports the receipt signature, artifact matches and the expected key separately. When the fingerprint is omitted, key trust remains unconfirmed. The reviewer identity is self-declared.
+
 ## Synchronize the same work across pods
 
 ```mermaid

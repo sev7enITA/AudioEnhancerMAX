@@ -2,14 +2,16 @@ from hashlib import sha256
 from io import BytesIO
 import json
 import time
+from zipfile import ZipFile
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi.testclient import TestClient
 import numpy as np
+import pytest
 import soundfile as sf
 
 from app.main import app
-from app.services import project_studio as studio
+from app.services import project_studio as studio, studio_listening_package
 from app.services.studio_comparison import PCM24_SCALE
 
 
@@ -113,6 +115,27 @@ def test_comparison_matches_timeline_samples_with_effect_state(tmp_path, monkeyp
     assert (claim["original_revision"], claim["revision"]) == (2, 3)
     assert claim["audio_sha256"] == {key: item["sha256"] for key, item in evidence["files"].items()}
     assert (claim["first_frame"], claim["end_frame_exclusive"]) == (first, last)
+    package_url = review_url + "?bundle=true"
+    assert client.get(package_url, headers={"Origin": "https://example.net"}).status_code == 403
+    package = client.get(package_url)
+    assert package.status_code == 200 and package.headers["content-type"] == "application/zip"
+    path = tmp_path / "listening-evidence.zip"
+    path.write_bytes(package.content)
+    with ZipFile(path) as archive:
+        assert set(archive.namelist()) == set(studio_listening_package.MEMBERS)
+        assert archive.read("report.json") == report.content
+        assert json.loads(archive.read("listening-decision.json")) == envelope
+        contents = {name: archive.read(name) for name in archive.namelist()}
+    fingerprint = envelope["signature"]["fingerprint"]
+    assert studio_listening_package.verify_package(path)["key_trust"] == "unconfirmed"
+    assert studio_listening_package.verify_package(path, fingerprint)["key_trust"] == "expected-key-matched"
+    assert studio_listening_package.verify_package(path, "0" * 64)["key_trust"] == "expected-key-mismatch"
+    with ZipFile(path, "w") as archive:
+        contents["residual.wav"] = contents["residual.wav"][:-1] + bytes([contents["residual.wav"][-1] ^ 1])
+        for name, content in contents.items():
+            archive.writestr(name, content)
+    with pytest.raises(ValueError, match="residual WAV"):
+        studio_listening_package.verify_package(path, fingerprint)
     assert client.get(review_url).json() == envelope
     assert client.post(review_url, json=decision).json() == envelope
     assert client.post(review_url, json={**decision, "decision": "revision-accepted"}).status_code == 409

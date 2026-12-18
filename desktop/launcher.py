@@ -193,6 +193,10 @@ def main() -> int:
         from app.services.studio_handoff import main as verify_handoff
 
         return verify_handoff(sys.argv[2:])
+    if sys.argv[1:2] == ["--verify-listening-evidence"]:
+        from app.services.studio_listening_package import main as verify_listening
+
+        return verify_listening(sys.argv[2:])
     if sys.argv[1:2] == ["--wave-structure"]:
         from app.services.wave_structure import main as inspect_wave
 

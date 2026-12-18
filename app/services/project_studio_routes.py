@@ -6,6 +6,7 @@ from hashlib import sha256
 import logging
 import mimetypes
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 from typing import Literal
 from uuid import uuid4
@@ -23,7 +24,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_audioseal, studio_handoff, studio_similarity
+from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_similarity
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -723,12 +724,30 @@ def listening_decision(request: Request, project_id: studio.IDENTITY, identity: 
 
 
 @router.get("/projects/{project_id}/jobs/{identity}/listening-decision")
-def download_listening_decision(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY):
+def download_listening_decision(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTITY,
+                               bundle: bool = False):
     require_local(request)
     root = operation(studio.project_path, project_id) / "output" / f"{identity}-comparison"
     path = root / "listening-decision.json"
     if not path.is_file() or path.is_symlink():
         raise HTTPException(404, "A signed listening decision is unavailable.")
+    if bundle:
+        if not listening_review_slot.acquire(blocking=False):
+            raise HTTPException(429, "Wait for the current listening decision to finish.")
+        stage = None
+        try:
+            stage = TemporaryDirectory(prefix="aem-studio-listening-")
+            package = Path(stage.name) / "Studio-listening-evidence.zip"
+            operation(studio_listening_package.create_package, root, package)
+        except BaseException:
+            if stage is not None:
+                stage.cleanup()
+            raise
+        finally:
+            listening_review_slot.release()
+        return FileResponse(package, media_type="application/zip", filename=package.name,
+                            background=BackgroundTask(stage.cleanup),
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
     return FileResponse(path, media_type="application/json", filename="Studio-listening-decision.json",
                         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 

@@ -32,6 +32,9 @@ window.aemStudioComparison = function ({snapshot, prepare, render, sign}) {
         field('review-status').textContent = '';
         field('review-receipt').removeAttribute('href');
         field('review-receipt').hidden = true;
+        field('review-package').removeAttribute('href');
+        field('review-package').hidden = true;
+        field('package-scope').hidden = true;
         for (const control of field('review').elements) control.disabled = false;
         for (const button of modes) button.setAttribute('aria-pressed', 'false');
     }
@@ -162,6 +165,9 @@ window.aemStudioComparison = function ({snapshot, prepare, render, sign}) {
             field('review-status').textContent = `Decision signed for r${receipt.claim.original_revision} → r${receipt.claim.revision}. Reviewer identity is self-declared.`;
             field('review-receipt').href = reviewed.review_url;
             field('review-receipt').hidden = false;
+            field('review-package').href = `${reviewed.review_url}?bundle=true`;
+            field('review-package').hidden = false;
+            field('package-scope').hidden = false;
         } catch (error) {
             if (reviewed !== result) return;
             for (const control of field('review').elements) control.disabled = false;
