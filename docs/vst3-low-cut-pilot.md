@@ -25,6 +25,12 @@ The SDK’s MIT license is bundled with the plug-in. Load **AudioEnhancerMAX
 Low Cut** from the host’s VST3 plug-in location. The host saves the versioned
 component state with its project.
 
+Plug-in **0.1.3, build 4** draws its editor using the AppKit window background
+and responds to appearance changes. Bespoke Synth 1.3.0 loaded it through the
+host’s Within process scanner with networking blocked. The external scanner
+failed under that restricted profile. The native editor displayed the cutoff,
+trim and bypass controls. [Bespoke Synth](https://www.bespokesynth.com/)
+
 ## Record the bounce
 
 Export a dry input and its Low Cut bounce as mono or stereo WAV files with
@@ -33,6 +39,13 @@ with no bypass active across the bounce. Sign only the assets intended for
 the handoff. The local Direct app measures the entire bounce against the
 declared fixed-settings replay and requires every sample to fall within the
 format tolerance.
+
+The Bespoke check captured a dry left channel and a processed right channel
+from the same signal. At 48 kHz, a 192,000-frame excerpt at 220 Hz measured
+−4.873 dB with a 100 Hz cutoff and −4 dB trim. Development **4.2.57, build
+4.2.58** signed the demultiplexed WAVs and verified every frame within the
+PCM16 tolerance. The pilot still calls for a 30-minute audio-device check with
+independently operated hosts.
 
 ```sh
 /Applications/AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \

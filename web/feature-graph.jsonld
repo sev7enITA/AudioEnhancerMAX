@@ -5097,8 +5097,8 @@
         "it": "VST3 Low Cut con evidenza firmata del bounce"
       },
       "description": {
-        "en": "Apply the local Low Cut VST3 DSP and output trim in a host, with a native macOS editor. The signed bounce verifier reproduces fixed settings and binds the plug-in, input and rendered audio to a local receipt. Cutoff and bypass changes use a short ramp in the real-time processor.",
-        "it": "Applica il DSP Low Cut VST3 locale e il trim in un host, con editor macOS nativo. Il verificatore del render riproduce le impostazioni fisse e vincola plug-in, input e audio risultante a una ricevuta firmata locale. Le variazioni di frequenza e bypass seguono una breve transizione nel processore in tempo reale."
+        "en": "Apply the local Low Cut VST3 DSP and output trim in a host, with a native macOS editor. The signed bounce verifier reproduces fixed settings and binds the plug-in, input and rendered audio to a local receipt. Cutoff and bypass changes use a short ramp in the real-time processor. Bespoke Synth also rendered a verified 48 kHz capture with the readable native editor.",
+        "it": "Applica il DSP Low Cut VST3 locale e il trim in un host, con editor macOS nativo. Il verificatore del render riproduce le impostazioni fisse e vincola plug-in, input e audio risultante a una ricevuta firmata locale. Le variazioni di frequenza e bypass seguono una breve transizione nel processore in tempo reale. Anche Bespoke Synth ha prodotto una cattura verificata a 48 kHz con l’editor nativo leggibile."
       },
       "motivatedBy": {
         "@id": "#proposal-f20"
@@ -5133,9 +5133,14 @@
       "supportsFormat": {
         "@id": "#f20-artifact"
       },
-      "supportedBy": {
-        "@id": "#f20-audacity-editor-qa"
-      }
+      "supportedBy": [
+        {
+          "@id": "#f20-smooth-transition-qa"
+        },
+        {
+          "@id": "#f20-audacity-editor-qa"
+        }
+      ]
     },
     {
       "@id": "#f20-host-surface",
@@ -5154,6 +5159,9 @@
         },
         {
           "@id": "#f20-vst3-smooth-macos"
+        },
+        {
+          "@id": "#f20-vst3-editor-surface-macos"
         }
       ],
       "description": {
@@ -5221,7 +5229,7 @@
         "@id": "#proposal-f20"
       },
       "build": {
-        "@id": "#macos-direct-4-2-51-4-2-52"
+        "@id": "#macos-direct-4-2-57-4-2-58"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -5229,7 +5237,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f20-smooth-transition-qa"
+          "@id": "#f20-bespoke-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f20"
@@ -6053,6 +6061,70 @@
       ],
       "hashedArtifact": "offline-kit-two-slices.log",
       "dataSHA256": "b57b09900ffecf5ad7b096c30c0c7aaadb8603393acd2e9d47585bb11ea40b6f"
+    },
+    {
+      "@id": "#macos-direct-4-2-57-4-2-58",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.57",
+      "buildNumber": "4.2.58",
+      "distribution": "direct",
+      "revision": "e4147c3",
+      "platform": "macOS",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-vst3-editor-surface-macos",
+      "@type": "Build",
+      "name": {
+        "en": "AudioEnhancerMAX Low Cut VST3",
+        "it": "AudioEnhancerMAX Low Cut VST3"
+      },
+      "version": "0.1.3",
+      "buildNumber": "4",
+      "distribution": "local VST3",
+      "revision": "e4147c3",
+      "platform": "macOS",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-bespoke-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Low Cut editor and capture in Bespoke Synth",
+        "it": "Editor Low Cut e acquisizione firmata in Bespoke Synth"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-57-4-2-58"
+      },
+      "observedOn": {
+        "@id": "#f20-host-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f20-control"
+        },
+        {
+          "@id": "#f20-artifact"
+        }
+      ],
+      "reuses": {
+        "@id": "#f20-smooth-transition-qa"
+      },
+      "hashedArtifact": "bespoke-signed-bounce.json",
+      "dataSHA256": "2cd30cc89d1d79341b001e9608fcd4dff6afb9992a14cc192f1fa559db21d20e",
+      "description": {
+        "en": "Bespoke Synth 1.3.0 scanned Low Cut 0.1.3 within its own process under the network-restricted profile. The AppKit surface rendered readable labels against the host. A 192,000-frame excerpt of the 48 kHz host capture measured −4.873 dB at 220 Hz with cutoff at 100 Hz and trim at −4 dB. The signed verifier reproduced every frame within PCM16 tolerance. The external scanner’s failure was observed under the restricted profile. The 30-minute device pilot remains open.",
+        "it": "Bespoke Synth 1.3.0 ha scansionato Low Cut 0.1.3 nel proprio processo con rete bloccata. La superficie AppKit ha reso leggibili le etichette nell’host. Un estratto di 192.000 frame della cattura a 48 kHz ha prodotto −4,873 dB a 220 Hz con frequenza di taglio a 100 Hz e trim a −4 dB. Il verificatore firmato ha riprodotto tutti i frame entro la tolleranza PCM16. Nel profilo restrittivo è stato osservato l’esito negativo dello scanner esterno. Resta aperto il pilota di 30 minuti con dispositivo."
+      }
     }
   ]
 }
