@@ -99,9 +99,9 @@
 <!-- feature-atlas-f08:start -->
 <section id="f08-status" aria-labelledby="f08-review-title">
 <h2 id="f08-review-title">F08 · RIFF and RF64 WAVE structure and local baseline comparison</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.26 build 4.2.27</p>
-<p>Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report. Development 4.2.43 build 4.2.44 maps RF64 ds64 sizes and verifies large files through a local CLI with a full-file SHA-256.</p>
-<p><strong>Next gate</strong> · Additional WAVE variants and independent reference corpus. Validate additional WAVE variants, including BW64, and compare layout results against an independent archive corpus.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.50 build 4.2.51</p>
+<p>Inspect top-level RIFF, RF64 and BW64 WAVE chunks in Verify and compare a saved report. The local command handles extended sizes and computes the exact whole-file SHA-256. BW64 metadata stays in the source file.</p>
+<p><strong>Next gate</strong> · Additional WAVE variants and independent reference corpus. Validate layout coverage against an independent archive corpus, including BW64 with ADM metadata and other WAVE variants. Evaluate format conformance separately.</p>
 <p><a href="feature-atlas.html#f08">Feature Atlas</a> · <a href="feature-graph.html#f08-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f08" hreflang="en">Roadmap milestone</a></p>
 </section>
 <!-- feature-atlas-f08:end -->

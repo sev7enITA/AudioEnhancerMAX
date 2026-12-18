@@ -2478,8 +2478,8 @@
         "it": "Struttura WAVE RIFF e RF64 e confronto locale con un riferimento"
       },
       "description": {
-        "en": "Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report. Development 4.2.43 build 4.2.44 maps RF64 ds64 sizes and verifies large files through a local CLI with a full-file SHA-256.",
-        "it": "Ispeziona i chunk RIFF/WAVE di primo livello e i campi numerici di formato in Verifica. Confronta le variazioni di intestazioni e offset con un report WAV salvato. Development 4.2.43 build 4.2.44 interpreta le dimensioni ds64 di RF64 e verifica file di grandi dimensioni con SHA-256 integrale tramite CLI locale."
+        "en": "Inspect top-level RIFF, RF64 and BW64 WAVE chunks in Verify and compare a saved report. The local command handles extended sizes and computes the exact whole-file SHA-256. BW64 metadata stays in the source file.",
+        "it": "Ispeziona in Verifica i chunk WAVE di primo livello per RIFF, RF64 e BW64 e confronta un report salvato. Il comando locale legge le dimensioni estese e calcola lo SHA-256 integrale. I metadati BW64 restano nel file sorgente."
       },
       "exposedIn": {
         "@id": "#f08-media-verification"
@@ -2548,7 +2548,15 @@
       "platform": "macOS",
       "distribution": "direct",
       "channel": "development",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f08-layout-qa"
+        },
+        {
+          "@id": "#f08-baseline-qa"
+        }
+      ]
     },
     {
       "@id": "#f08-format-coverage-gate",
@@ -2559,8 +2567,8 @@
       },
       "result": "pending",
       "description": {
-        "en": "Validate additional WAVE variants, including BW64, and compare layout results against an independent archive corpus.",
-        "it": "Validare altre varianti WAVE, incluso BW64, e confrontare i risultati strutturali con un corpus di archivi indipendente."
+        "en": "Validate layout coverage against an independent archive corpus, including BW64 with ADM metadata and other WAVE variants. Evaluate format conformance separately.",
+        "it": "Valida la copertura strutturale con un corpus di archivi indipendente, includendo BW64 con metadati ADM e altre varianti WAVE. Valuta separatamente la conformità di formato."
       }
     },
     {
@@ -2577,7 +2585,7 @@
         "@id": "#proposal-f08"
       },
       "build": {
-        "@id": "#macos-direct-4-2-26-4-2-27"
+        "@id": "#macos-direct-4-2-50-4-2-51"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -2585,10 +2593,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f08-layout-qa"
-        },
-        {
-          "@id": "#f08-baseline-qa"
+          "@id": "#f08-bw64-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f08"
@@ -5469,6 +5474,46 @@
       "pilot": {
         "@id": "#f05-voice-rights-pilot"
       }
+    },
+    {
+      "@id": "#macos-direct-4-2-50-4-2-51",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.50",
+      "buildNumber": "4.2.51",
+      "revision": "283be65",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f08-bw64-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "BW64 metadata boundaries and large-file verification",
+        "it": "Confini dei metadati BW64 e verifica di file di grandi dimensioni"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-50-4-2-51"
+      },
+      "observedOn": {
+        "@id": "#f08-media-verification"
+      },
+      "verifies": {
+        "@id": "#f08-bounded-layout"
+      },
+      "description": {
+        "en": "Verify mapped a synthetic two-channel BW64 file with 192,000 audio bytes and an axml chunk, omitting the XML payload from its report and comparing it with an earlier RIFF map. A sparse BW64 fixture with 4,294,967,312 audio bytes matched the EBU libbw64 frame count and an independently calculated whole-file SHA-256 in the signed offline command.",
+        "it": "Verifica ha mappato un BW64 stereo sintetico con 192.000 byte audio e un chunk axml, escludendo il contenuto XML dal report e confrontandolo con una mappa RIFF precedente. Un campione BW64 sparso con 4.294.967.312 byte audio ha coinciso con i frame letti da EBU libbw64 e con lo SHA-256 integrale calcolato a parte usando il comando offline firmato."
+      },
+      "dataSHA256": "a0a17ead7115108f6c6c399256829aee08e06193328855981a32ede37f61965f"
     }
   ]
 }

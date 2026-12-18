@@ -153,14 +153,13 @@
 </section>
 <section id="f08" aria-labelledby="f08-atlas-title">
 <h2 id="f08-atlas-title">F08 · Struttura WAVE RIFF e RF64 e confronto locale con un riferimento</h2>
-<p><strong>QA locale</strong> · macOS Direct Development 4.2.26 build 4.2.27</p>
-<p>Ispeziona i chunk RIFF/WAVE di primo livello e i campi numerici di formato in Verifica. Confronta le variazioni di intestazioni e offset con un report WAV salvato. Development 4.2.43 build 4.2.44 interpreta le dimensioni ds64 di RF64 e verifica file di grandi dimensioni con SHA-256 integrale tramite CLI locale.</p>
-<p><strong>Prossima verifica</strong> · Altre varianti WAVE e corpus di riferimento indipendente. Validare altre varianti WAVE, incluso BW64, e confrontare i risultati strutturali con un corpus di archivi indipendente.</p>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.50 build 4.2.51</p>
+<p>Ispeziona in Verifica i chunk WAVE di primo livello per RIFF, RF64 e BW64 e confronta un report salvato. Il comando locale legge le dimensioni estese e calcola lo SHA-256 integrale. I metadati BW64 restano nel file sorgente.</p>
+<p><strong>Prossima verifica</strong> · Altre varianti WAVE e corpus di riferimento indipendente. Valida la copertura strutturale con un corpus di archivi indipendente, includendo BW64 con metadati ADM e altre varianti WAVE. Valuta separatamente la conformità di formato.</p>
 <p>Offset osservati, lunghezze dichiarate, campi numerici e rilievi sul perimetro.</p>
 <h3>Controlli ed evidenze</h3>
 <ul><li><strong>Analisi con limiti espliciti e minimizzazione dei metadati</strong> Mappa fino a 256 chunk di primo livello senza estrarre il testo broadcast o attraversare i payload annidati.</li></ul>
-<section class="card" id="f08-layout-qa"><div class="card-body"><h3>Casi noti di limiti, padding e copertura</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>I campioni coprivano dimensioni dichiarate, byte di allineamento mancanti, estensione broadcast corta, frame PCM incompleti e limite di 256 chunk.</p></div></section>
-<section class="card" id="f08-baseline-qa"><div class="card-body"><h3>Due strutture WAV confrontate in locale nella build firmata</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Verifica ha rilevato un’estensione broadcast aggiunta e lo spostamento dei dati audio. Il confronto esportato ometteva la descrizione broadcast sintetica. Nessuna richiesta esterna del browser.</p></div></section>
+<section class="card" id="f08-bw64-qa"><div class="card-body"><h3>Confini dei metadati BW64 e verifica di file di grandi dimensioni</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Verifica ha mappato un BW64 stereo sintetico con 192.000 byte audio e un chunk axml, escludendo il contenuto XML dal report e confrontandolo con una mappa RIFF precedente. Un campione BW64 sparso con 4.294.967.312 byte audio ha coinciso con i frame letti da EBU libbw64 e con lo SHA-256 integrale calcolato a parte usando il comando offline firmato.</p></div></section>
 <p><a href="experimental-labs-it.html#f08">Proposta in Experimental Labs</a> · <a href="roadmap.html#f08" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f08-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f08-status">Revisione tecnica DFIR</a></p>
 </section>
 <section id="f09" aria-labelledby="f09-atlas-title">

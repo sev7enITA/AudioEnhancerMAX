@@ -153,14 +153,13 @@
 </section>
 <section id="f08" aria-labelledby="f08-atlas-title">
 <h2 id="f08-atlas-title">F08 · RIFF and RF64 WAVE structure and local baseline comparison</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.26 build 4.2.27</p>
-<p>Inspect top-level RIFF/WAVE chunks and numeric format fields in Verify. Compare observed header and offset changes with a saved WAV report. Development 4.2.43 build 4.2.44 maps RF64 ds64 sizes and verifies large files through a local CLI with a full-file SHA-256.</p>
-<p><strong>Next gate</strong> · Additional WAVE variants and independent reference corpus. Validate additional WAVE variants, including BW64, and compare layout results against an independent archive corpus.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.50 build 4.2.51</p>
+<p>Inspect top-level RIFF, RF64 and BW64 WAVE chunks in Verify and compare a saved report. The local command handles extended sizes and computes the exact whole-file SHA-256. BW64 metadata stays in the source file.</p>
+<p><strong>Next gate</strong> · Additional WAVE variants and independent reference corpus. Validate layout coverage against an independent archive corpus, including BW64 with ADM metadata and other WAVE variants. Evaluate format conformance separately.</p>
 <p>Observed chunk offsets, declared lengths, numeric fields and scope findings.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Bounded parsing and metadata minimization</strong> Map up to 256 top-level chunks without extracting broadcast free text or traversing nested payloads.</li></ul>
-<section class="card" id="f08-layout-qa"><div class="card-body"><h3>Known bounds, padding and coverage cases</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Fixtures covered declared sizes, missing alignment bytes, a short broadcast extension, partial PCM frames and the 256-chunk limit.</p></div></section>
-<section class="card" id="f08-baseline-qa"><div class="card-body"><h3>Signed app compared two WAV layouts locally</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Verify detected an added broadcast extension and the moved audio-data offset. It exported the comparison without the synthetic broadcast description. No external browser request occurred.</p></div></section>
+<section class="card" id="f08-bw64-qa"><div class="card-body"><h3>BW64 metadata boundaries and large-file verification</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Verify mapped a synthetic two-channel BW64 file with 192,000 audio bytes and an axml chunk, omitting the XML payload from its report and comparing it with an earlier RIFF map. A sparse BW64 fixture with 4,294,967,312 audio bytes matched the EBU libbw64 frame count and an independently calculated whole-file SHA-256 in the signed offline command.</p></div></section>
 <p><a href="experimental-labs.html#f08">Labs research proposal</a> · <a href="roadmap.html#f08" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f08-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f08-status">DFIR technical review</a></p>
 </section>
 <section id="f09" aria-labelledby="f09-atlas-title">
