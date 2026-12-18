@@ -174,7 +174,7 @@
     const waveFields = ['tag','channels','sample_rate_hz','byte_rate','block_align','bits_per_sample'];
     const waveMessages = {
         'short-header':'The file ends before the RIFF header.',
-        'unsupported-container':'This container is outside the RIFF/WAVE structure check.',
+        'unsupported-container':'This container is outside the RIFF and RF64 WAVE structure check.',
         'invalid-riff-size':'The declared RIFF size ends inside the header.',
         'truncated-riff':'The declared RIFF extent continues beyond the file.',
         'outside-riff':'Bytes follow the declared RIFF extent.',
@@ -190,6 +190,13 @@
         'multiple-audio-data':'More than one top-level audio data chunk was found.',
         'inconsistent-pcm-format':'The declared PCM geometry is inconsistent.',
         'partial-pcm-frame':'A data chunk ends inside a PCM frame.',
+        'missing-rf64-ds64':'RF64 requires a ds64 chunk immediately after the WAVE header.',
+        'invalid-rf64-ds64-size':'The ds64 size is outside the supported bounds.',
+        'truncated-rf64-ds64':'The ds64 chunk is incomplete.',
+        'invalid-rf64-ds64-table':'The ds64 table count does not match its payload.',
+        'duplicate-rf64-ds64':'A later ds64 chunk makes the RF64 layout ambiguous.',
+        'missing-rf64-size-override':'A chunk has a 64-bit size placeholder without a matching ds64 entry.',
+        'unused-rf64-size-override':'One or more ds64 size overrides had no matching chunk.',
     };
     const number = value => Number.isSafeInteger(value) && value >= 0;
     const chunkGeometry = chunk => [chunk.header_offset, chunk.declared_bytes];
@@ -222,10 +229,10 @@
         waveBaseline.disabled = !structure || !['mapped','findings'].includes(structure.status);
         if (!structure) return;
         const summaries = {
-            'mapped':'The top-level RIFF/WAVE structure was mapped.',
+            'mapped':`The top-level ${structure.container === 'RF64' ? 'RF64' : 'RIFF'}/WAVE structure was mapped.`,
             'findings':'The structure was mapped with findings.',
             'incomplete':'Only part of the structure could be mapped.',
-            'not-covered':'The RIFF/WAVE structure check does not cover this header.',
+            'not-covered':'The WAV structure check does not cover this header.',
         };
         waveStatus.textContent = summaries[structure.status];
         const facts = [];
@@ -234,7 +241,11 @@
         if (structure.broadcast_extension_version !== null) {
             facts.push(`Broadcast extension version ${structure.broadcast_extension_version}`);
         }
-        if (structure.outside_riff_bytes) facts.push(`${structure.outside_riff_bytes} byte(s) outside RIFF`);
+
+        if (structure.rf64) {
+            facts.push(`ds64 declares ${structure.rf64.data_size_bytes} audio byte(s) and ${structure.rf64.sample_count} sample frame(s)`);
+        }
+        if (structure.outside_riff_bytes) facts.push(`${structure.outside_riff_bytes} byte(s) beyond the declared extent`);
         if (facts.length) waveStatus.textContent += ' ' + facts.join(' · ') + '.';
         for (const finding of structure.findings) {
             const message = waveMessages[finding.code] || finding.code;
@@ -246,7 +257,9 @@
     }
 
     function structureChanges(baseline, latest) {
-        const fields = [...waveFields.map(name=>[name,baseline.wave_format?.[name],latest.wave_format?.[name]]),
+        const fields = [['Container',baseline.container,latest.container],
+            ...waveFields.map(name=>[name,baseline.wave_format?.[name],latest.wave_format?.[name]]),
+            ['RF64 ds64 sample count',baseline.rf64?.sample_count,latest.rf64?.sample_count],
             ['Broadcast extension version',baseline.broadcast_extension_version,latest.broadcast_extension_version],
             ['Bytes outside RIFF',baseline.outside_riff_bytes,latest.outside_riff_bytes]];
         const changes = fields.filter(([,a,b])=>a!==b).map(([field,from,to])=>({
@@ -286,11 +299,13 @@
             const baseline = previous?.structure;
             if (!source || baseline?.schema !== 'audioenhancermax.wave-structure/v1'
                 || !['mapped','findings'].includes(baseline.status)
+                || (baseline.container != null && !['RIFF','RF64'].includes(baseline.container))
+                || (baseline.rf64 != null && !/^\d{1,20}$/.test(baseline.rf64.sample_count))
                 || !Array.isArray(baseline.chunks) || baseline.chunks.length > 256 || !baseline.chunks.every(chunkValid)
                 || !waveFields.every(key => baseline.wave_format == null || number(baseline.wave_format[key]))
                 || !number(baseline.outside_riff_bytes)
                 || !(baseline.broadcast_extension_version === null || number(baseline.broadcast_extension_version))) {
-                throw new Error('Choose a report with a complete top-level RIFF/WAVE map.');
+                throw new Error('Choose a report with a complete RIFF or RF64 WAVE map.');
             }
             const changes = structureChanges(baseline,latest.structure);
             waveComparison = {baseline_sha256:source, changes};

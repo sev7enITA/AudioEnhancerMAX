@@ -1,4 +1,5 @@
-"""Known RIFF layout cases for the bounded defensive WAVE inspector."""
+"""Known RIFF and RF64 layout cases for the bounded defensive WAVE inspector."""
+from hashlib import sha256
 import io
 import json
 import struct
@@ -51,7 +52,8 @@ def test_broadcast_header_and_unknown_payload_coverage():
 
 @pytest.mark.parametrize(("data", "status", "code"), [
     (b"RIFF", "not-covered", "short-header"),
-    (wave(chunk(b"fmt ", FMT), container=b"RF64"), "not-covered", "unsupported-container"),
+    (wave(chunk(b"fmt ", FMT), container=b"RIFX"), "not-covered", "unsupported-container"),
+    (wave(chunk(b"fmt ", FMT), container=b"RF64"), "incomplete", "missing-rf64-ds64"),
     (wave(chunk(b"fmt ", FMT), chunk(b"data", b"\0\0")) + b"outside", "findings", "outside-riff"),
     (wave(chunk(b"fmt ", FMT), chunk(b"data", b"\0\0"))[:-1], "incomplete", "truncated-riff"),
     (wave(chunk(b"fmt ", FMT), struct.pack("<4sI", b"data", 14)), "incomplete", "chunk-past-boundary"),
@@ -73,3 +75,64 @@ def test_chunk_cap_has_no_false_completeness():
     assert report["status"] == "incomplete"
     assert len(report["chunks"]) == layout.MAX_CHUNKS
     assert report["findings"] == [{"code": "chunk-limit-reached", "offset": 12 + layout.MAX_CHUNKS * 8}]
+
+
+def rf64_prefix(audio_size, *, extra=(), overrides=(), riff_size=None):
+    table = b"".join(struct.pack("<4sQ", key, value) for key, value in overrides)
+    format_chunk = chunk(b"fmt ", FMT)
+    remainder = format_chunk + b"".join(extra) + struct.pack("<4sI", b"data", layout.RF64_SENTINEL)
+    projected_size = 12 + 8 + layout.DS64.size + len(table) + len(remainder) + audio_size + (audio_size & 1)
+    ds64 = struct.pack("<QQQI", projected_size - 8 if riff_size is None else riff_size,
+                       audio_size, audio_size // 2, len(overrides)) + table
+    return layout.HEADER.pack(b"RF64", layout.RF64_SENTINEL, b"WAVE") + chunk(b"ds64", ds64) + remainder
+
+
+def test_rf64_valid_sizes_and_table_in_verify_and_path(tmp_path):
+    details = struct.pack("<4sI", b"JUNK", layout.RF64_SENTINEL) + b"ABC\0"
+    wav = rf64_prefix(8, extra=(details,), overrides=((b"JUNK", 3),)) + bytes(8)
+    report = inspect(wav)
+    assert report["status"] == "mapped"
+    assert report["scope"] == "rf64-wave-top-level-v1"
+    assert report["rf64"]["data_size_bytes"] == "8"
+    assert report["rf64"]["table_entries"] == 1
+    assert [row["declared_bytes"] for row in report["chunks"]] == [40, 16, 3, 8]
+    response = CLIENT.post(ENDPOINT, content=wav, headers=BINARY)
+    assert response.status_code == 200 and response.json()["structure"] == report
+    path = tmp_path / "secret source filename.wav"
+    path.write_bytes(wav)
+    evidence = layout.inspect_path(path)
+    assert evidence["asset"] == {"sha256": sha256(wav).hexdigest(), "size_bytes": len(wav)}
+    assert evidence["structure"] == report
+    assert str(path) not in json.dumps(evidence)
+
+
+def test_rf64_sparse_file_beyond_32_bit_offset(tmp_path):
+    audio_bytes = 2**32 + 8
+    header = rf64_prefix(audio_bytes)
+    path = tmp_path / "sparse.wav"
+    with path.open("wb") as stream:
+        stream.write(header)
+        stream.truncate(len(header) + audio_bytes)
+    with path.open("rb") as stream:
+        report = layout.inspect(stream, path.stat().st_size)
+    assert report["status"] == "mapped"
+    assert report["declared_end_exclusive"] == len(header) + audio_bytes
+    assert report["chunks"][-1]["declared_bytes"] == audio_bytes
+    assert report["rf64"]["sample_count"] == str(audio_bytes // 2)
+
+
+def test_rf64_invalid_override_and_exact_large_numbers():
+    missing = struct.pack("<4sI", b"JUNK", layout.RF64_SENTINEL)
+    report = inspect(rf64_prefix(4, extra=(missing,)) + bytes(4))
+    assert report["status"] == "incomplete"
+    assert report["findings"][0]["code"] == "missing-rf64-size-override"
+    absurd_size = 2**63 - 1
+    report = inspect(rf64_prefix(8, riff_size=absurd_size) + bytes(8))
+    assert report["status"] == "incomplete"
+    assert report["rf64"]["riff_size_bytes"] == str(absurd_size)
+    assert report["declared_end_exclusive"] == str(absurd_size + 8)
+    inconsistent = bytearray(rf64_prefix(8) + bytes(8))
+    struct.pack_into("<I", inconsistent, 44, 1)
+    report = inspect(inconsistent)
+    assert report["status"] == "incomplete"
+    assert report["findings"] == [{"code": "invalid-rf64-ds64-table", "offset": 12}]

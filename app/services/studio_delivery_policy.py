@@ -82,7 +82,7 @@ def render_archive(project: dict, destination: Path, fmt: str, progress) -> tupl
             structure = wave_structure.inspect(stream, candidate.stat().st_size)
         geometry = structure["wave_format"] or {}
         evidence = evaluate(ARCHIVE, "delivery", {
-            "layout": structure["status"],
+            "layout": structure["status"] if structure["container"] == "RIFF" else "not-covered",
             "format_tag": geometry.get("tag"),
             "sample_rate_hz": geometry.get("sample_rate_hz"),
             "channels": geometry.get("channels"),

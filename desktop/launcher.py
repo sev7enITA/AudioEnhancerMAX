@@ -185,6 +185,10 @@ def main() -> int:
         from app.services.offline_inventory import main as verify_inventory
 
         return verify_inventory(sys.argv[2:])
+    if sys.argv[1:2] == ["--wave-structure"]:
+        from app.services.wave_structure import main as inspect_wave
+
+        return inspect_wave(sys.argv[2:])
     if sys.argv[1:2] == ["--c2pa-csr"]:
         if _distribution_channel() == "app-store":
             raise SystemExit("C2PA Keychain enrollment is available in the direct Mac build.")
