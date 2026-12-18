@@ -764,7 +764,11 @@
         "it": "Audio Custody Case in Finder"
       },
       "identifier": "com.fabriziodegni.audioenhancermax.finder.custody-case",
-      "command": "Audio Custody Case"
+      "command": "Audio Custody Case",
+      "description": {
+        "en": "Select the copies in Finder, Control-click the group, then choose Quick Actions and Audio Custody Case. Finder creates cases in Downloads. Select a case to verify it, or select a case in Downloads with more F01 copies to append.",
+        "it": "Seleziona le copie in Finder, fai Control-clic sul gruppo e scegli Audio Custody Case in Azioni rapide. Finder crea il fascicolo in Download. Seleziona un fascicolo per verificarlo oppure selezionalo in Download insieme ad altre copie F01 per aggiungerle."
+      }
     },
     {
       "@id": "#custody-case-cli",
@@ -773,7 +777,11 @@
         "en": "Offline case verifier and CLI",
         "it": "CLI e verificatore offline del fascicolo"
       },
-      "command": "aem-custody-case"
+      "command": "aem-custody-case",
+      "description": {
+        "en": "Create, append to or verify a case locally. Use --expect-signer and --expect-checkpoint with fingerprints received separately.",
+        "it": "Crea, aggiorna o verifica il fascicolo in locale. Usa --expect-signer e --expect-checkpoint con le impronte ricevute separatamente."
+      }
     },
     {
       "@id": "#f02-case-package",
@@ -911,7 +919,7 @@
       "channel": "development",
       "version": "4.2.21",
       "buildNumber": "4.2.22",
-      "revision": "d67f436",
+      "revision": "e9f0f78",
       "publicDistribution": "unreleased"
     },
     {
@@ -959,6 +967,9 @@
         },
         {
           "@id": "#f02-atomic-append-qa"
+        },
+        {
+          "@id": "#f02-finder-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f02"
@@ -1051,6 +1062,44 @@
       "description": {
         "en": "A batch with a valid F01 copy followed by an invalid one left the previous two checkpoints and three sources in place. Duplicate acquisitions and a different case key were rejected. A held write lock blocked an overlapping reader and writer.",
         "it": "Un lotto con una copia F01 valida seguita da una non valida ha lasciato disponibili i due checkpoint e le tre sorgenti precedenti. Sono state rifiutate acquisizioni duplicate e una chiave diversa. Il blocco in scrittura ha impedito lettura e scrittura concorrenti."
+      }
+    },
+    {
+      "@id": "#f02-finder-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Finder intake and independent verification",
+        "it": "Acquisizione Finder e riscontro indipendente"
+      },
+      "result": "passed",
+      "scope": "local-qa",
+      "recordedOn": "2026-12-18",
+      "fixture": "distinct-synthetic-wavs",
+      "build": {
+        "@id": "#macos-direct-4-2-21-4-2-22"
+      },
+      "verifies": [
+        {
+          "@id": "#f02-source-binding"
+        },
+        {
+          "@id": "#f02-pin"
+        }
+      ],
+      "observedOn": [
+        {
+          "@id": "#finder-custody-case"
+        },
+        {
+          "@id": "#custody-case-cli"
+        }
+      ],
+      "sourceCount": 3,
+      "eventCount": 3,
+      "checkpointCount": 1,
+      "description": {
+        "en": "The Finder context menu created a case with three synthetic F01 packages, three admission events and one signed checkpoint. The signed verifier independently read that case with network access denied and confirmed both expected fingerprints shown by the Finder action.",
+        "it": "Il menu contestuale di Finder ha creato un fascicolo con tre pacchetti F01 sintetici, tre eventi di ingresso e un checkpoint firmato. Il verificatore firmato ha letto lo stesso fascicolo con la rete negata e confermato entrambe le impronte attese mostrate dall’azione Finder."
       }
     }
   ]
