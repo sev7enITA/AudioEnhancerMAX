@@ -1509,6 +1509,9 @@
         },
         {
           "@id": "#f05-studio-surface"
+        },
+        {
+          "@id": "#f05-verify-conversation-report"
         }
       ],
       "produces": [
@@ -1532,6 +1535,9 @@
         },
         {
           "@id": "#f05-signed-conversation-report"
+        },
+        {
+          "@id": "#f05-conversation-verification-result"
         }
       ],
       "supportsFormat": {
@@ -1555,10 +1561,13 @@
         }
       ],
       "description": {
-        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command. An independently signed response can return per-clip listening decisions to the sender for the exact handoff. Dialogue voice conversations can also export signed session reports for independent offline verification.",
-        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline. Una risposta con firma indipendente restituisce al mittente le decisioni di ascolto per clip sul passaggio esatto. Le conversazioni vocali di Dialogue possono esportare report di sessione firmati per la verifica offline indipendente."
+        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command. An independently signed response can return per-clip listening decisions to the sender for the exact handoff. Dialogue voice conversations can also export signed session reports for independent offline verification. Open a received report in Verify to compare an expected key and export the verification result.",
+        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline. Una risposta con firma indipendente restituisce al mittente le decisioni di ascolto per clip sul passaggio esatto. Le conversazioni vocali di Dialogue possono esportare report di sessione firmati per la verifica offline indipendente. Apri un report ricevuto in Verifica per confrontare la chiave attesa ed esportare l’esito."
       },
       "supportedBy": [
+        {
+          "@id": "#f05-verify-conversation-ui-qa"
+        },
         {
           "@id": "#f05-signed-conversation-qa"
         },
@@ -5823,6 +5832,79 @@
         "it": "Due turni italiani e due inglesi con microfono sintetico hanno ripreso il contesto. I byte dei JSON scaricati coincidevano con i report salvati. Il verificatore firmato senza rete e con la sola area temporanea scrivibile ha confrontato le impronte di origine ricavate separatamente, rifiutato i frame alterati e segnalato una chiave diversa. Sul Mac di prova i quattro turni software hanno reso il primo audio fra 2,85 e 3,12 secondi dalla fine del parlato."
       },
       "dataSHA256": "57080e8919143ddc95323008e7979e7d9747a91a3bd6e7ff622175271924a7e8"
+    },
+    {
+      "@id": "#macos-direct-4-2-56-4-2-57",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.56",
+      "buildNumber": "4.2.57",
+      "revision": "bd7fd01",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-verify-conversation-report",
+      "@type": "Surface",
+      "name": {
+        "en": "Verify a signed Dialogue report",
+        "it": "Verifica di un report Dialogue firmato"
+      },
+      "description": {
+        "en": "Open a received report in Verify and supply an expected signing-key fingerprint, if independently available. The local inspector shows separate outcomes for signature and key trust.",
+        "it": "Apri un report ricevuto in Verifica e, se disponibile da una fonte indipendente, indica l’impronta della chiave. Il controllo locale mostra separatamente firma e fiducia nella chiave."
+      },
+      "reuses": {
+        "@id": "#f05-signed-conversation-report"
+      },
+      "produces": {
+        "@id": "#f05-conversation-verification-result"
+      }
+    },
+    {
+      "@id": "#f05-conversation-verification-result",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Dialogue report verification result",
+        "it": "Esito di verifica del report Dialogue"
+      },
+      "description": {
+        "en": "The downloadable JSON records the received file fingerprint, the observed and optional expected signing-key fingerprints and their comparison.",
+        "it": "Il JSON scaricabile registra l’impronta del file ricevuto, le impronte della chiave osservata e di quella eventualmente attesa, e il loro confronto."
+      }
+    },
+    {
+      "@id": "#f05-verify-conversation-ui-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Verify tested Dialogue report and trust states",
+        "it": "Verifica firmata ha provato report e stati di fiducia"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-56-4-2-57"
+      },
+      "observedOn": {
+        "@id": "#f05-verify-conversation-report"
+      },
+      "verifies": {
+        "@id": "#f05-private-evidence"
+      },
+      "produces": {
+        "@id": "#f05-conversation-verification-result"
+      },
+      "description": {
+        "en": "Chromium and WebKit verified the signed package in the strict Offline profile at 375 and 1,440 px. The UI showed unconfirmed, matching and differing key states, exported the actual verification result and rejected changed report contents. The same workspace still verified the original BW64 fixture.",
+        "it": "Chromium e WebKit hanno verificato il report firmato nel profilo Offline restrittivo a 375 e 1.440 px. L’interfaccia ha mostrato chiave non confermata, coincidente e diversa, esportato l’esito e rifiutato il report alterato. La stessa area ha verificato anche il campione BW64 originale."
+      },
+      "dataSHA256": "7f5ea23608b51f8ea4647d1e8b2bf0fa49b91ca1d2e1e7f9f4d0a57603f38a56"
     }
   ]
 }
