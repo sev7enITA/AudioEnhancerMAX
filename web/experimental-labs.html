@@ -178,6 +178,15 @@
 <details class="card" data-effort="2" data-phase="P1" data-score="80" id="f09">
 <summary><span class="card-title">F09 · Versioned media policies and delivery preflight</span>
 <span class="card-meta"><span class="card-phase">P1 · Initial pilot</span><span>80/100</span><span>2–4 person-weeks</span></span></summary>
+<!-- feature-atlas-f09:start -->
+<div class="card-body" aria-label="F09 · Versioned Studio delivery policy">
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.27 build 4.2.28</p>
+<p>Run archive WAV preflight on the current revision. Selected policy checks gate delivery, and the report retains the version, rule results and SHA-256.</p>
+<p><strong>Next gate</strong> · Additional delivery profiles and independent checks. Pilot separate BWF, podcast and subtitle profiles and compare results across supported platforms.</p>
+<p><a href="feature-atlas.html#f09">Feature Atlas</a> · <a href="feature-graph.html#f09-macos-direct">Explore the feature graph</a> · <a href="roadmap.html#f09" hreflang="en">Roadmap milestone</a></p>
+<h3>Original research proposal</h3>
+</div>
+<!-- feature-atlas-f09:end -->
 <div class="card-body"><p>Declarative profiles for BWF, podcast delivery, subtitles, and archives. Run technical preflight before export, retain reproducible results, and attach the policy.</p><dl><dt>Source</dt><dd>MediaConch, OpenSCAP, Lynis, SIFT</dd><dt>Acceptance criteria</dt><dd>Reproduce 100% of expected checks on Mac and Linux for supported policies. Target zero silent bypasses of mandatory exception handling.</dd><dt>Finder, CLI and other apps</dt><dd>Provide “Check delivery” as a Quick Action or Shortcut, a CLI for editorial pipelines, and machine-readable JSON listing failed rules for other apps.</dd><dt>Comparison</dt><dd><a href="https://mediaarea.net/MediaConch">MediaConch</a> already offers policy and conformance checks, especially for archival formats. AudioEnhancerMAX would apply Studio’s checks to the exact final revision.</dd></dl><a class="card-anchor" href="#f09">Link to proposal F09</a></div>
 </details>
 <details class="card" data-effort="3" data-phase="P1" data-score="92" id="f10">

@@ -29,7 +29,7 @@
 <p class="lede">Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
 <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
 <div class="actions">
-<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="#f07">F07 · Minimized Studio audio delivery</a><a class="button" href="#f08">F08 · WAV structure and local baseline comparison</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
+<a class="button button-primary" href="feature-graph.html#f01-macos-direct">Explore the feature graph</a><a class="button" href="#evidence">Controls and evidence</a><a class="button" href="#f02">F02 · Multi-source audio custody case</a><a class="button" href="#f03">F03 · Aligned residual comparison in Studio</a><a class="button" href="#f04">F04 · Offline audio copy verification</a><a class="button" href="#f05">F05 · Local Dialogue and Studio governance</a><a class="button" href="#f06">F06 · Offline launch and signed environment inventory</a><a class="button" href="#f07">F07 · Minimized Studio audio delivery</a><a class="button" href="#f08">F08 · WAV structure and local baseline comparison</a><a class="button" href="#f09">F09 · Versioned Studio delivery policy</a><a class="button" href="feature-graph.jsonld" download="feature-graph.jsonld">Download JSON-LD</a>
 </div>
 </header>
 <div class="layout">
@@ -174,9 +174,20 @@
 <section class="card" id="f08-baseline-qa"><div class="card-body"><h3>Signed app compared two WAV layouts locally</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Verify detected an added broadcast extension and the moved audio-data offset. It exported the comparison without the synthetic broadcast description. No external browser request occurred.</p></div></section>
 <p><a href="experimental-labs.html#f08">Labs research proposal</a> · <a href="roadmap.html#f08" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f08-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f08-status">DFIR technical review</a></p>
 </section>
+<section id="f09" aria-labelledby="f09-atlas-title">
+<h2 id="f09-atlas-title">F09 · Versioned Studio delivery policy</h2>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.27 build 4.2.28</p>
+<p>Run archive WAV preflight on the current revision. Selected policy checks gate delivery, and the report retains the version, rule results and SHA-256.</p>
+<p><strong>Next gate</strong> · Additional delivery profiles and independent checks. Pilot separate BWF, podcast and subtitle profiles and compare results across supported platforms.</p>
+<p>Validate requested format and an audible timeline, then check the candidate RIFF layout, PCM geometry and mix overload before release.</p>
+<h3>Controls and evidence</h3>
+<ul><li><strong>Revision-bound preflight and rendered-file checks</strong> Validate requested format and an audible timeline, then check the candidate RIFF layout, PCM geometry and mix overload before release.</li></ul>
+<section class="card" id="f09-policy-evidence"><div class="card-body"><h3>FLAC blocked, WAV passed six rendered-file checks</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>A signed Mac build blocked FLAC under the selected WAV policy. The WAV passed six checks, and its report bound the revision, policy hash and downloaded file hash.</p></div></section>
+<p><a href="experimental-labs.html#f09">Labs research proposal</a> · <a href="roadmap.html#f09" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f09-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f09-status">DFIR technical review</a></p>
+</section>
 </article>
 <aside class="toc" aria-label="Feature Atlas"><strong>Feature Atlas</strong><ul>
-<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li>
+<li><a href="#availability">Public availability</a></li><li><a href="#relations">Feature relationships</a></li><li><a href="#evidence">Controls and evidence</a></li><li><a href="#f02">F02</a></li><li><a href="#f03">F03</a></li><li><a href="#f04">F04</a></li><li><a href="#f05">F05</a></li><li><a href="#f06">F06</a></li><li><a href="#f07">F07</a></li><li><a href="#f08">F08</a></li><li><a href="#f09">F09</a></li>
 </ul></aside>
 </div>
 </main>

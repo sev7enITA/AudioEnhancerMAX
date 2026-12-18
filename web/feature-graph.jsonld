@@ -2604,6 +2604,149 @@
         "en": "Verify detected an added broadcast extension and the moved audio-data offset. It exported the comparison without the synthetic broadcast description. No external browser request occurred.",
         "it": "Verifica ha rilevato un’estensione broadcast aggiunta e lo spostamento dei dati audio. Il confronto esportato ometteva la descrizione broadcast sintetica. Nessuna richiesta esterna del browser."
       }
+    },
+    {
+      "@id": "#proposal-f09",
+      "@type": "Proposal",
+      "name": {
+        "en": "Versioned media policies and delivery preflight",
+        "it": "Policy media versionate e controllo prima della consegna"
+      },
+      "identifier": "F09",
+      "priority": "P1",
+      "motivates": {
+        "@id": "#studio-versioned-delivery-policy"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f09"
+    },
+    {
+      "@id": "#studio-versioned-delivery-policy",
+      "@type": "Feature",
+      "name": {
+        "en": "Versioned Studio delivery policy",
+        "it": "Policy di consegna Studio versionata"
+      },
+      "description": {
+        "en": "Run archive WAV preflight on the current revision. Selected policy checks gate delivery, and the report retains the version, rule results and SHA-256.",
+        "it": "Esegui il controllo di preflight per il WAV di archivio sulla revisione corrente. La policy governa la consegna e il report conserva versione, risultati e SHA-256."
+      },
+      "exposedIn": {
+        "@id": "#f09-studio-policy"
+      },
+      "governedBy": [
+        {
+          "@id": "#f09-output-gate"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f09-output-gate"
+      },
+      "localMilestone": {
+        "@id": "#f09-macos-direct"
+      }
+    },
+    {
+      "@id": "#f09-studio-policy",
+      "@type": "Surface",
+      "name": {
+        "en": "Studio export policy selector",
+        "it": "Selettore delle policy di export Studio"
+      },
+      "description": {
+        "en": "Choose standard export or the archive WAV policy.",
+        "it": "Seleziona l’export standard o la policy WAV di archivio."
+      }
+    },
+    {
+      "@id": "#f09-output-gate",
+      "@type": "Control",
+      "name": {
+        "en": "Revision-bound preflight and rendered-file checks",
+        "it": "Preflight legato alla revisione e controlli sul file prodotto"
+      },
+      "description": {
+        "en": "Validate requested format and an audible timeline, then check the candidate RIFF layout, PCM geometry and mix overload before release.",
+        "it": "Verifica formato e timeline udibile, poi controlla struttura RIFF, formato PCM e sovraccarico del mix sul file candidato prima della consegna."
+      }
+    },
+    {
+      "@id": "#macos-direct-4-2-27-4-2-28",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.27",
+      "buildNumber": "4.2.28",
+      "revision": "63e947b",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f09-more-delivery-profiles",
+      "@type": "Gate",
+      "name": {
+        "en": "Additional delivery profiles and independent checks",
+        "it": "Altri profili di consegna e verifica indipendente"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Pilot separate BWF, podcast and subtitle profiles and compare results across supported platforms.",
+        "it": "Prova profili separati per BWF, podcast e sottotitoli e confronta i risultati sulle piattaforme supportate."
+      }
+    },
+    {
+      "@id": "#f09-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F09 · Studio delivery preflight",
+        "it": "F09 · Preflight della consegna Studio"
+      },
+      "feature": {
+        "@id": "#studio-versioned-delivery-policy"
+      },
+      "proposal": {
+        "@id": "#proposal-f09"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-27-4-2-28"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f09-more-delivery-profiles"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f09-policy-evidence"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f09"
+    },
+    {
+      "@id": "#f09-policy-evidence",
+      "@type": "Evidence",
+      "name": {
+        "en": "FLAC blocked, WAV passed six rendered-file checks",
+        "it": "FLAC bloccato, WAV conforme ai sei controlli sul file"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-27-4-2-28"
+      },
+      "verifies": {
+        "@id": "#f09-output-gate"
+      },
+      "observedOn": {
+        "@id": "#f09-studio-policy"
+      },
+      "description": {
+        "en": "A signed Mac build blocked FLAC under the selected WAV policy. The WAV passed six checks, and its report bound the revision, policy hash and downloaded file hash.",
+        "it": "La build firmata Mac ha bloccato il FLAC con la policy WAV attiva. Il WAV ha superato sei controlli e il report ha legato revisione, hash della policy e hash del file scaricato."
+      }
     }
   ]
 }
