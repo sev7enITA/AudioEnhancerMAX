@@ -2,11 +2,27 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/features.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/linux.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/linux-it.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/release-4.html</loc>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/download.html</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/podcast-cleanup-mac.html</loc>
@@ -18,7 +34,7 @@
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/status.html</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html</loc>
@@ -26,11 +42,11 @@
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/support.html</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/privacy.html</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/accessibility.html</loc>
@@ -38,21 +54,63 @@
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/governance.html</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/resources.html</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/risorse.html</loc>
-    <lastmod>2026-10-27</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/governance-it.html</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-21</lastmod>
   </url>
-  <url><loc>https://www.fabriziodegni.com/AudioEnhancerMAX/press.html</loc><lastmod>2026-10-27</lastmod></url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/press.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/feedback.html</loc>
+    <lastmod>2026-11-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/companion.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/comparison.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/confronto.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/release-4-1-18.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/changelog-mac-app-store-4-1-18.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/changelog-mac-app-store-4-1-18-it.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/changelog-companion-ios-1-0.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/changelog-companion-ios-1-0-it.html</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url><loc>https://www.fabriziodegni.com/AudioEnhancerMAX/cai-ecosystem.html</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://www.fabriziodegni.com/AudioEnhancerMAX/cai-ecosystem-zh.html</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://www.fabriziodegni.com/AudioEnhancerMAX/cai-ecosystem-it.html</loc><lastmod>2026-12-09</lastmod></url>
   <url>
     <loc>https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html</loc>
     <lastmod>2026-12-18</lastmod>
