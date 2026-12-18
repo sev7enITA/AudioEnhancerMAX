@@ -298,15 +298,14 @@
 </section>
 <section id="f20" aria-labelledby="f20-atlas-title">
 <h2 id="f20-atlas-title">F20 · Low Cut VST3 with signed bounce evidence</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.45 build 4.2.46</p>
-<p>Run a native mono or stereo Low Cut VST3 in a compatible host. Use the local Direct CLI to reproduce a fixed preset and sign evidence binding the finished bounce to the original WAV, plug-in fingerprint and measured sample differences.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.46 build 4.2.47</p>
+<p>Apply the local Low Cut VST3 DSP and output trim in a host, with a native macOS editor. The signed bounce verifier reproduces fixed settings and binds the plug-in, input and rendered audio to a local receipt.</p>
 <p><strong>Next gate</strong> · Independent real-time DAW and device pilot. Run a 30-minute real-time session in two qualified DAWs with an audio device, record underruns and verify latency and automation at supported configurations.</p>
 <p>Records the two WAV hashes, plug-in identity and its code-directory hash, fixed preset, declared host and replay error.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Exact input and bounce binding with independently pinned receipt key</strong> Signing requires a full-length replay within its PCM tolerance. A separate local verification checks the two WAV digests and keeps key trust distinct from a cryptographically valid signature.</li>
 <li><strong>Local execution</strong> The supported acquisition uses local storage. The receiving verifier can run offline.</li></ul>
-<section class="card" id="f20-host-qa"><div class="card-body"><h3>Signed VST3 validated and rendered locally</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Steinberg validator passed 47 checks. Audacity 4.0.2 registered the signed effect under a local sandbox. Pedalboard reproduced mono and stereo reference output at 44.1, 48 and 96 kHz in six offline cases.</p></div></section>
-<section class="card" id="f20-bounce-qa"><div class="card-body"><h3>Signed exact-file receipt after full pass replay</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Mac app checked a 144,000-frame stereo PCM24 bounce against the 70 Hz, −3 dB fixed setting. Maximum sample difference was 1.19 × 10⁻⁷. The app refused a different output and verified both WAVs and the expected signer locally.</p></div></section>
+<section class="card" id="f20-audacity-editor-qa"><div class="card-body"><h3>Offline Audacity editor, applied effect and signed WAV replay</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Audacity 4.0.2 loaded the signed Low Cut VST3 0.1.1, exposed cutoff, trim and bypass, and rendered a 100 Hz, −4 dB edit with networking denied. The 144,000-frame stereo float WAV matched a separate fixed-settings reference within 7.45 × 10⁻⁹ full scale. The development app signed the exact input and output hashes and verified both with a supplied key fingerprint. The same plug-in passed 47 Steinberg checks and 28 fixed-setting Pedalboard comparisons.</p></div></section>
 <p><a href="experimental-labs.html#f20">Labs research proposal</a> · <a href="roadmap.html#f20" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f20-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f20-status">DFIR technical review</a></p>
 </section>
 </article>

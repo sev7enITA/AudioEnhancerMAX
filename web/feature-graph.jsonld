@@ -4944,7 +4944,15 @@
       "platform": "macOS",
       "distribution": "direct",
       "channel": "development",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f20-host-qa"
+        },
+        {
+          "@id": "#f20-bounce-qa"
+        }
+      ]
     },
     {
       "@id": "#f20-vst3-macos",
@@ -4986,8 +4994,8 @@
         "it": "VST3 Low Cut con evidenza firmata del bounce"
       },
       "description": {
-        "en": "Run a native mono or stereo Low Cut VST3 in a compatible host. Use the local Direct CLI to reproduce a fixed preset and sign evidence binding the finished bounce to the original WAV, plug-in fingerprint and measured sample differences.",
-        "it": "Usa il VST3 nativo Low Cut mono o stereo in un host compatibile. La CLI Direct locale riproduce un preset fisso e firma una prova che lega il bounce finito al WAV di origine, all’impronta del plug-in e alle differenze misurate sui campioni."
+        "en": "Apply the local Low Cut VST3 DSP and output trim in a host, with a native macOS editor. The signed bounce verifier reproduces fixed settings and binds the plug-in, input and rendered audio to a local receipt.",
+        "it": "Applica il DSP Low Cut VST3 locale e il trim in un host, con editor macOS nativo. Il verificatore del render riproduce le impostazioni fisse e vincola plug-in, input e audio risultante a una ricevuta firmata locale."
       },
       "motivatedBy": {
         "@id": "#proposal-f20"
@@ -5031,12 +5039,17 @@
         "it": "Plug-in per host VST3 locale"
       },
       "command": "AudioEnhancerMAX Low Cut",
-      "build": {
-        "@id": "#f20-vst3-macos"
-      },
+      "build": [
+        {
+          "@id": "#f20-vst3-macos"
+        },
+        {
+          "@id": "#f20-vst3-editor-macos"
+        }
+      ],
       "description": {
-        "en": "A native audio callback applies the versioned Low Cut, output trim and bypass parameters. The plug-in reports zero buffered samples of latency.",
-        "it": "Il callback audio nativo applica i parametri versionati di taglio delle basse frequenze, guadagno e bypass. Il plug-in dichiara zero campioni di latenza di buffering."
+        "en": "Load the signed Low Cut pilot in a local VST3 host. The macOS editor exposes cutoff, trim and bypass through native controls.",
+        "it": "Carica il pilota Low Cut firmato in un host VST3 locale. L’editor macOS espone frequenza, trim e bypass nei controlli nativi."
       }
     },
     {
@@ -5099,7 +5112,7 @@
         "@id": "#proposal-f20"
       },
       "build": {
-        "@id": "#macos-direct-4-2-45-4-2-46"
+        "@id": "#macos-direct-4-2-46-4-2-47"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -5107,10 +5120,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f20-host-qa"
-        },
-        {
-          "@id": "#f20-bounce-qa"
+          "@id": "#f20-audacity-editor-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f20"
@@ -5173,6 +5183,66 @@
         "en": "The signed Mac app checked a 144,000-frame stereo PCM24 bounce against the 70 Hz, −3 dB fixed setting. Maximum sample difference was 1.19 × 10⁻⁷. The app refused a different output and verified both WAVs and the expected signer locally.",
         "it": "L’app Mac firmata ha verificato un bounce stereo PCM24 di 144.000 frame con preset fisso a 70 Hz e −3 dB. La differenza massima era 1,19 × 10⁻⁷. L’app ha rifiutato un altro output e verificato in locale i due WAV e il firmatario atteso."
       }
+    },
+    {
+      "@id": "#macos-direct-4-2-46-4-2-47",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.46",
+      "buildNumber": "4.2.47",
+      "revision": "7959389",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-vst3-editor-macos",
+      "@type": "Build",
+      "name": {
+        "en": "AudioEnhancerMAX Low Cut VST3",
+        "it": "AudioEnhancerMAX Low Cut VST3"
+      },
+      "version": "0.1.1",
+      "buildNumber": "2",
+      "revision": "7959389",
+      "platform": "macOS",
+      "distribution": "local VST3",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-audacity-editor-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Offline Audacity editor, applied effect and signed WAV replay",
+        "it": "Editor Audacity offline, effetto applicato e riproduzione WAV firmata"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-46-4-2-47"
+      },
+      "observedOn": {
+        "@id": "#f20-host-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f20-control"
+        },
+        {
+          "@id": "#f20-artifact"
+        }
+      ],
+      "description": {
+        "en": "Audacity 4.0.2 loaded the signed Low Cut VST3 0.1.1, exposed cutoff, trim and bypass, and rendered a 100 Hz, −4 dB edit with networking denied. The 144,000-frame stereo float WAV matched a separate fixed-settings reference within 7.45 × 10⁻⁹ full scale. The development app signed the exact input and output hashes and verified both with a supplied key fingerprint. The same plug-in passed 47 Steinberg checks and 28 fixed-setting Pedalboard comparisons.",
+        "it": "Audacity 4.0.2 ha caricato Low Cut VST3 0.1.1 firmato, mostrato frequenza, trim e bypass e applicato 100 Hz e −4 dB con rete disabilitata. Il WAV stereo float da 144.000 frame ha coinciso con un riferimento indipendente entro 7,45 × 10⁻⁹ del fondo scala. L’app Development ha firmato gli hash esatti dei due file e li ha verificati con un’impronta chiave fornita separatamente. Lo stesso plug-in ha superato 47 controlli Steinberg e 28 confronti Pedalboard a impostazioni fisse."
+      },
+      "dataSHA256": "29eab20523102da25a7acca1eae6729f301c1b01808fee09322d0640e308c173"
     }
   ]
 }
