@@ -1510,6 +1510,9 @@
         },
         {
           "@id": "#f05-license-declaration"
+        },
+        {
+          "@id": "#f05-signed-reviewer-receipt"
         }
       ],
       "supportsFormat": {
@@ -1533,11 +1536,11 @@
         }
       ],
       "description": {
-        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes.",
-        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip."
+        "en": "Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision. Studio’s reviewer preflight in Development 4.2.39 build 4.2.40 covers generated voice sources carried only in the package, including muted and unused takes. Development 4.2.44 build 4.2.45 can also sign the exact reviewer ZIP and provide a separate offline verification command.",
+        "it": "Registra ruolo, modello e runtime osservati, licenza e ambito dichiarati per le battute di Dialogue. Lega le decisioni esplicite all’audio generato e traccia la decisione di origine e quelle distinte sulle clip di Studio. Il controllo di consegna di Studio in Development 4.2.39 build 4.2.40 include le voci presenti solo nel pacchetto, anche se mute o fuori dalle clip. Development 4.2.44 build 4.2.45 firma anche lo ZIP esatto di consegna e offre un comando di verifica offline."
       },
       "supportedBy": {
-        "@id": "#f05-reviewer-preflight-qa"
+        "@id": "#f05-signed-handoff-qa"
       }
     },
     {
@@ -4861,6 +4864,72 @@
         }
       ],
       "dataSHA256": "300a791d79d4d14f1bfa33516b2d66a0f77bed8ccf5545a5b84ce6e04a116db1"
+    },
+    {
+      "@id": "#macos-direct-4-2-44-4-2-45",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.44",
+      "buildNumber": "4.2.45",
+      "revision": "ea9a05d",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f05-signed-reviewer-receipt",
+      "@type": "Artifact",
+      "name": {
+        "en": "Signed reviewer delivery receipt",
+        "it": "Ricevuta firmata della consegna al revisore"
+      },
+      "description": {
+        "en": "Links an exact Studio ZIP to a revision, the local voice preflight and operator declaration fingerprints.",
+        "it": "Lega uno ZIP di Studio esatto alla revisione, al preflight delle voci e alle impronte della dichiarazione del responsabile."
+      }
+    },
+    {
+      "@id": "#f05-signed-handoff-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed bilingual Studio reviewer exchange in isolated stores",
+        "it": "Consegna bilingue firmata in archivi Studio isolati"
+      },
+      "description": {
+        "en": "The signed Studio build held two sources declared for local review. A separate pair of synthetic QA clips with operator-declared scope produced a signed ZIP. Another local store verified the ZIP and supplied key fingerprint, reopened two clips, and recorded a separate scripted reviewer decision. Actual authorization and a named human review are pending.",
+        "it": "Studio firmato ha sospeso due sorgenti dichiarate per sola revisione locale. Altre due clip sintetiche di collaudo con ambito dichiarato hanno prodotto uno ZIP firmato. Un archivio locale distinto ha verificato ZIP e impronta della chiave, ha riaperto due clip e ha registrato una decisione simulata. Autorizzazione effettiva e revisione umana nominativa restano aperte."
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-44-4-2-45"
+      },
+      "observedOn": {
+        "@id": "#f05-studio-surface"
+      },
+      "consumes": {
+        "@id": "#f05-reviewer-preflight-qa"
+      },
+      "produces": {
+        "@id": "#f05-signed-reviewer-receipt"
+      },
+      "verifies": [
+        {
+          "@id": "#f05-declared-license"
+        },
+        {
+          "@id": "#f05-bound-decisions"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "dataSHA256": "ce5ef55ee4c3de960337efd0fd58eee09fdf29253de735bf61d7c3bb6e7f250a"
     }
   ]
 }
