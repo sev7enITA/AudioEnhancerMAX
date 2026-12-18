@@ -186,13 +186,13 @@
 </section>
 <section id="f11" aria-labelledby="f11-atlas-title">
 <h2 id="f11-atlas-title">F11 · Consegna AudioSeal per il parlato generato in Studio</h2>
-<p><strong>QA locale</strong> · macOS Direct Development 4.2.36 build 4.2.37</p>
-<p>Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante.</p>
+<p><strong>QA locale</strong> · macOS Direct Development 4.2.52 build 4.2.53</p>
+<p>Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante. Verifica può misurare il segnale in un intervallo scelto del WAV PCM e vincolarlo all’hash integrale.</p>
 <p><strong>Prossima verifica</strong> · Robustezza e ascolto indipendenti su un corpus rappresentativo. Misura rilevamento, falsi positivi e udibilità su parlato reale e trasformazioni. Limita la dichiarazione alla coppia di modelli e al segnale misurato.</p>
 <p>Il report non firmato collega revisione, WAV originale e marcato, evidenze del render, coppia di modelli e misure del detector.</p>
 <h3>Controlli ed evidenze</h3>
 <ul><li><strong>Consegna esplicita, modelli vincolati e PCM verificato</strong> La coppia ONNX opzionale fissata controlla il derivato. Il marker fisso non contiene identificatori privati. L’app verifica al campione gli intervalli non marcati.</li></ul>
-<section class="card" id="f11-local-qa"><div class="card-body"><h3>Consegna IT/EN da Studio firmato e misure per codec</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Studio firmato ha prodotto un WAV separato per due clip IT/EN sintetizzate in locale. Il detector ha misurato oltre il 99,8% dei campioni sopra soglia in tutte e tre le finestre nei controlli WAV, MP3 e AAC. Fuori dalle finestre il PCM era identico.</p></div></section>
+<section class="card" id="f11-late-window-qa"><div class="card-body"><h3>Verify firmato ha misurato una finestra AudioSeal avanzata</h3><p><strong>Superato in QA locale</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>Sul campione sintetico con analisi avviata a 35 secondi, il detector fissato ha superato la soglia per il 95,774% dei campioni marcati e il 7,708% di quelli equivalenti senza marcatura. Verifica ha conservato l’hash integrale e i frame esatti e ha segnalato una richiesta oltre la fine del WAV. I valori riguardano una singola coppia di prova.</p></div></section>
 <p><a href="experimental-labs-it.html#f11">Proposta in Experimental Labs</a> · <a href="roadmap.html#f11" hreflang="en">Tappa della roadmap</a> · <a href="feature-graph-it.html#f11-macos-direct">Esplora il grafo delle funzionalità</a> · <a href="experimental-labs-dfir-it.html#f11-status">Revisione tecnica DFIR</a></p>
 </section>
 <section id="f12" aria-labelledby="f12-atlas-title">

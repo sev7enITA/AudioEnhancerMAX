@@ -186,13 +186,13 @@
 </section>
 <section id="f11" aria-labelledby="f11-atlas-title">
 <h2 id="f11-atlas-title">F11 · AudioSeal delivery for locally generated Studio speech</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.36 build 4.2.37</p>
-<p>Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.52 build 4.2.53</p>
+<p>Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM. Verify can measure the signal in a selected PCM WAV time window and bind it to the whole-file hash.</p>
 <p><strong>Next gate</strong> · Independent robustness and listening on a representative corpus. Measure detection, false positives and audibility over real speech and transformations. Keep the watermark claim scoped to the paired model and measured signal.</p>
 <p>The unsigned report binds the exact saved revision, source and marked WAV, rendered evidence, model pair and detector measurements.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Explicit delivery, pinned model pair and checked PCM</strong> Optional pinned ONNX models check the marked derivative. The fixed marker carries no private identifiers. The app verifies the unmarked intervals sample for sample.</li></ul>
-<section class="card" id="f11-local-qa"><div class="card-body"><h3>Signed Studio IT/EN delivery and codec measurements</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed Studio UI produced a separate WAV for two locally synthesized IT/EN clips. The detector measured more than 99.8% of samples above the signal threshold in all three windows across WAV, MP3 and AAC smoke checks. PCM was identical outside those windows.</p></div></section>
+<section class="card" id="f11-late-window-qa"><div class="card-body"><h3>Signed Verify measured a late AudioSeal window</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>On synthetic audio starting the check at 35 seconds, the pinned detector scored 95.774% of marked samples above the signal threshold and 7.708% in the unmarked counterpart. Verify retained the entire file hash and exact source frame bounds and reported an explicit result when asked for a start beyond the WAV. These values describe one paired fixture.</p></div></section>
 <p><a href="experimental-labs.html#f11">Labs research proposal</a> · <a href="roadmap.html#f11" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f11-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f11-status">DFIR technical review</a></p>
 </section>
 <section id="f12" aria-labelledby="f12-atlas-title">

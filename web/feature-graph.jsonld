@@ -4351,7 +4351,12 @@
       "platform": "macOS",
       "distribution": "direct",
       "channel": "development",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f11-local-qa"
+        }
+      ]
     },
     {
       "@id": "#proposal-f11",
@@ -4378,8 +4383,8 @@
         "it": "Consegna AudioSeal per il parlato generato in Studio"
       },
       "description": {
-        "en": "Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM.",
-        "it": "Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante."
+        "en": "Create a separate WAV and measure the AudioSeal mark in mix windows containing locally generated Studio dialogue. Preserve the surrounding PCM. Verify can measure the signal in a selected PCM WAV time window and bind it to the whole-file hash.",
+        "it": "Crea un WAV separato e misura la marcatura AudioSeal nelle porzioni del mix con Dialogue generato in locale. Conserva il PCM circostante. Verifica può misurare il segnale in un intervallo scelto del WAV PCM e vincolarlo all’hash integrale."
       },
       "motivatedBy": {
         "@id": "#proposal-f11"
@@ -4387,9 +4392,14 @@
       "partialCoverageOf": {
         "@id": "#proposal-f11"
       },
-      "exposedIn": {
-        "@id": "#f11-surface"
-      },
+      "exposedIn": [
+        {
+          "@id": "#f11-surface"
+        },
+        {
+          "@id": "#f11-verify-window"
+        }
+      ],
       "dependsOn": [
         {
           "@id": "#dialogue-studio-ai-governance"
@@ -4410,6 +4420,9 @@
       },
       "localMilestone": {
         "@id": "#f11-macos-direct"
+      },
+      "supportedBy": {
+        "@id": "#f11-local-qa"
       }
     },
     {
@@ -4476,7 +4489,7 @@
         "@id": "#proposal-f11"
       },
       "build": {
-        "@id": "#macos-direct-4-2-36-4-2-37"
+        "@id": "#macos-direct-4-2-52-4-2-53"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -4484,7 +4497,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f11-local-qa"
+          "@id": "#f11-late-window-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f11"
@@ -5588,6 +5601,61 @@
         "it": "Il plug-in nativo ha superato 47 controlli Steinberg e 28 confronti a impostazioni fisse. In Pedalboard il passaggio sintetico al bypass ha distribuito un salto di 0,5 del fondo scala su circa 5 ms a 44,1, 48 e 96 kHz. Il replay stereo firmato a impostazioni fisse su 144.000 frame ha coinciso entro 7,45 × 10⁻⁹ del fondo scala. Resta da verificare l’affidabilità con dispositivo audio."
       },
       "dataSHA256": "2853d23ad1f50cccdb7da6d23d8f65c67bf1487bdca6c05e7a783add49f07bb4"
+    },
+    {
+      "@id": "#macos-direct-4-2-52-4-2-53",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.52",
+      "buildNumber": "4.2.53",
+      "revision": "213fb02",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f11-verify-window",
+      "@type": "Surface",
+      "name": {
+        "en": "Verify AudioSeal window",
+        "it": "Finestra AudioSeal in Verifica"
+      },
+      "description": {
+        "en": "Choose a PCM WAV start time for up to 10 seconds of experimental AudioSeal measurement. The report binds exact source frames to the full input-file hash.",
+        "it": "Scegli un tempo iniziale nel WAV PCM per misurare fino a 10 secondi. Il report vincola i frame esatti all’hash dell’intero file ricevuto."
+      }
+    },
+    {
+      "@id": "#f11-late-window-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Verify measured a late AudioSeal window",
+        "it": "Verify firmato ha misurato una finestra AudioSeal avanzata"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-52-4-2-53"
+      },
+      "observedOn": {
+        "@id": "#f11-verify-window"
+      },
+      "verifies": {
+        "@id": "#f11-control"
+      },
+      "reuses": {
+        "@id": "#f11-local-qa"
+      },
+      "description": {
+        "en": "On synthetic audio starting the check at 35 seconds, the pinned detector scored 95.774% of marked samples above the signal threshold and 7.708% in the unmarked counterpart. Verify retained the entire file hash and exact source frame bounds and reported an explicit result when asked for a start beyond the WAV. These values describe one paired fixture.",
+        "it": "Sul campione sintetico con analisi avviata a 35 secondi, il detector fissato ha superato la soglia per il 95,774% dei campioni marcati e il 7,708% di quelli equivalenti senza marcatura. Verifica ha conservato l’hash integrale e i frame esatti e ha segnalato una richiesta oltre la fine del WAV. I valori riguardano una singola coppia di prova."
+      },
+      "dataSHA256": "d9a97b5d55c9698742cd5b81d3f6cc9314953501018da36aeb839e552e790ef6"
     }
   ]
 }
