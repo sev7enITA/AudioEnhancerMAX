@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Service
+Name=Verify AudioEnhancerMAX copy
+Name[it]=Verifica copia AudioEnhancerMAX
+ServiceTypes=KonqPopupMenu/Plugin
+MimeType=inode/directory;
+Actions=VerifyF01;
+X-KDE-Protocols=file
+X-KDE-RequiredNumberOfUrls=1
+X-KDE-Priority=TopLevel
+
+[Desktop Action VerifyF01]
+Name=Verify AudioEnhancerMAX copy
+Name[it]=Verifica copia AudioEnhancerMAX
+Icon=emblem-checked
+Exec=verify_f01_dolphin.py -- %u

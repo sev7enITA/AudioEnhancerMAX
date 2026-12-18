@@ -23,5 +23,29 @@ filesystem paths and audio from the output. The receipt covers the data fork
 and locally recorded custody events. The output supplies no certification of
 the source recording, examiner, original recording time or transfer.
 
-This pilot addresses the receipt format. Linux desktop packages, file-manager
-actions and acceptance on two physical x86-64 hosts are separate F14 gates.
+## Optional Dolphin action
+
+The experimental adapter needs Dolphin with KDE Frameworks 5.85 or newer,
+KDialog, and the CLI requirements above. Install per user from a trusted copy
+of this repository. Ensure `~/.local/bin` is on the Dolphin session's
+`PATH`.
+
+```sh
+kde_data_dir=${XDG_DATA_HOME:-"$HOME/.local/share"}
+install -d "$HOME/.local/bin" "$kde_data_dir/kio/servicemenus"
+install -m 755 scripts/verify_f01.py scripts/verify_f01_dolphin.py "$HOME/.local/bin/"
+install -m 755 packaging/linux/aem-verified-copy.desktop "$kde_data_dir/kio/servicemenus/"
+```
+
+Open Dolphin and choose **Verify AudioEnhancerMAX copy** for a single local
+package directory. Linux reports package directories as regular directories, so
+the action is listed on local folders and requires the `.aemverifiedcopy`
+extension at launch. Supply a signer fingerprint from an independent source,
+or leave it blank for an explicit unconfirmed result. The dialog displays audio
+integrity, receipt signature, custody chain, and signer trust separately. It
+creates no trust record and writes no receipt or audio. Remove the installed
+service file and two scripts to uninstall the action.
+
+The development pilot verified the actual Dolphin action and KDialog result
+in an isolated Alpine Linux x86-64 graphical guest. Two physical Linux
+desktop hosts and distribution packaging remain to be qualified.
