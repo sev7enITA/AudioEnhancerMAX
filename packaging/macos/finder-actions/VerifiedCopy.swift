@@ -70,6 +70,7 @@ enum VerifiedCopy {
         var signature = Signature.unchecked
         var signerSHA256: String?
         var receipt: Receipt?
+        var receiptSHA256: String?
         var detail: String?
 
         func trust(expected: String?) -> Trust {
@@ -114,7 +115,7 @@ enum VerifiedCopy {
         }
     }
 
-    private static func checkPOSIX(_ result: Int32) throws -> Int32 {
+    static func checkPOSIX(_ result: Int32) throws -> Int32 {
         guard result >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         return result
     }
@@ -138,7 +139,7 @@ enum VerifiedCopy {
         }
     }
 
-    private static func requireLocal(_ descriptor: Int32) throws {
+    static func requireLocal(_ descriptor: Int32) throws {
         var volume = statfs()
         _ = try checkPOSIX(fstatfs(descriptor, &volume))
         guard volume.f_flags & UInt32(MNT_LOCAL) != 0 else { throw Failure.unsupportedVolume }
@@ -148,9 +149,9 @@ enum VerifiedCopy {
         bytes.map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func sha256(_ data: Data) -> String { digest(SHA256.hash(data: data)) }
+    static func sha256(_ data: Data) -> String { digest(SHA256.hash(data: data)) }
 
-    private static func encode<T: Encodable>(_ value: T) throws -> Data {
+    static func encode<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(value)
@@ -179,7 +180,7 @@ enum VerifiedCopy {
                    closeOnDealloc: true)
     }
 
-    private static func openWrite(_ parent: Int32, _ name: String) throws -> FileHandle {
+    static func openWrite(_ parent: Int32, _ name: String) throws -> FileHandle {
         FileHandle(fileDescriptor: try checkPOSIX(openat(parent, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)),
                    closeOnDealloc: true)
     }
@@ -272,7 +273,7 @@ enum VerifiedCopy {
         }
     }
 
-    private static func withLocalDirectory<T>(_ directory: URL, check: (Int32) throws -> T) throws -> T {
+    static func withLocalDirectory<T>(_ directory: URL, check: (Int32) throws -> T) throws -> T {
         try requireLocalPath(directory)
         let folder = try checkPOSIX(open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC))
         defer { close(folder) }
@@ -309,11 +310,11 @@ enum VerifiedCopy {
                      eventsVerified: receipt.events.count)
     }
 
-    private static func assess(_ folder: Int32) -> Assessment {
+    static func assess(_ folder: Int32) -> Assessment {
         var result = Assessment()
         let raw: Data
         do {
-            raw = try readReceipt(folder)
+            raw = try readStable(folder, receiptName, maximumBytes: 64 * 1024)
         } catch Failure.invalidReceipt {
             result.signature = .invalid
             result.detail = "The receipt exceeds the size limit or changed during the read."
@@ -322,6 +323,7 @@ enum VerifiedCopy {
             result.detail = "The local receipt could not be read."
             return result
         }
+        result.receiptSHA256 = sha256(raw)
         guard let envelope = try? JSONDecoder().decode(Envelope.self, from: raw),
               envelope.algorithm == "Ed25519",
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: envelope.publicKey),
@@ -354,21 +356,50 @@ enum VerifiedCopy {
         return result
     }
 
-    private static func readReceipt(_ folder: Int32) throws -> Data {
-        let reader = try openRead(folder, receiptName)
+    static func readStable(_ folder: Int32, _ name: String, maximumBytes: Int) throws -> Data {
+        let reader = try openRead(folder, name)
         defer { try? reader.close() }
-        let maximumBytes = 64 * 1024
         let before = try state(reader.fileDescriptor)
         guard before.info.st_size <= maximumBytes,
               let raw = try reader.read(upToCount: maximumBytes + 1), raw.count == before.info.st_size else {
             throw Failure.invalidReceipt
         }
         var current = stat()
-        _ = try checkPOSIX(fstatat(folder, receiptName, &current, AT_SYMLINK_NOFOLLOW))
+        _ = try checkPOSIX(fstatat(folder, name, &current, AT_SYMLINK_NOFOLLOW))
         guard try state(reader.fileDescriptor) == before, FileState(info: current) == before else {
             throw Failure.invalidReceipt
         }
         return raw
+    }
+
+    /// Stage only the exact F01 evidence covered by its v1 receipt.
+    static func archive(from source: URL, prepare: (Receipt) throws -> Int32) throws -> Assessment {
+        try withLocalDirectory(source) { folder in
+            let original = assess(folder)
+            guard original.integrity == .matches, let receipt = original.receipt,
+                  let receiptDigest = original.receiptSHA256 else { throw Failure.invalidReceipt }
+            let target = try prepare(receipt)
+            defer { close(target) }
+
+            let receiptBytes = try readStable(folder, receiptName, maximumBytes: 64 * 1024)
+            guard sha256(receiptBytes) == receiptDigest else { throw Failure.sourceChanged }
+            let reader = try openRead(folder, receipt.copyFilename)
+            defer { try? reader.close() }
+            let before = try state(reader.fileDescriptor)
+            guard before.info.st_size == receipt.copy.bytes else { throw Failure.copyMismatch }
+            let writer = try openWrite(target, receipt.copyFilename)
+            defer { try? writer.close() }
+            let copied = try stream(reader, limit: receipt.copy.bytes, into: writer)
+            guard copied == receipt.copy, try state(reader.fileDescriptor) == before else { throw Failure.copyMismatch }
+            try writer.synchronize()
+            let evidence = try openWrite(target, receiptName)
+            defer { try? evidence.close() }
+            try evidence.write(contentsOf: receiptBytes)
+            try evidence.synchronize()
+            let archived = assess(target)
+            guard archived.integrity == .matches, archived.receiptSHA256 == receiptDigest else { throw Failure.copyMismatch }
+            return archived
+        }
     }
 
     private static func validateCustody(_ envelope: Envelope) throws -> Receipt {

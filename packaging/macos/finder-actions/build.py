@@ -11,6 +11,12 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parent
 PACKAGE_TYPE = "com.fabriziodegni.audioenhancermax.verified-copy-package"
 PACKAGE_EXTENSION = "aemverifiedcopy"
+CASE_TYPE = "com.fabriziodegni.audioenhancermax.custody-case"
+CASE_EXTENSION = "aemcustodycase"
+DOCUMENT_PACKAGES = (
+    (PACKAGE_TYPE, PACKAGE_EXTENSION, "AudioEnhancerMAX Verified Copy"),
+    (CASE_TYPE, CASE_EXTENSION, "AudioEnhancerMAX Custody Case"),
+)
 SWIFT_EXTENSION_FLAGS = [
     "xcrun", "swiftc", "-O", "-application-extension", "-target", "arm64-apple-macos13.0",
     "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain",
@@ -34,6 +40,15 @@ COPY_ACTIVATION = (
     '$item.attachments.@count == 1 AND SUBQUERY($item.attachments, $attachment, '
     'ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.folder" OR '
     f'ANY $attachment.registeredTypeIdentifiers == "{PACKAGE_TYPE}").@count == 1).@count == 1'
+)
+
+CASE_ACTIVATION = (
+    'extensionItems.@count > 0 AND SUBQUERY(extensionItems, $item, $item.attachments.@count > 0 AND '
+    'SUBQUERY($item.attachments, $attachment, '
+    'ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.folder" OR '
+    f'ANY $attachment.registeredTypeIdentifiers == "{PACKAGE_TYPE}" OR '
+    f'ANY $attachment.registeredTypeIdentifiers == "{CASE_TYPE}").@count == $item.attachments.@count'
+    ').@count == extensionItems.@count'
 )
 
 PRIVACY = {
@@ -85,22 +100,23 @@ def extension_info(app_info, suffix, title, executable):
 
 def register_package(contents, info):
     exported = info.setdefault("UTExportedTypeDeclarations", [])
-    if not any(item.get("UTTypeIdentifier") == PACKAGE_TYPE for item in exported):
-        exported.append({
-            "UTTypeIdentifier": PACKAGE_TYPE,
-            "UTTypeDescription": "AudioEnhancerMAX Verified Copy",
-            "UTTypeConformsTo": ["com.apple.package", "public.content"],
-            "UTTypeTagSpecification": {"public.filename-extension": [PACKAGE_EXTENSION]},
-        })
     document_types = info.setdefault("CFBundleDocumentTypes", [])
-    if not any(PACKAGE_TYPE in item.get("LSItemContentTypes", []) for item in document_types):
-        document_types.append({
-            "CFBundleTypeName": "AudioEnhancerMAX Verified Copy",
-            "CFBundleTypeRole": "Viewer",
-            "LSHandlerRank": "Alternate",
-            "LSItemContentTypes": [PACKAGE_TYPE],
-            "LSTypeIsPackage": True,
-        })
+    for identifier, suffix, title in DOCUMENT_PACKAGES:
+        if not any(item.get("UTTypeIdentifier") == identifier for item in exported):
+            exported.append({
+                "UTTypeIdentifier": identifier,
+                "UTTypeDescription": title,
+                "UTTypeConformsTo": ["com.apple.package", "public.content"],
+                "UTTypeTagSpecification": {"public.filename-extension": [suffix]},
+            })
+        if not any(identifier in item.get("LSItemContentTypes", []) for item in document_types):
+            document_types.append({
+                "CFBundleTypeName": title,
+                "CFBundleTypeRole": "Viewer",
+                "LSHandlerRank": "Alternate",
+                "LSItemContentTypes": [identifier],
+                "LSTypeIsPackage": True,
+            })
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))
 
 
@@ -156,6 +172,40 @@ def build(app: Path, identity: str) -> None:
             },
         }
         install_extension(staging / "VerifiedCopyPreview.appex", preview, preview_info, plugins, identity, read_only)
+
+        case_action = staging / "CustodyCaseAction"
+        case_sources = [str(SOURCE / name) for name in
+                        ("AudioFacts.swift", "VerifiedCopy.swift", "CustodySigningKey.swift", "CustodyCase.swift")]
+        subprocess.run([
+            *SWIFT_EXTENSION_FLAGS, "-o", str(case_action), *case_sources, str(SOURCE / "CustodyCaseAction.swift"),
+        ], check=True)
+        case_info = extension_info(info, "finder.custody-case", "Audio Custody Case", case_action)
+        case_info["NSExtension"] = {
+            "NSExtensionPointIdentifier": "com.apple.ui-services",
+            "NSExtensionPrincipalClass": "CustodyCaseActionController",
+            "NSExtensionAttributes": {
+                "NSExtensionServiceAllowsFinderPreviewItem": True,
+                "NSExtensionServiceFinderPreviewLabel": "Audio Custody Case",
+                "NSExtensionServiceRoleType": "NSExtensionServiceRoleTypeViewer",
+                "NSExtensionActivationRule": CASE_ACTIVATION,
+            },
+        }
+        case_entitlements = staging / "custody-case-entitlements.plist"
+        case_rights = plistlib.loads(read_only.read_bytes())
+        case_rights["com.apple.security.files.downloads.read-write"] = True
+        case_entitlements.write_bytes(plistlib.dumps(case_rights))
+        install_extension(staging / "CustodyCaseAction.appex", case_action, case_info, plugins, identity, case_entitlements)
+
+        case_cli = contents / "MacOS" / "aem-custody-case"
+        subprocess.run([
+            "xcrun", "swiftc", "-O", "-target", "arm64-apple-macos13.0", "-o", str(case_cli),
+            *case_sources, str(SOURCE / "CustodyCaseCLI.swift"),
+        ], check=True)
+        subprocess.run([
+            "codesign", "--force", f"--sign={identity}", "--options", "runtime",
+            *(["--timestamp"] if identity != "-" else []), str(case_cli),
+        ], check=True)
+        subprocess.run(["codesign", "--verify", "--strict", str(case_cli)], check=True)
 
         verifier = contents / "MacOS" / "aem-verify-copy"
         subprocess.run([
