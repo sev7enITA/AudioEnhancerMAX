@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#11141a">
+  <title>Governance audio e forense | AudioEnhancerMAX Experimental Labs</title>
+  <meta name="description" content="Una roadmap di ricerca per conservare la sorgente, documentare le modifiche e verificare la consegna. Per ogni proposta trovi pratica di riferimento, impatto, criteri di collaudo e integrazioni macOS.">
+  <link rel="canonical" href="https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html">
+  <link rel="icon" type="image/svg+xml" href="img/icons/aem-mark.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Governance audio e forense | AudioEnhancerMAX Experimental Labs">
+  <meta property="og:description" content="Una roadmap di ricerca per conservare la sorgente, documentare le modifiche e verificare la consegna. Per ogni proposta trovi pratica di riferimento, impatto, criteri di collaudo e integrazioni macOS.">
+  <meta property="og:url" content="https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html">
+  <meta property="og:image" content="https://www.fabriziodegni.com/AudioEnhancerMAX/img/social-preview.png">
+  <meta property="og:locale" content="it_IT">
+  <link rel="stylesheet" href="experimental-labs.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Governance audio e forense", "description": "Una roadmap di ricerca per conservare la sorgente, documentare le modifiche e verificare la consegna. Per ogni proposta trovi pratica di riferimento, impatto, criteri di collaudo e integrazioni macOS.", "inLanguage": "it", "datePublished": "2026-12-18", "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html", "isPartOf": {"@type": "WebSite", "name": "AudioEnhancerMAX", "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/"}}</script>
+  <script src="experimental-labs.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenuto">Vai al contenuto</a>
+  <header class="site-header">
+    <div class="wrap header-wrap">
+      <a class="brand" href="./"><img src="img/icons/aem-mark.svg" width="32" height="32" alt="">AudioEnhancerMAX</a>
+      <nav class="site-nav" aria-label="Navigazione del sito"><a href="experimental-labs.html" aria-current="page">Experimental Labs</a><a href="roadmap.html">Roadmap</a><a href="governance-it.html">Governance</a></nav>
+    </div>
+  </header>
+  <main class="wrap" id="contenuto" tabindex="-1">
+    <header class="hero">
+      <p class="breadcrumb">Experimental Labs · 18 dicembre 2026</p>
+      <h1>Governance audio e forense</h1>
+      <p class="lede">Una roadmap di ricerca per conservare la sorgente, documentare le modifiche e verificare la consegna. Per ogni proposta trovi pratica di riferimento, impatto, criteri di collaudo e integrazioni macOS.</p>
+      <div class="actions"><a class="button button-primary" href="#catalogo">Esplora le 20 proposte</a><a class="button" href="experimental-labs-dfir.html">Leggi la revisione tecnica</a><a class="button" href="experimental-labs-dfir.csv" download>Scarica la matrice CSV</a></div>
+    </header>
+    <div class="layout">
+      <article class="body"><div><section id="quadro"><h2>Quadro di lavoro</h2><p>Adotterei come primo prodotto un flusso di <strong>consegna audio verificabile da Finder alla seconda postazione</strong>. La persona che riceve il file deve poter verificare i byte consegnati, la sorgente dichiarata, le trasformazioni, le decisioni umane, la parte sintetica e le lacune rimaste. La stessa evidenza deve poter accompagnare un file lavorato in Studio, in una DAW o in un’app di montaggio.</p>
+<p>La baseline distingue macOS diretto pubblico 4.2.7 build 4.2.8 e collaudo di sviluppo 4.2.17 build 4.2.18. Riutilizzerei le due Quick Actions Finder, File Identity, Capsule, preflight, confronto di revisioni, firma/verifica C2PA e le ricevute locali di Dialogue. Il confronto con le distribuzioni riguarda i pattern trasferibili e la verifica dei file già acquisiti. Imaging, write blocker del dispositivo e acquisizione di sistema restano attività del laboratorio a monte. <a href="experimental-labs-dfir.html">Analisi originale e riscontri</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/docs/features.md">Baseline del prodotto</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/packaging/macos/finder-actions/build.py">Finder Actions già implementate</a></p>
+<ul>
+<li>Il punteggio da 0 a 100 è una <strong>valutazione di priorità</strong>, non un risultato sperimentale o una quota di mercato. Cinque voti da 1 a 5 per governance, utilità operativa, differenziazione documentabile, riuso da altre app e fattibilità. Formula <code>7G + 5U + 4D + 2I + 2F</code>. Il CSV contiene tutti i voti. Un prerequisito di sicurezza e conformità può essere P0 anche con un punteggio minore di una feature P1.</li>
+<li>Le soglie in tabella sono <strong>obiettivi di collaudo</strong>, da confermare con gli utenti e i file del pilot. Le stime sono settimane-persona di implementazione e collaudo per il perimetro descritto, dopo disponibilità del contratto dati comune. Il riuso rende le stime non additive. Gare, qualificazione, procurement, certificazioni o distribuzione pubblica richiedono stime separate.</li>
+<li><strong>Misurato oggi sul motore Finder esistente.</strong> Su Apple M3 Max, macOS 27.3 e WAV sintetico mono 48 kHz da 10 minuti/57.600.044 byte, la prima chiamata ha impiegato <strong>32,46 ms</strong> per ispezione e <strong>36,83 ms</strong> per SHA-256. Nelle sette ripetizioni successive, mediane <strong>0,38 ms</strong> e <strong>36,58 ms</strong>. Hash identico a un calcolo indipendente 8/8. È una prova microbenchmark del codice Swift in un helper da riga di comando, con cache del sistema applicabile ai risultati. Apertura del Finder, accesso a volume esterno e UI della Quick Action non sono inclusi. Questo dato serve a scegliere il budget di latenza del pulsante, senza stimare tempi per media o dischi diversi. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/packaging/macos/finder-actions/AudioFacts.swift">Codice misurato</a></li>
+<li><strong>Misurato nel lavoro precedente.</strong> 44 test mirati passati su Verify, Content Credentials e consegna per revisione. Nel benchmark Dialogue il primo audio software è arrivato in 2,81–3,75 s su quattro turni. Questi dati appartengono alla build esistente. <a href="experimental-labs-dfir.html">Verifica precedente</a> · <a href="experimental-labs-dfir.html#baseline-verificata-nel-prodotto">Benchmark Dialogue</a></li>
+</ul>
+</section>
+<section class="feature-section" id="catalogo">
+  <h2>Le 20 proposte</h2>
+  <p>Apri una scheda per leggere fonte del modello operativo, impatto, criteri di prova, confronto e modalità d’integrazione.</p>
+  <div class="toolbar" id="labs-controls" hidden>
+    <div class="fields">
+      <label>Cerca nelle proposte <input id="feature-search" type="search" placeholder="Es. Finder, residuo, C2PA"></label>
+      <label>Fase <select id="feature-phase"><option value="">Tutte le fasi</option><option value="P0">P0 · Fondazioni</option><option value="P1">P1 · Primo rilascio pilota</option><option value="P2">P2 · Integrazioni successive</option><option value="Ricerca">Ricerca · Ricerca</option></select></label>
+      <label>Ordina per <select id="feature-order"><option value="roadmap">Sequenza della roadmap</option><option value="score">Punteggio</option><option value="effort">Sforzo stimato</option></select></label>
+    </div>
+    <div class="toolbar-bottom"><p id="feature-count" role="status">20 proposte</p><div>
+      <button id="feature-reset" type="button">Azzera filtri</button>
+      <button id="feature-expand" type="button">Apri i dettagli visibili</button>
+    </div></div>
+  </div>
+  <div id="labs-features">
+    <details class="card" id="f01" data-phase="P0" data-score="96" data-effort="2">
+      <summary><span class="card-title">F01 · Acquisizione verificata e copia di custodia</span>
+        <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>96/100</span><span>2–4 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Import RAW, copia privata atomica, SHA-256, stato di protezione e origine dichiarata. Conservazione dei byte ricevuti e ripartenza sicura.</p><dl><dt>Origine</dt><dd>CAINE, DRIFT, PALADIN, Tsurugi</dd><dt>Criterio di collaudo</dt><dd>100% dei file acquisiti con hash sorgente/copia coincidente. Zero scritture sulla sorgente in test di concorrenza, disco pieno e sorgente modificata.</dd><dt>Finder, CLI e altre app</dt><dd>Finder «Prepara copia verificata» apre l’app con il file selezionato. CLI con ricevuta.</dd><dt>Confronto</dt><dd><a href="https://www.caine-live.net/download.html">CAINE</a> e <a href="https://sumuri.com/updates/">PALADIN</a> sono riferimenti per la protezione dei supporti. AEMAX inizia dal file ricevuto.</dd></dl><a class="card-anchor" href="#f01">Link alla scheda F01</a></div>
+    </details>
+    <details class="card" id="f02" data-phase="P0" data-score="96" data-effort="3">
+      <summary><span class="card-title">F02 · Fascicolo multi-sorgente, registro e checkpoint firmati</span>
+        <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>96/100</span><span>3–6 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Riusa File Identity e Capsule. Lega più sorgenti, derivati, ruoli e decisioni. Ricevuta di passaggio con checkpoint verificabile dall’altra parte.</p><dl><dt>Origine</dt><dd>CSI Linux, RepertIA, Exegol, OpenRelik</dd><dt>Criterio di collaudo</dt><dd>100% degli eventi obbligatori collegati a input/output. Rilevare tutte le manomissioni e troncature del corpus quando esiste il checkpoint atteso.</dd><dt>Finder, CLI e altre app</dt><dd>App per la custodia. Quick Look per lo stato del fascicolo. CLI per verifica e ricevute.</dd><dt>Confronto</dt><dd><a href="https://openrelik.org/docs/concepts/workflows/">OpenRelik</a> ha già lineage e ruoli. Distinzione proposta nella revisione audio legata al checkpoint firmato.</dd></dl><a class="card-anchor" href="#f02">Link alla scheda F02</a></div>
+    </details>
+    <details class="card" id="f03" data-phase="P1" data-score="94" data-effort="2">
+      <summary><span class="card-title">F03 · Ascolto A/B/R di originale, revisione e residuo</span>
+        <span class="card-meta"><span class="card-phase">P1 · Primo rilascio pilota</span><span>94/100</span><span>2–4 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Confronto per canale e intervallo, allineamento e intermedi PCM. Stato approvato collegato al segmento e al render esatti.</p><dl><dt>Origine</dt><dd>SWGDE, Tsurugi, CEDAR, Audition</dd><dt>Criterio di collaudo</dt><dd>Tolleranza di ricomposizione ≤1 LSB nel set PCM24 reversibile e correttamente allineato. Obiettivo −30% di tempo di revisione mediano nel pilot.</dd><dt>Finder, CLI e altre app</dt><dd>Studio per l’ascolto. Finder apre la revisione del derivato se il manifesto identifica la sorgente. Scambio di marker e ricevuta con DAW.</dd><dt>Confronto</dt><dd><a href="https://helpx.adobe.com/audition/desktop/effects-reference/noise-reduction-restoration-effects.html">Audition</a> ascolta il rumore. <a href="https://cedaraudio.com/products/cambridge/camreport">CEDAR</a> documenta la catena. Distinzione nella decisione firmata legata al PCM.</dd></dl><a class="card-anchor" href="#f03">Link alla scheda F03</a></div>
+    </details>
+    <details class="card" id="f04" data-phase="P0" data-score="98" data-effort="2">
+      <summary><span class="card-title">F04 · Verificatore indipendente, Quick Look e Quick Actions</span>
+        <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>98/100</span><span>2–4 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Una verifica per file, fascicolo o media + ricevuta. Rende visibili l’integrità, il firmatario, l’attendibilità, il tempo e la copertura.</p><dl><dt>Origine</dt><dd>CAINE/Caja, Autopsy, CAI, Kali</dd><dt>Criterio di collaudo</dt><dd>Accordo GUI/CLI/Finder/Quick Look sul 100% del corpus previsto, incluse evidenze assenti o alterate. P90 &lt;5 s per verifica leggera di un WAV da 58 MB su Mac di riferimento.</dd><dt>Finder, CLI e altre app</dt><dd>Estende «Inspect audio». Aggiunge «Verifica fascicolo» e preview di un tipo documento dedicato. Comandi per Shortcuts.</dd><dt>Confronto</dt><dd><a href="https://opensource.contentauthenticity.org/docs/c2patool/">c2patool</a> copre manifesti C2PA. AEMAX verifica anche revisioni, ricevute e decisioni.</dd></dl><a class="card-anchor" href="#f04">Link alla scheda F04</a></div>
+    </details>
+    <details class="card" id="f05" data-phase="P0" data-score="96" data-effort="2">
+      <summary><span class="card-title">F05 · Governance IA per sessione, clip e voce</span>
+        <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>96/100</span><span>2–5 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Modello e versione osservabili, ruolo dell’IA, licenza e ambito d’uso voce, origine, revisioni e decisione umana per clip. Disclosure in Dialogue e lineage per doppiaggio e mix.</p><dl><dt>Origine</dt><dd>Protocol SIFT, RepertIA, Tsurugi, AudioEnhancerMAX Dialogue</dd><dt>Criterio di collaudo</dt><dd>100% delle clip sintetiche del corpus di export con provenienza di clip o stato incompleto esplicito. Zero prompt o audio del microfono nei receipt predefiniti.</dd><dt>Finder, CLI e altre app</dt><dd>App per approvazione. Finder può mostrare la disclosure già firmata. CLI importa ricevute di un fornitore senza attribuirgli dati mai osservati.</dd><dt>Confronto</dt><dd><a href="https://elevenlabs.io/docs/eleven-api/concepts/content-provenance">ElevenLabs</a> collega watermark al proprio record. Differenza proposta nei dati e nelle revisioni custoditi dall’utente.</dd></dl><a class="card-anchor" href="#f05">Link alla scheda F05</a></div>
+    </details>
+    <details class="card" id="f06" data-phase="P0" data-score="85" data-effort="2">
+      <summary><span class="card-title">F06 · Profilo offline verificabile e inventario dell’ambiente</span>
+        <span class="card-meta"><span class="card-phase">P0 · Fondazioni</span><span>85/100</span><span>2–5 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Policy di rete effettiva per app e worker. Snapshot firmato di build, componenti, modelli, impostazioni e capacità del canale. Controllo degli avvisi di licenza sui binari.</p><dl><dt>Origine</dt><dd>DRIFT, CAINE, Tsurugi, Lynis e OpenSCAP</dd><dt>Criterio di collaudo</dt><dd>Zero connessioni esterne osservate nel test offline aggregato. 100% delle componenti critiche identificate o marcate non verificabili; zero divergenze notice/binari ammesse al rilascio.</dd><dt>Finder, CLI e altre app</dt><dd>Stato leggibile nelle ricevute e nei report CLI. Attivazione del profilo all’interno dell’app, visibile prima dei job.</dd><dt>Confronto</dt><dd><a href="https://www.driftlinux.org/it/">DRIFT</a> è il riferimento di isolamento dell’ambiente. Distinzione AEMAX nell’evidenza per specifica lavorazione e per piattaforma.</dd></dl><a class="card-anchor" href="#f06">Link alla scheda F06</a></div>
+    </details>
+    <details class="card" id="f07" data-phase="P1" data-score="94" data-effort="3">
+      <summary><span class="card-title">F07 · Consegna minimizzata e verifica della redazione</span>
+        <span class="card-meta"><span class="card-phase">P1 · Primo rilascio pilota</span><span>94/100</span><span>3–5 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Copia derivata con policy per metadati e redazione audio, riferimenti riservati, due viste del rapporto e controllo del contenuto consegnato.</p><dl><dt>Origine</dt><dd>Parrot/MAT2, CSI Linux, SWGDE</dd><dt>Criterio di collaudo</dt><dd>100% dei campi sensibili seminati riconosciuti/rimossi nel corpus supportato. PCM decodificato identico nel 100% dei casi dichiarati metadata-only.</dd><dt>Finder, CLI e altre app</dt><dd>Quick Action «Prepara copia da condividere» con anteprima e conferma nell’app. Share Sheet per il derivato già approvato.</dd><dt>Confronto</dt><dd><a href="https://github.com/jvoisin/mat2">MAT2</a> rimuove metadati. Distinzione nella verifica dei campioni, nel diff legato alla revisione e nel fascicolo pubblico minimo.</dd></dl><a class="card-anchor" href="#f07">Link alla scheda F07</a></div>
+    </details>
+    <details class="card" id="f08" data-phase="P1" data-score="78" data-effort="3">
+      <summary><span class="card-title">F08 · Ispezione strutturale e diff dei metadati</span>
+        <span class="card-meta"><span class="card-phase">P1 · Primo rilascio pilota</span><span>78/100</span><span>3–6 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Mappa WAV/BWF, poi FLAC, MP3 e M4A. Offset, tracce, chunk, dati fuori flusso e anomalie con copertura esplicita. Parser difensivi isolati.</p><dl><dt>Origine</dt><dd>Tsurugi/Bento, Kali, BlackArch, MediaArea</dd><dt>Criterio di collaudo</dt><dd>100% dei fixture con difetti strutturali noti rilevati secondo specifica. P95 misurato per formato, 0 blocchi senza timeout; separare falsi positivi e formati non supportati.</dd><dt>Finder, CLI e altre app</dt><dd>Finder offre scheda breve. CLI routine batch. Studio apre direttamente la regione con offset/tempo dove disponibile.</dd><dt>Confronto</dt><dd><a href="https://mediaarea.net/MediaTrace">MediaInfo/MediaTrace</a> è il baseline strutturale. Distinzione con annotazioni, diff di revisione e catena conservata.</dd></dl><a class="card-anchor" href="#f08">Link alla scheda F08</a></div>
+    </details>
+    <details class="card" id="f09" data-phase="P1" data-score="80" data-effort="2">
+      <summary><span class="card-title">F09 · Policy multimediali versionate e preflight di consegna</span>
+        <span class="card-meta"><span class="card-phase">P1 · Primo rilascio pilota</span><span>80/100</span><span>2–4 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Profili dichiarativi BWF, podcast, sottotitoli e archivio. Controlli tecnici prima dell’export, esito ripetibile e policy allegata.</p><dl><dt>Origine</dt><dd>MediaConch, OpenSCAP, Lynis, SIFT</dd><dt>Criterio di collaudo</dt><dd>100% dei controlli attesi riprodotti su Mac/Linux per le policy supportate. Obiettivo 0 bypass silenziosi delle eccezioni obbligatorie.</dd><dt>Finder, CLI e altre app</dt><dd>Quick Action/Shortcuts «Controlla consegna», CLI per pipeline editoriali. Verso altre app JSON con elenco delle regole fallite.</dd><dt>Confronto</dt><dd><a href="https://mediaarea.net/MediaConch">MediaConch</a> offre già policy e conformance, soprattutto nel suo perimetro di conservazione. AEMAX riusa i controlli di Studio sulla revisione finale.</dd></dl><a class="card-anchor" href="#f09">Link alla scheda F09</a></div>
+    </details>
+    <details class="card" id="f10" data-phase="P1" data-score="92" data-effort="3">
+      <summary><span class="card-title">F10 · Credenziali C2PA e mappa della generazione nell’export</span>
+        <span class="card-meta"><span class="card-phase">P1 · Primo rilascio pilota</span><span>92/100</span><span>3–6 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Asserzioni standard, ingredienti, azioni, revisione e intervalli sintetici. Legare i sottotitoli tramite digest, poi sperimentare embedding WebVTT.</p><dl><dt>Origine</dt><dd>CAI/C2PA, Protocol SIFT, Project Studio</dd><dt>Criterio di collaudo</dt><dd>100% dei vettori dichiarati WAV/MP3/FLAC verificati con un secondo validatore. Ogni mismatch del derivato ha un esito leggibile.</dd><dt>Finder, CLI e altre app</dt><dd>Finder e Quick Look verificano. Firma dopo conferma nell’app. NLE riceve il file firmato e la ricevuta, con riverifica dopo ricodifica.</dd><dt>Confronto</dt><dd><a href="https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html">C2PA 2.5</a> stabilisce il formato. Il valore aggiunto è la relazione verificabile fra decisioni, intervalli e file consegnato.</dd></dl><a class="card-anchor" href="#f10">Link alla scheda F10</a></div>
+    </details>
+    <details class="card" id="f11" data-phase="P2" data-score="81" data-effort="4">
+      <summary><span class="card-title">F11 · Watermark AudioSeal locale su output sintetici</span>
+        <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>81/100</span><span>4–8 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Generatore con pesi fissati, analisi a finestre e stato per intervallo sui derivati sintetici. Test di robustezza, ascolto e interoperabilità.</p><dl><dt>Origine</dt><dd>AudioSeal, C2PA e confronto ElevenLabs</dd><dt>Criterio di collaudo</dt><dd>Per il pilot, obiettivo ≥95% rilevazioni e ≤1% falsi positivi sui casi dichiarati, con intervalli di confidenza, codec e durate separati. Test di ascolto cieco.</dd><dt>Finder, CLI e altre app</dt><dd>La Quick Action riferisce presenza/copertura già verificabili. Generazione durante l’export autorizzato.</dd><dt>Confronto</dt><dd><a href="https://github.com/facebookresearch/audioseal">AudioSeal</a> offre algoritmo e pesi. <a href="https://elevenlabs.io/docs/eleven-api/concepts/content-provenance">ElevenLabs</a> offre già watermark e lookup per la propria generazione.</dd></dl><a class="card-anchor" href="#f11">Link alla scheda F11</a></div>
+    </details>
+    <details class="card" id="f12" data-phase="P2" data-score="89" data-effort="3">
+      <summary><span class="card-title">F12 · Interoperabilità CASE/UCO, Autopsy e OpenRelik</span>
+        <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>89/100</span><span>3–6 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Export JSON-LD/SHACL validato, artefatti con hash e report ristretto. Adattatore CLI opzionale come worker in un fascicolo esterno.</p><dl><dt>Origine</dt><dd>Autopsy, CSI Linux, OpenRelik, Dradis/Faraday</dd><dt>Criterio di collaudo</dt><dd>100% dei grafi del profilo validati offline. Un import e un export realmente verificati con almeno un destinatario nel pilot.</dd><dt>Finder, CLI e altre app</dt><dd>App per scegliere i dati. CLI/worker opzionale esterno. Finder apre o verifica il pacchetto risultato.</dd><dt>Confronto</dt><dd><a href="https://caseontology.org/releases/1.5.0/">CASE/UCO</a> e <a href="https://openrelik.org/docs/">OpenRelik</a> sono complementi. Sperimentare AFF4-L solo con un destinatario e due lettori.</dd></dl><a class="card-anchor" href="#f12">Link alla scheda F12</a></div>
+    </details>
+    <details class="card" id="f13" data-phase="P2" data-score="87" data-effort="3">
+      <summary><span class="card-title">F13 · Andata e ritorno file e timeline con DAW e NLE</span>
+        <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>87/100</span><span>3–7 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Clip o regione all’app, render e receipt al progetto sorgente. Primo adattatore REAPER oppure FCPXML dopo prova con un referente host.</p><dl><dt>Origine</dt><dd>RX Connect, CEDAR e pipeline OpenRelik</dd><dt>Criterio di collaudo</dt><dd>20 round trip con timing verificato. Marker/decisioni entro ≤1 campione per host audio o ≤1 frame per video sul perimetro supportato. Obiettivo −30% tempo operativo mediano.</dd><dt>Finder, CLI e altre app</dt><dd>CLI e pannello/azione REAPER. Final Cut via FCPXML e poi Workflow Extension. Sidecar associato all’hash del bounce verificato.</dd><dt>Confronto</dt><dd><a href="https://support.izotope.com/hc/en-us/articles/47669779825549-How-to-use-RX-Connect-with-Avid-Pro-Tools">RX Connect</a> offre già un round trip avanzato. Vantaggio proposto nella ricevuta di trasformazione accoppiata al render.</dd></dl><a class="card-anchor" href="#f13">Link alla scheda F13</a></div>
+    </details>
+    <details class="card" id="f14" data-phase="P2" data-score="74" data-effort="4">
+      <summary><span class="card-title">F14 · Distribuzione Linux x86-64 e azioni dei file manager</span>
+        <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>74/100</span><span>4–8 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Piattaforma fisica con packaging Flatpak e CLI. Stesso schema e stessa decisione sui controlli dichiarati. Azioni Nautilus, Dolphin, Caja o Thunar per i desktop pilota.</p><dl><dt>Origine</dt><dd>CAINE/Caja, Tsurugi, DRIFT, Parrot</dd><dt>Criterio di collaudo</dt><dd>2 installazioni Linux fisiche testate. Parità esiti Mac/Linux su 100% del corpus del verificatore supportato. Decodifica e rendering con tolleranze dichiarate.</dd><dt>Finder, CLI e altre app</dt><dd>Semantica equivalente a Finder per ispeziona, prepara e verifica. Portale file e permessi minimi.</dd><dt>Confronto</dt><dd>Le distro hanno interoperabilità nativa con i loro tool. Vantaggio AEMAX nella verifica dello stesso fascicolo sulle due piattaforme.</dd></dl><a class="card-anchor" href="#f14">Link alla scheda F14</a></div>
+    </details>
+    <details class="card" id="f15" data-phase="P2" data-score="76" data-effort="4">
+      <summary><span class="card-title">F15 · Identità organizzativa, marca e sigillo opzionali</span>
+        <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>76/100</span><span>4–8 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Adattatori P-256/Ed25519 secondo i ruoli, token/TPM quando appropriato e servizio qualificato in una fase di consegna autorizzata.</p><dl><dt>Origine</dt><dd>RepertIA, esigenze laboratori, servizi eIDAS</dd><dt>Criterio di collaudo</dt><dd>Validazione indipendente della firma, del tempo e del servizio in 12 vettori, inclusi revoca, scadenza, clock anomalo e rete assente.</dd><dt>Finder, CLI e altre app</dt><dd>Quick Look restituisce solo stato. Passo di firma e marca esplicito dentro l’app o in un flusso autorizzato esterno.</dd><dt>Confronto</dt><dd><a href="https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32014R0910">eIDAS</a> distingue le garanzie. Necessità da confermare col cliente pilota.</dd></dl><a class="card-anchor" href="#f15">Link alla scheda F15</a></div>
+    </details>
+    <details class="card" id="f16" data-phase="P2" data-score="60" data-effort="2">
+      <summary><span class="card-title">F16 · Somiglianza acustica per ricondurre copie ricodificate</span>
+        <span class="card-meta"><span class="card-phase">P2 · Integrazioni successive</span><span>60/100</span><span>2–4 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Candidati di corrispondenza locali fra copie, soglia e intervalli. Profilo per parlato e campioni brevi. SHA-256 separato.</p><dl><dt>Origine</dt><dd>Chromaprint/AcoustID, Tsurugi</dd><dt>Criterio di collaudo</dt><dd>Pilot con precisione ≥95% sul corpus dichiarato e report separato di recall, copertura e tagli. Salvataggio solo dei profili necessari.</dd><dt>Finder, CLI e altre app</dt><dd>CLI per lotti e Studio per conferma. Azione Finder opzionale sul solo fascicolo selezionato.</dd><dt>Confronto</dt><dd><a href="https://github.com/acoustid/chromaprint#readme">Chromaprint</a> è utile per quasi duplicati. Riutilizzare senza inferire identità forense dai punteggi.</dd></dl><a class="card-anchor" href="#f16">Link alla scheda F16</a></div>
+    </details>
+    <details class="card" id="f17" data-phase="Ricerca" data-score="56" data-effort="4">
+      <summary><span class="card-title">F17 · ENF 50/60 Hz con riferimenti locali</span>
+        <span class="card-meta"><span class="card-phase">Ricerca · Ricerca</span><span>56/100</span><span>4–8 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Traccia ENF, finestre senza segnale, confronto con serie di rete importata, ipotesi e qualità dell’acquisizione.</p><dl><dt>Origine</dt><dd>SWGDE, ENFSI, Tsurugi</dd><dt>Criterio di collaudo</dt><dd>Errore assoluto in mHz e per secondo contro verità nota. Sensibilità e falsi allarmi per SNR, zona, durata e dispositivo. Esito astensione esplicito.</dd><dt>Finder, CLI e altre app</dt><dd>Visualizzazione in Studio; JSON/CSV di misure per perito esterno. Finder rimanda alla visualizzazione.</dd><dt>Confronto</dt><dd><a href="https://enfsi.eu/wp-content/uploads/2026/01/FSA-BPM-002_Digital-Audio-Authenticity-Analysis-FIXED.pdf">ENFSI</a> e strumenti specialistici sono il confronto di metodo.</dd></dl><a class="card-anchor" href="#f17">Link alla scheda F17</a></div>
+    </details>
+    <details class="card" id="f18" data-phase="Ricerca" data-score="52" data-effort="5">
+      <summary><span class="card-title">F18 · Screening deepfake con astensione</span>
+        <span class="card-meta"><span class="card-phase">Ricerca · Ricerca</span><span>52/100</span><span>5–10 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Modello locale con pesi verificati, rischio per lingua e codec, intervalli e stato non valutabile. Revisione del campione grezzo ricevuto.</p><dl><dt>Origine</dt><dd>Protocol SIFT, ASVspoof, studi di autenticazione audio</dd><dt>Criterio di collaudo</dt><dd>Misurare FPR/FNR, copertura e astensione per sottogruppi IT/EN. Nessun criterio di pubblicazione prima di avere rischio accettabile e test indipendenti.</dd><dt>Finder, CLI e altre app</dt><dd>Studio o CLI sperimentale. Finder importa un report già emesso, senza mostrare semaforo di autenticità sul file.</dd><dt>Confronto</dt><dd><a href="https://elevenlabs.io/docs/eleven-creative/audio-tools/audio-detector">ElevenLabs Audio Detector</a> si concentra su watermark e modelli propri. Confronto su stesso corpus prima di dichiarare vantaggi.</dd></dl><a class="card-anchor" href="#f18">Link alla scheda F18</a></div>
+    </details>
+    <details class="card" id="f19" data-phase="Ricerca" data-score="71" data-effort="3">
+      <summary><span class="card-title">F19 · Interfaccia MCP locale in sola lettura</span>
+        <span class="card-meta"><span class="card-phase">Ricerca · Ricerca</span><span>71/100</span><span>3–6 settimane-persona</span></span></summary>
+      <div class="card-body"><p>STDIO opzionale su fascicoli autorizzati, con interrogazioni di esiti e log delle operazioni AI. Dati non fidati senza autorità di eseguire azioni.</p><dl><dt>Origine</dt><dd>Parrot MCPwn, Protocol SIFT, RepertIA, Autopsy</dd><dt>Criterio di collaudo</dt><dd>Zero letture fuori perimetro e zero scritture/firme in test negativi. 100% delle query con riferimento di evidenza. Risultati depurati dai dati non necessari.</dd><dt>Finder, CLI e altre app</dt><dd>MCP dopo la CLI stabile. Possibile integrazione assistente e PALO con dati esplicitamente autorizzati; estratti di trascrizione con permesso separato.</dd><dt>Confronto</dt><dd><a href="https://www.sans.org/blog/protocol-sift-experimental-research-initiative-ai-assisted-dfir">Protocol SIFT</a> è un benchmark sperimentale. <a href="https://github.com/sleuthkit/autopsy/releases">Autopsy</a> documenta STDIO per Windows nelle release pertinenti.</dd></dl><a class="card-anchor" href="#f19">Link alla scheda F19</a></div>
+    </details>
+    <details class="card" id="f20" data-phase="Ricerca" data-score="61" data-effort="6">
+      <summary><span class="card-title">F20 · Plug-in audio nativo AUv3 o VST3 per DSP locale</span>
+        <span class="card-meta"><span class="card-phase">Ricerca · Ricerca</span><span>61/100</span><span>6–12 settimane-persona</span></span></summary>
+      <div class="card-body"><p>Portare un DSP deterministico con parametri versionati. Evidenza associata al bounce finalizzato nell’app o nell’adattatore, con storia del preset.</p><dl><dt>Origine</dt><dd>CEDAR Forensic Enhance, RX, SDK Apple/Steinberg</dd><dt>Criterio di collaudo</dt><dd>Due host collaudati sul formato prescelto, latenza campioni dichiarata e nessun drop nel test di 30 min per configurazione. Output offline entro la tolleranza del riferimento.</dd><dt>Finder, CLI e altre app</dt><dd>Target nativo distinto. Salvataggio e verifiche fuori dal callback audio. Priorità condizionata alla domanda emersa nel round trip.</dd><dt>Confronto</dt><dd><a href="https://cedaraudio.com/applications/forensics">CEDAR</a> e <a href="https://support.izotope.com/hc/en-us/articles/47669779825549-How-to-use-RX-Connect-with-Avid-Pro-Tools">RX</a> coprono già filtri e DAW. La ricevuta del bounce è il vantaggio da dimostrare.</dd></dl><a class="card-anchor" href="#f20">Link alla scheda F20</a></div>
+    </details>
+  </div>
+</section>
+<section id="origine"><h2>Provenienza delle idee per distribuzione</h2><div class="table-scroll" role="region" aria-label="Tabella scorrevole" tabindex="0"><table>
+<thead>
+<tr>
+<th>Unità</th>
+<th>Pratica da trasferire e punto di arrivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CAINE e RepertIA</td>
+<td>Stato di sola lettura in evidenza, azione contestuale sui file, casi di collaudo riproducibili, registro verificabile. Applicazione in F01/F02/F04. La prova del blocco a livello di dispositivo si acquisisce da chi ha fatto l’imaging. <a href="https://www.caine-live.net/download.html">CAINE</a> · <a href="https://github.com/silvexe/RepertIA/blob/main/VALIDAZIONE.md">RepertIA</a></td>
+</tr>
+<tr>
+<td>Tsurugi e Bento</td>
+<td>Analisi mirate a uno scopo e profili distinti. Ispezione ripetibile, esiti spiegabili e verifica offline su formati controllati. F03/F06/F08 e studio ENF F17. <a href="https://tsurugi-linux.org/tsurugi_linux.php">Tsurugi</a></td>
+</tr>
+<tr>
+<td>DRIFT</td>
+<td>Isolamento osservabile e modalità di risposta rapida. Profilo di rete verificato, intake leggero e ricevuta senza accessi al servizio esterno. F01/F06. <a href="https://www.driftlinux.org/it/">DRIFT</a></td>
+</tr>
+<tr>
+<td>Parrot</td>
+<td>Sanitizzazione in copia, controllo della privacy e servizi incapsulati. F07 e perimetro F19; adattatore eventuale, con policy condivisa. <a href="https://parrotsec.org/blog/2026-12-05-parrot-7.5-release-notes/">Parrot 7.5</a> · <a href="https://github.com/jvoisin/mat2">MAT2</a></td>
+</tr>
+<tr>
+<td>Kali</td>
+<td>Componibilità per profilo, strumenti di analisi statica come riferimento e parser con confini dichiarati. F08/F09. <a href="https://www.kali.org/releases/">Kali</a> · <a href="https://github.com/ReFirmLabs/binwalk">Binwalk</a></td>
+</tr>
+<tr>
+<td>SIFT e Protocol SIFT</td>
+<td>Registrare l’assistenza IA, distinguere osservazioni riproducibili e inferenze, consultare log con ambito circoscritto. F05/F09/F19. <a href="https://www.sans.org/blog/protocol-sift-experimental-research-initiative-ai-assisted-dfir">Protocol SIFT</a></td>
+</tr>
+<tr>
+<td>CSI Linux</td>
+<td>Aprire il caso prima dell’analisi, registrare ruoli, catena di passaggi e relazione mentre si lavora. F02/F07/F12. <a href="https://csilinux.com/">CSI Linux</a></td>
+</tr>
+<tr>
+<td>SUMURI PALADIN</td>
+<td>Rendere evidenti stato, scelta della sorgente, copia e verifica. Replicare il disegno su file ricevuti e scambi con chi acquisisce il dispositivo. F01/F04. <a href="https://sumuri.com/updates/">SUMURI</a></td>
+</tr>
+<tr>
+<td>BlackArch</td>
+<td>Valore delle nicchie di analisi e tassonomia. Inserirle come profili statici con campioni noti e false segnalazioni documentate, ad esempio dati fuori flusso MP3. F08. <a href="https://www.blackarch.org/">BlackArch</a></td>
+</tr>
+<tr>
+<td>Exegol</td>
+<td>Ambienti ripetibili e log di sessione come pattern. Applicarli a worker locali indipendenti e al registro del fascicolo. F02/F06. Riutilizzo del disegno operativo, senza introdurre Exegol come dipendenza. <a href="https://docs.exegol.com/legal/software-license">Licenza Exegol</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Fuori dalle distribuzioni, <strong>OpenRelik e Autopsy</strong> sono partner potenziali per lo scambio dei casi, <strong>MediaArea</strong> è un riferimento per strutture e policy, <strong>CEDAR</strong> per metodi audio e documentazione del trattamento, <strong>iZotope RX</strong> per passaggio tra DAW e applicazione, <strong>Amped FIVE</strong> per provenienza del trattamento multimedia, <strong>ElevenLabs</strong> per ricchezza del doppiaggio e marcatura. La comparazione usa capacità documentate dai produttori. La qualità audio e le prestazioni relative richiedono il pilot comparativo. <a href="https://openrelik.org/docs/">OpenRelik</a> · <a href="https://github.com/sleuthkit/autopsy">Autopsy</a> · <a href="https://mediaarea.net/MediaTrace">MediaArea</a> · <a href="https://cedaraudio.com/products/cambridge/camreport">CEDAR Cambridge</a> · <a href="https://support.izotope.com/hc/en-us/articles/47669779825549-How-to-use-RX-Connect-with-Avid-Pro-Tools">RX Connect</a> · <a href="https://ampedsoftware.com/five">Amped FIVE</a> · <a href="https://elevenlabs.io/dubbing-api">ElevenLabs Dubbing</a></p>
+</section><section id="governance"><h2>Contratto di governance end-to-end</h2><div class="table-scroll" role="region" aria-label="Tabella scorrevole" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stadio</th>
+<th>Prova minima verificabile e condizione di avanzamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 · Ricezione</td>
+<td>ID caso, scopo, provenienza dichiarata, ruolo del conferente, hash e dimensione della sorgente, stato del supporto noto oppure sconosciuto. La persona conferma l’acquisizione e viene creata la copia verificata.</td>
+</tr>
+<tr>
+<td>2 · Preparazione</td>
+<td>Handle e percorso logico, relazione fra sorgente e copia di lavoro, controllo dei byte, versione della policy, runtime, motori e stato della rete. Un cambiamento della sorgente richiede nuova ricevuta e nuova identità.</td>
+</tr>
+<tr>
+<td>3 · Analisi</td>
+<td>Strumento e parametri, intervallo/traccia analizzati, offset o tempo, esito riproducibile con ambito, errore o astensione. I segnali probabilistici riportano modello, qualità di input e limiti.</td>
+</tr>
+<tr>
+<td>4 · Elaborazione umana e IA</td>
+<td>Versione di motore, profilo, revisione, segmento, associazione input/output e azioni dell’operatore. Per IA, uso previsto, modello/checkpoint se disponibile, ambito della voce, componenti sintetiche, seed solo quando utile e osservabile. Rendere esplicito il limite di riproducibilità dei modelli OS e delle generazioni non deterministiche.</td>
+</tr>
+<tr>
+<td>5 · Revisione</td>
+<td>Revisore, ruolo dichiarato o verificato, decisione per modifica, ascolto e hash del render, precedenti revisioni, eccezioni motivate. Un cambio ad audio, mappa di clip o policy invalida l’approvazione interessata.</td>
+</tr>
+<tr>
+<td>6 · Esportazione</td>
+<td>Media e allegati esatti, policy di consegna, diff privacy con visibilità appropriata, profilo di disclosure e verifica C2PA quando applicabile, manifest e checkpoint firmati. Firma personale, sigillo e timestamp hanno campi separati.</td>
+</tr>
+<tr>
+<td>7 · Consegna a terzi</td>
+<td>Ricevuta da conservare sul lato ricevente con digest atteso, verifiche senza remoti obbligatori, stato del firmatario, tempo e trust list espliciti, eventuale eccezione o allegato assente. Ricodifica o bounce successivi generano un nuovo derivato.</td>
+</tr>
+<tr>
+<td>8 · Conservazione</td>
+<td>Ruoli di accesso, vita del fascicolo, policy di retention, export selettivo e sospensione della cancellazione per un caso aperto. Conservare checkpoint e materiale necessario alla riverifica anche quando la vista pubblica è minimizzata.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ogni esito deve indicare a quale pretesa risponde. <strong>Integrità dei byte, affidabilità del firmatario, tempo attestato, completezza del fascicolo, rilevazione di un watermark e giudizio umano</strong> sono campi leggibili separatamente. La verifica del registro confronta un checkpoint atteso distribuito indipendentemente. Il report dichiara «sconosciuto», «limitato» o «non applicabile» dove manca una base osservabile. L’IA suggerisce; approvazione, uso di una voce, trasferimento e firma spettano al soggetto autorizzato. Eventuali servizi fiduciari lavorano a valle con un passaggio autorizzato. Il percorso fondamentale funziona localmente. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/docs/revision-delivery.md">Contratto di revisione esistente</a> · <a href="experimental-labs-dfir.html#baseline-verificata-nel-prodotto">Evidenza Dialogue e privacy</a> · <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AC_202606005#page=21">Linee guida UE sulla trasparenza</a></p>
+<p>Per PALO proporrei un piccolo raccordo dati dove ogni controllo ha <strong>riferimento, proprietario, esito, evidenza, revisione e gestione dell’eccezione</strong>. I report di prodotto possono contribuire a un sistema di gestione ISO/IEC 42001 e devono essere leggibili senza inviare audio o trascrizioni al framework. <a href="https://www.iso.org/standard/42001">ISO/IEC 42001</a></p>
+</section><section id="integrazioni"><h2>Mac e altre app, nell’ordine consigliato</h2><ol type="1">
+<li><strong>Finder.</strong> Riutilizzare «Inspect audio» e «Audio SHA-256». Estendere la prima azione con misura, copertura e distinzione fra validità, fiducia e origine dichiarata. Aggiungere <strong>Verifica fascicolo</strong> e <strong>Prepara copia verificata</strong>. La prima resta read-only; la seconda apre la destinazione autorizzata nell’app e, a conferma, elabora il file selezionato. <strong>Prepara copia da condividere</strong> può seguire quando le policy di rimozione sono validate. Ricevute e log con nomi o percorsi sensibili rimangono in area autorizzata. <a href="https://developer.apple.com/library/archive/documentation/General/Conceptual/ExtensibilityPG/Action.html">Action Extensions Apple</a> · <a href="https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox">Accesso ai file da App Sandbox</a></li>
+<li><strong>Quick Look e Shortcuts.</strong> Una preview per il tipo di fascicolo dedicato espone origini, hash, badge di trust separati e blocchi di revisione senza avviare un motore AI. App Intents può esporre verifiche, preflight e apertura in Studio dopo un prototipo sul target macOS supportato. Le azioni con un effetto sulla custodia mostrano input e destinazione prima di procedere. Gestire in test file iCloud non scaricati, dischi esterni, multi-selezione, autorizzazioni revocate, caso chiuso e differenze fra build diretta e Store. <a href="https://developer.apple.com/documentation/QuickLookUI">Quick Look</a> · <a href="https://developer.apple.com/documentation/appintents">App Intents</a> · <a href="https://support.apple.com/en-az/guide/shortcuts-mac/-apd163eb9f95/mac">Quick Actions da Shortcuts</a></li>
+<li><strong>CLI condivisa e interfaccia locale.</strong> Capacità proposte <code>inspect</code>, <code>verify</code>, <code>preflight</code>, <code>prepare</code>, con schemi versionati e stati di uscita documentati. Nel primo pilot la CLI invoca lo stesso verificatore dell’app. L’IPC o API loopback serve solo con autorizzazione per operazione e file. Finder, CLI, Shortcuts e i futuri adattatori riportano gli stessi esiti. Richieste mutate, firme ed export pubblici attraversano i gate del fascicolo.</li>
+<li><strong>Primo host da scegliere con il pilot.</strong> Per una postazione audio, <strong>REAPER/ReaScript</strong> traccia sorgente, take, bounds e sostituzione di una copia autorizzata. Per montaggio video, <strong>Final Cut Pro/FCPXML</strong> scambia media, timeline e marker nei limiti del profilo provato. Un’eventuale Workflow Extension segue il round trip funzionante. OTIO/AAF entrano quando il secondo host o cliente li richiede. Conservare i riferimenti di timeline e generare una ricevuta sul bounce effettivamente reimportato. <a href="https://www.reaper.fm/sdk/reascript/reascripthelp">REAPER ReaScript</a> · <a href="https://developer.apple.com/documentation/professional-video-applications/fcpxml-reference">Apple FCPXML</a> · <a href="https://developer.apple.com/documentation/professional-video-applications/building-a-workflow-extension">Apple Workflow Extension</a> · <a href="https://opentimelineio.readthedocs.io/en/latest/tutorials/feature-matrix.html">Copertura degli adattatori OTIO</a></li>
+<li><strong>Plug-in DSP se l’uso lo giustifica.</strong> AUv3 per host Mac o VST3 per un primo host multipiattaforma, dopo verifica di compatibilità, distribuzione e preset. Il plug-in lavora sul segnale; l’app certifica l’identità dei byte esportati e la cronologia presentata. Ricevute, I/O su disco e firme avvengono fuori dal callback audio. Mantieni i worker sperimentali e i parser al di fuori del processo DAW. <a href="https://developer.apple.com/documentation/audiotoolbox/audio-unit-v3-plug-ins">Apple Audio Unit v3</a> · <a href="https://steinbergmedia.github.io/vst3_dev_portal/pages/VST%2B3%2BLicensing/VST3%2BLicense">SDK VST3</a></li>
+</ol>
+</section><section id="pilot"><h2>Pilot che misura il beneficio</h2><ul>
+<li><strong>Campione iniziale.</strong> 30 scenari documentati, 10 di restauro e revisione, 10 di scambio/consegna, 10 di output sintetici o dub. Stessi file e stessa consegna per baseline e prototipo, due operatori per ruolo dove possibile, ordine incrociato. Dati di prova sintetici o autorizzati. Testare WAV/BWF, MP3 e FLAC con varianti ben formate, non supportate, alterate e ripetute.</li>
+<li><strong>KPI trasversali.</strong> Tempo operatore mediano e P90, separando elaborazione e attesa; rientri manuali tra app; quota di stadi obbligatori con evidenza verificabile; quota di pacchetti che un secondo operatore verifica senza assistenza; mancati controlli, esiti inconcludenti e errori di permesso. Misurare il test a freddo e a caldo per la Quick Action, inclusi la UI e il tempo percepito. La variazione di tempo è <code>(mediana baseline − mediana prototipo) / mediana baseline</code>, con n e intervallo dichiarati.</li>
+<li><strong>Soglie iniziali di prodotto.</strong> 100% degli stadi obbligatori del corpus con ricevuta o eccezione esplicita, 0 cambi dei byte originali durante i test, obiettivo ≥95% di verifiche autonome riuscite per i casi positivi, ≥30% di riduzione mediana del tempo operatore nei percorsi di revisione/consegna. Un esito tecnico valido non sostituisce una verifica di comprensione da parte di redazione, consulente e destinatario.</li>
+<li><strong>Posizionamento misurabile.</strong> Con Audition/CEDAR confrontare ascolto, chiarezza della decisione e ricostruzione delle operazioni. Con RX, tempo e errori del round trip a parità di compito. Con c2patool e un caso OpenRelik o Autopsy, portabilità e conferma indipendente. Con ElevenLabs, confrontare stessa scena IT/EN per timing, intelligibilità e marcatura/documentazione. Misurare località del trattamento come esposizione dei dati per operazione e configurazione; a parità di caso riportare funzioni, codec e opzioni con cui si è fatta la prova.</li>
+</ul>
+</section><section id="impatto"><h2>Impatto misurabile sul prodotto e sul lavoro</h2><div class="table-scroll" role="region" aria-label="Tabella scorrevole" tabindex="0"><table>
+<thead>
+<tr>
+<th>Voce</th>
+<th>Stima, obiettivo o vincolo misurabile</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tempo operativo</td>
+<td>Esempio di pianificazione, con baseline ipotetica di 8 minuti per fascicolo. Una riduzione del 30% porterebbe il tempo a 5,6 minuti e libererebbe circa 48 minuti ogni 20 fascicoli. Il pilot sostituisce la baseline ipotetica con quella misurata e distingue il risparmio da correzioni di errori o rilavorazioni.</td>
+</tr>
+<tr>
+<td>Apertura da Finder</td>
+<td>Due nuove azioni nel primo ciclo, in più rispetto alle due esistenti. Obiettivo P90 inferiore a 5 s per la verifica leggera del WAV di riferimento, con il tempo di UI incluso. Gli input grandi mostrano progresso ed esito asincrono.</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Budget esplicito iniziale pari a una copia di custodia più i derivati effettivamente conservati. Esempio: a fronte di una sorgente di 1 GB, riservare circa 1 GB aggiuntivo per il vault, prima delle copie di lavoro e degli export. Deduplicazione per hash solo dopo aver dimostrato segregazione tra casi e mantenimento delle ricevute.</td>
+</tr>
+<tr>
+<td>CPU e memoria</td>
+<td>Il verificatore leggero lavora in streaming. Il profilo di test propone incremento RSS ≤128 MiB sul file di riferimento per hashing e lettura delle ricevute. Misurare i decoder e i modelli in prove separate. Le estensioni read-only non devono caricare Whisper né i motori di generazione.</td>
+</tr>
+<tr>
+<td>Dimensione e manutenzione</td>
+<td>Misurare delta del bundle diretto, del target Store e del futuro Flatpak per ogni estensione. Obiettivo iniziale ≤25 MB di codice e dipendenze in più per il nucleo di verifica, esclusi i pesi dei modelli opzionali. Controllare codec, SBOM, firme e profili runtime in ciascun canale.</td>
+</tr>
+<tr>
+<td>Qualità ed errori</td>
+<td>Verificare che un destinatario possa ricostruire decisioni, origine e limiti senza chiedere i file di lavoro. Contare addizioni di metadati accidentali, revisioni obsolete, resync manuali e falsi negativi su manomissioni note. Separare i risultati per profilo, formato e piattaforma.</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="sequenza"><h2>Sequenza proposta</h2><p><strong>Prima ondata.</strong> F01/F02/F04/F06 in perimetro minimo su una sorgente e un destinatario offline. F03 rende udibile e documentabile il valore. F05 parte in parallelo per gli output IA del ramo Dialogue. La verifica licenze dei bundle è un criterio di uscita esplicito. Primo scenario dimostrabile in Finder: acquisizione autorizzata → revisione A/B/R in Studio → pack → verifica da chi riceve. Due nuove azioni ad alto valore sono «Prepara copia verificata» e «Verifica fascicolo».</p>
+<p><strong>Seconda ondata.</strong> F07/F08/F09/F10 con policy di consegna pubblicabile e confronto fonte/derivato. Scegliere <strong>un</strong> host applicativo per F13 e <strong>un</strong> ricevente DFIR per F12, con prova reale prima di allargare le superfici. F14 procede sullo stesso corpus, senza aspettare tutti gli adattatori. F11 e F15 richiedono test indipendenti e destinazioni reali.</p>
+<p><strong>Ricerca selettiva.</strong> F16 può entrare se i dati reali mostrano un problema di duplicazione. ENF e screening avanzano dopo corpus e verifica di errore. MCP dopo permessi e ricevute stabili. AUv3/VST3 dopo che il round trip a file ha dimostrato dove l’utente perde più tempo e perché quella perdita richiede un plug-in in sessione.</p>
+</section></div></article>
+      <aside class="toc" aria-label="Indice della pagina"><strong>In questa pagina</strong><ul><li><a href="#quadro">Quadro di lavoro</a></li><li><a href="#catalogo">Le 20 proposte</a></li><li><a href="#origine">Confronto Linux</a></li><li><a href="#governance">Governance end-to-end</a></li><li><a href="#integrazioni">Finder e altre app</a></li><li><a href="#pilot">Metriche del pilota</a></li><li><a href="#impatto">Impatto operativo</a></li><li><a href="#sequenza">Sequenza di sviluppo</a></li></ul></aside>
+    </div>
+  </main>
+  <footer class="footer"><div class="wrap"><p><a href="./">AudioEnhancerMAX</a> · <a href="governance-it.html">Governance</a> · <a href="support.html">Supporto</a></p></div></footer>
+</body>
+</html>
