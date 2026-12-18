@@ -11,7 +11,7 @@ import numpy as np
 from pydantic import Field, model_validator
 import soundfile as sf
 
-from app.services import project_studio as studio, studio_file_identity
+from app.services import project_studio as studio, studio_file_identity, studio_delivery_policy
 from app.services.artifact_store import atomic_json
 
 PUBLIC_SCHEMA = "audioenhancermax.studio-minimized-delivery/v1"
@@ -97,7 +97,12 @@ def render(project, request, output: Path, identity: str, progress) -> dict:
             "schema": PUBLIC_SCHEMA,
             "audio": {"sha256": digest, "format": "WAV_PCM_24", "sample_rate_hz": studio.RATE,
                       "channels": 2, "frames": frames},
-            "checks": {"wav_chunks": ["fmt ", "data"], "selected_intervals": "verified-silent"},
+            "checks": {
+                "wav_chunks": ["fmt ", "data"], "selected_intervals": "verified-silent",
+                "delivery_policy": studio_delivery_policy.evaluate(
+                    studio_delivery_policy.MINIMIZED, "delivery", {"structure_checked":True,"silence_checked":True},
+                ),
+            },
             "review_status": "operator-content-review-pending",
         }
         active_tracks = {track["id"] for track in project["tracks"] if not track["muted"]}

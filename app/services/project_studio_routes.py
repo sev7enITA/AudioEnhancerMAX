@@ -22,7 +22,7 @@ from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
-from app.services import studio_redaction
+from app.services import studio_redaction, studio_delivery_policy
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -115,6 +115,21 @@ class StudioJob(studio.StudioModel):
     dubbing: studio_dubbing.DubbingDraft | None = None
     comparison: studio_comparison.Comparison | None = None
     redaction: studio_redaction.Redaction | None = None
+    delivery_policy: studio_delivery_policy.ArchivePolicy | None = None
+
+
+class DeliveryPreflight(studio.StudioModel):
+    revision: int = Field(ge=1)
+    format: Literal["wav", "flac"]
+    delivery_policy: studio_delivery_policy.ArchivePolicy
+
+
+@router.post("/projects/{project_id}/delivery-preflight")
+def delivery_preflight(request: Request, project_id: studio.IDENTITY, body: DeliveryPreflight):
+    require_local(request)
+    project = operation(studio_dialogue.current_project, project_id, body.revision)
+    evidence = studio_delivery_policy.archive_preflight(project, body.format)
+    return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/projects")
@@ -443,8 +458,11 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
         if body.kind in {"preview", "render", "consolidate"}:
             extension = {"preview": "wav", "consolidate": "zip"}.get(body.kind, body.format)
             destination = root / f"{identity}.{extension}"
+            policy_report = None
             if body.kind == "consolidate":
                 outcome = studio.consolidate(project, destination, update)
+            elif body.delivery_policy:
+                outcome, policy_report = studio_delivery_policy.render_archive(project, destination, extension, update)
             else:
                 outcome = studio.render_audio(project, destination, extension, update)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
@@ -460,8 +478,11 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                     "dialogue": studio_dialogue.dialogue_evidence(project),
                     "ai_governance": studio_dialogue.governance_report(project),
                     "sound_effects": studio_effects.effect_evidence(project),
+                    **({"delivery_policy": policy_report} if policy_report else {}),
                 })
                 outcome["report_url"] = f"{url}?report=true"
+                if policy_report:
+                    outcome["delivery_policy"] = policy_report["delivery"]["result"]
                 audible = {track["id"] for track in project["tracks"] if not track["muted"]}
                 studio.record_delivery(project, "Rendered audio", f"{extension}:{outcome['sha256']}",
                                        {clip["asset_id"] for clip in project["clips"] if clip["track_id"] in audible})
@@ -530,7 +551,14 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
 @router.post("/projects/{project_id}/jobs", status_code=202)
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
-    if body.kind == "redacted-delivery":
+    if body.delivery_policy:
+        if body.kind != "render":
+            raise HTTPException(422, "The selected delivery policy only applies to an audio render.")
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+        evidence = studio_delivery_policy.archive_preflight(project, body.format)
+        if evidence["result"] != "pass":
+            raise HTTPException(422, f"WAV archive preflight blocked. Check {studio_delivery_policy.unmet_rules(evidence)}.")
+    elif body.kind == "redacted-delivery":
         if body.redaction is None or body.format != "wav":
             raise HTTPException(422, "Choose silence intervals and the WAV delivery format.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)

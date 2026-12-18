@@ -1194,7 +1194,15 @@
                                             <option value="wav">WAV</option><option value="flac">FLAC</option>
                                         </select>
                                     </label>
+                                    <label class="studio-range">Delivery policy
+                                        <select id="studio-delivery-policy">
+                                            <option value="">Standard export</option>
+                                            <option value="studio-wave-archive-v1">WAV archive v1</option>
+                                        </select>
+                                    </label>
+                                    <p class="studio-panel-description" id="studio-delivery-preflight-status" role="status"></p>
                                     <div class="studio-action-list">
+                                        <button type="button" class="studio-button" id="studio-delivery-preflight" disabled>Run preflight</button>
                                         <button type="button" class="studio-button studio-primary" id="studio-export">Render audio</button>
                                         <a id="studio-render-download" class="studio-button" download hidden>Download audio</a>
                                         <a id="studio-render-report" class="studio-button" download hidden>Audio processing report</a>

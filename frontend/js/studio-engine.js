@@ -321,6 +321,7 @@
         el('studio-add-track').disabled = project.tracks.length >= 32;
         el('studio-add-marker').disabled = project.markers.length >= 128;
         el('studio-export').disabled = !project.clips.length;
+        el('studio-delivery-preflight').disabled = !el('studio-delivery-policy').value;
         el('studio-redact').disabled = !project.clips.length;
         el('studio-play').disabled = !project.clips.length;
         updateMixStreamButton();
@@ -888,6 +889,7 @@
             link.hidden = true;
         }
         clearRedactionPreview();
+        el('studio-delivery-preflight-status').textContent = '';
     }
 
     function clearRedactionPreview() {
@@ -931,8 +933,29 @@
         tell(`Minimized WAV from r${result.revision} verified. Listen before sharing.`);
     }
 
+    async function checkDeliveryPolicy() {
+        await flush();
+        const delivery_policy = el('studio-delivery-policy').value;
+        const format = el('studio-format').value;
+        const root = location();
+        const revision = project.revision;
+        if (!delivery_policy) return;
+        const evidence = await busy('Checking the saved revision…', () => request(`${root}/delivery-preflight`, {
+            revision, format, delivery_policy,
+        }));
+        if (root !== location() || revision !== project.revision || format !== el('studio-format').value
+            || delivery_policy !== el('studio-delivery-policy').value) return;
+        const conditions = {'wav-requested':'select WAV', 'audio-present':'add at least one clip to an unmuted track'};
+        const corrections = evidence.rules.filter(rule=>rule.result==='fail').map(rule=>conditions[rule.id] || rule.id);
+        el('studio-delivery-preflight-status').textContent = corrections.length
+            ? `r${revision} blocked. To continue, ${corrections.join(' and ')}.`
+            : `r${revision} passed WAV archive v${evidence.policy.version} preflight. File checks run during rendering.`;
+    }
+
     async function exportFile(kind) {
-        const result = await runJob(kind, null, el('studio-format').value || 'wav');
+        const delivery_policy = kind === 'render' ? el('studio-delivery-policy').value : '';
+        const result = await runJob(kind, null, el('studio-format').value || 'wav',
+            delivery_policy ? {delivery_policy} : {});
         if (!result) return;
         const link = el(kind === 'consolidate' ? 'studio-consolidation-download' : 'studio-render-download');
         link.href = result.url;
@@ -1315,6 +1338,13 @@
     on('studio-play', () => transport({detail:{action:'toggle'}}));
     on('studio-mix-stream', streamMix);
     on('studio-stop', () => { pause(); seek(0); });
+    for (const id of ['studio-format','studio-delivery-policy']) {
+        el(id).addEventListener('change', () => {
+            el('studio-delivery-preflight-status').textContent = '';
+            el('studio-delivery-preflight').disabled = !el('studio-delivery-policy').value;
+        });
+    }
+    on('studio-delivery-preflight', checkDeliveryPolicy);
     on('studio-export', () => exportFile('render'));
     on('studio-redact', exportRedactedDelivery);
     on('studio-consolidate', () => exportFile('consolidate'));
