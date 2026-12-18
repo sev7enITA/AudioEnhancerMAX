@@ -22,6 +22,7 @@ final class CustodyCaseActionController: NSViewController {
     private let history = NSTextField(wrappingLabelWithString: "")
     private let expectedSigner = NSTextField()
     private let expectedCheckpoint = NSTextField()
+    private let previousCheckpoint = NSTextField()
     private lazy var runButton = NSButton(title: "Create in Downloads", target: self, action: #selector(run))
     private lazy var copyButton = NSButton(title: "Copy Checkpoint SHA-256", target: self, action: #selector(copyCheckpoint))
     private var request: NSExtensionContext?
@@ -40,7 +41,9 @@ final class CustodyCaseActionController: NSViewController {
         expectedSigner.setAccessibilityLabel("Expected case signing key SHA-256")
         expectedCheckpoint.placeholderString = "Expected latest checkpoint SHA-256 (optional)"
         expectedCheckpoint.setAccessibilityLabel("Expected latest checkpoint SHA-256")
-        for field in [expectedSigner, expectedCheckpoint] {
+        previousCheckpoint.placeholderString = "Previous checkpoint SHA-256 (compare changes)"
+        previousCheckpoint.setAccessibilityLabel("Previous checkpoint SHA-256")
+        for field in [expectedSigner, expectedCheckpoint, previousCheckpoint] {
             field.isHidden = true
             field.widthAnchor.constraint(greaterThanOrEqualToConstant: 425).isActive = true
         }
@@ -48,13 +51,13 @@ final class CustodyCaseActionController: NSViewController {
         copyButton.isHidden = true
         let done = NSButton(title: "Done", target: self, action: #selector(finish))
         let buttons = NSStackView(views: [runButton, copyButton, done])
-        let content = NSStackView(views: [titleLabel, detail, history, expectedSigner, expectedCheckpoint, buttons])
+        let content = NSStackView(views: [titleLabel, detail, history, expectedSigner, expectedCheckpoint, previousCheckpoint, buttons])
         content.orientation = .vertical
         content.alignment = .leading
         content.spacing = 12
         content.edgeInsets = NSEdgeInsets(top: 18, left: 18, bottom: 18, right: 18)
         view = content
-        preferredContentSize = NSSize(width: 550, height: 330)
+        preferredContentSize = NSSize(width: 550, height: 360)
     }
 
     nonisolated override func beginRequest(with context: NSExtensionContext) {
@@ -117,7 +120,8 @@ final class CustodyCaseActionController: NSViewController {
             runButton.title = "Verify Case"
             expectedSigner.isHidden = false
             expectedCheckpoint.isHidden = false
-            detail.stringValue = "Verify the case offline in read-only mode. Obtain the expected key and checkpoint fingerprints independently of the case."
+            previousCheckpoint.isHidden = false
+            detail.stringValue = "Verify the case offline. To review additions, enter the previous checkpoint and the independently supplied latest checkpoint and key fingerprints."
         case (1, 1...CustodyCase.maximumBatch):
             runButton.title = "Append and Sign"
             detail.stringValue = "Append \(sources) verified copies and sign the next checkpoint. Finder can append to a case saved in Downloads."
@@ -133,10 +137,17 @@ final class CustodyCaseActionController: NSViewController {
         guard !selection.isEmpty, !closed else { return }
         let signerInput = expectedSigner.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let checkpointInput = expectedCheckpoint.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previousInput = previousCheckpoint.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let signerPin = VerifiedCopy.normalizeFingerprint(signerInput)
         let checkpointPin = VerifiedCopy.normalizeFingerprint(checkpointInput)
-        guard (signerInput.isEmpty || signerPin != nil), (checkpointInput.isEmpty || checkpointPin != nil) else {
+        let previousPin = VerifiedCopy.normalizeFingerprint(previousInput)
+        guard (signerInput.isEmpty || signerPin != nil), (checkpointInput.isEmpty || checkpointPin != nil),
+              (previousInput.isEmpty || previousPin != nil) else {
             detail.stringValue = "Enter a 64-digit SHA-256 fingerprint, or leave the field blank."
+            return
+        }
+        guard previousPin == nil || (signerPin != nil && checkpointPin != nil) else {
+            detail.stringValue = "To compare changes, enter all three fingerprints."
             return
         }
 
@@ -150,12 +161,17 @@ final class CustodyCaseActionController: NSViewController {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "development"
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.resolvingSymlinksInPath()
         let worker = Task.detached {
-            Result<(CustodyCase.Report, String?), Error> {
+            Result<(report: CustodyCase.Report, filename: String?, delta: CustodyCase.CheckpointDelta?), Error> {
                 let sources = inputs.map(\.url).filter { $0.pathExtension.lowercased() != CustodyCase.packageExtension }
                 let existing = inputs.map(\.url).first { $0.pathExtension.lowercased() == CustodyCase.packageExtension }
                 let signer = { try CustodySigningKey.load(service: CustodyCase.keyService) }
                 if let existing, sources.isEmpty {
-                    return (try CustodyCase.verify(existing, expectedSigner: signerPin, expectedCheckpoint: checkpointPin), nil)
+                    if let previousPin, let signerPin, let checkpointPin {
+                        let delta = try CustodyCase.compareCheckpoints(existing, expectedSigner: signerPin,
+                                                                       expectedCheckpoint: checkpointPin, previousCheckpoint: previousPin)
+                        return (delta.verification, nil, delta)
+                    }
+                    return (try CustodyCase.verify(existing, expectedSigner: signerPin, expectedCheckpoint: checkpointPin), nil, nil)
                 }
                 guard let downloads else { throw CocoaError(.fileNoSuchFile) }
                 let output: CustodyCase.Output
@@ -169,7 +185,7 @@ final class CustodyCaseActionController: NSViewController {
                 } else {
                     output = try CustodyCase.create(from: sources, in: downloads, version: version, build: build, signer: signer)
                 }
-                return (output.report, output.directory.lastPathComponent)
+                return (output.report, output.directory.lastPathComponent, nil)
             }
         }
         task = Task { [weak self] in
@@ -177,10 +193,17 @@ final class CustodyCaseActionController: NSViewController {
             guard let self, !self.closed else { return }
             self.runButton.isEnabled = self.runButton.title == "Verify Case"
             switch result {
-            case .success(let (report, filename)):
+            case .success(let (report, filename, delta)):
                 let location = filename.map { "Saved in Downloads: \($0)\n\n" } ?? ""
                 let checkpointLabel = report.checkpointsVerified == 1 ? "signed checkpoint" : "signed checkpoints"
                 self.detail.stringValue = location + "\(report.sourcesVerified) F01 copies verified · \(report.custodyEventsVerified) custody events · \(report.checkpointsVerified) \(checkpointLabel)"
+                if let delta {
+                    let checkpoints = delta.addedCheckpointsSHA256.count
+                    let admissions = delta.addedAdmissions.count
+                    let checkpointLabel = checkpoints == 1 ? "checkpoint" : "checkpoints"
+                    let admissionLabel = admissions == 1 ? "acquisition" : "acquisitions"
+                    self.detail.stringValue += "\nSince the previous checkpoint: \(checkpoints) new \(checkpointLabel), \(admissions) new \(admissionLabel)."
+                }
                 self.history.stringValue = """
                 Latest checkpoint  \(report.latestCheckpointSHA256)
                 Case signing key   \(report.caseSignerSHA256)

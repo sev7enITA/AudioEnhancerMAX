@@ -55,6 +55,23 @@ struct FinderCustodyCaseTests {
         print("PASS snapshot captures validated events and the digest of each containing checkpoint")
 
         let bogus = String(repeating: "0", count: 64)
+        let delta = try CustodyCase.compareCheckpoints(first.directory, expectedSigner: expected.caseSignerSHA256,
+                                                       expectedCheckpoint: expected.latestCheckpointSHA256,
+                                                       previousCheckpoint: first.report.latestCheckpointSHA256)
+        precondition(delta.previousCheckpointSHA256 == first.report.latestCheckpointSHA256)
+        precondition(delta.addedCheckpointsSHA256 == [expected.latestCheckpointSHA256])
+        precondition(delta.addedAdmissions.map(\.acquisitionID) == [acquisitions[2].receipt.acquisitionID])
+        precondition(delta.addedAdmissions.map(\.audio) == [acquisitions[2].receipt.copy])
+        precondition(delta.verification.caseSignerTrust == "matches" && delta.verification.checkpointPin == "matches")
+        let unchangedDelta = try CustodyCase.compareCheckpoints(first.directory, expectedSigner: expected.caseSignerSHA256,
+                                                                expectedCheckpoint: expected.latestCheckpointSHA256,
+                                                                previousCheckpoint: expected.latestCheckpointSHA256)
+        precondition(unchangedDelta.addedCheckpointsSHA256.isEmpty && unchangedDelta.addedAdmissions.isEmpty)
+        print("PASS signed continuation reports only the new F01 admission and supports a zero-change comparison")
+        try reject("comparison requires the earlier digest in the verified chain") {
+            _ = try CustodyCase.compareCheckpoints(first.directory, expectedSigner: expected.caseSignerSHA256,
+                                                   expectedCheckpoint: expected.latestCheckpointSHA256, previousCheckpoint: bogus)
+        }
         try reject("expected signing key mismatch") {
             _ = try CustodyCase.verify(first.directory, expectedSigner: bogus)
         }
@@ -110,6 +127,11 @@ struct FinderCustodyCaseTests {
         precondition(prefix.sourcesVerified == 2 && prefix.checkpointPin == "unconfirmed")
         try reject("rollback to an authentic prefix is flagged when latest digest is known") {
             _ = try CustodyCase.verify(truncated, expectedCheckpoint: expected.latestCheckpointSHA256)
+        }
+        try reject("comparison rejects an authentic rollback before reporting any additions") {
+            _ = try CustodyCase.compareCheckpoints(truncated, expectedSigner: expected.caseSignerSHA256,
+                                                   expectedCheckpoint: expected.latestCheckpointSHA256,
+                                                   previousCheckpoint: first.report.latestCheckpointSHA256)
         }
         let gap = try testCopy(first.directory, name: "Missing Checkpoint.aemcustodycase", root: root)
         try fm.removeItem(at: gap.appendingPathComponent("Checkpoint-000001"))

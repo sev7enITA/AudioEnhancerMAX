@@ -9,6 +9,20 @@ Export a JSON-LD projection from the native custody case command. The source cas
 
 Obtain the expected key and checkpoint hashes separately before using the pin options. Omitted pins leave the corresponding trust fields unconfirmed. The projection lists audio and receipt hashes, event sequence and local time basis, checkpoint hashes and separate source-signer trust. It omits filenames, paths and audio bytes.
 
+## Review a case update
+
+Select one case in Finder and choose **Quick Actions → Audio Custody Case**. Enter the previously recorded checkpoint and the expected latest checkpoint and case key from an independent handover. **Verify Case** reports how many checkpoints and acquisitions were added since the earlier checkpoint. The signed checkpoint chain and audio stay in the case.
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/aem-custody-case compare-checkpoints "Case.aemcustodycase" \
+   --expect-signer EXPECTED_KEY_SHA256 --expect-checkpoint EXPECTED_LATEST_CHECKPOINT_SHA256 \
+   --from-checkpoint PREVIOUSLY_VERIFIED_CHECKPOINT_SHA256
+```
+
+The JSON result includes the verified case summary, the appended checkpoint hashes and the new acquisitions with audio and receipt hashes. Comparing a checkpoint with itself returns zero additions. A signer mismatch, a stale latest checkpoint or an earlier checkpoint absent from the verified chain stops the comparison.
+
+## Validate the CASE projection
+
 The current export declares projection version 2 and CASE 1.5.0. Its
 content, file-size and hash records have deterministic identifiers. Use the
 CASE project’s offline validator (`case-utils==0.18.0`) and this repository’s additional

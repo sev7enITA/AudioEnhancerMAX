@@ -59,6 +59,22 @@ enum CustodyCase {
         let admissions: [VerifiedAdmission]
     }
 
+    struct CheckpointDelta: Encodable {
+        struct Admission: Encodable {
+            let ordinal: Int
+            let acquisitionID: UUID
+            let checkpointSHA256: String
+            let receiptSHA256: String
+            let audio: VerifiedCopy.Artifact
+        }
+
+        let schema = "audioenhancermax.custody-case-delta/v1"
+        let verification: Report
+        let previousCheckpointSHA256: String
+        let addedCheckpointsSHA256: [String]
+        let addedAdmissions: [Admission]
+    }
+
     struct Output {
         let directory: URL
         let report: Report
@@ -66,7 +82,7 @@ enum CustodyCase {
 
     enum Failure: LocalizedError {
         case selection, invalidSource, duplicateSource, invalidHistory, invalidSignature
-        case sourceMismatch, unexpectedKey, unexpectedCheckpoint, busy, limits
+        case sourceMismatch, unexpectedKey, unexpectedCheckpoint, unknownPreviousCheckpoint, busy, limits
 
         var errorDescription: String? {
             switch self {
@@ -78,6 +94,7 @@ enum CustodyCase {
             case .sourceMismatch: "An archived F01 copy does not match the checkpoint's audio, acquisition or receipt."
             case .unexpectedKey: "The case signing key differs from the expected fingerprint or the case's original key."
             case .unexpectedCheckpoint: "The latest checkpoint does not match the independently supplied SHA-256."
+            case .unknownPreviousCheckpoint: "The earlier checkpoint is absent from the verified case history."
             case .busy: "The case is in use. Try the operation again."
             case .limits: "The case has reached the supported checkpoint or source limit."
             }
@@ -154,6 +171,29 @@ enum CustodyCase {
                 )
             }
         }
+    }
+
+    static func compareCheckpoints(_ directory: URL, expectedSigner: String, expectedCheckpoint: String,
+                                   previousCheckpoint: String) throws -> CheckpointDelta {
+        let snapshot = try verifiedSnapshot(directory, expectedSigner: expectedSigner, expectedCheckpoint: expectedCheckpoint)
+        guard let boundary = snapshot.admissions.lastIndex(where: { $0.checkpointSHA256 == previousCheckpoint }) else {
+            throw Failure.unknownPreviousCheckpoint
+        }
+        let added = snapshot.admissions.suffix(from: snapshot.admissions.index(after: boundary))
+        var checkpoints = [String]()
+        var admissions = [CheckpointDelta.Admission]()
+        for admission in added {
+            if checkpoints.last != admission.checkpointSHA256 {
+                checkpoints.append(admission.checkpointSHA256)
+            }
+            admissions.append(CheckpointDelta.Admission(ordinal: admission.event.ordinal,
+                                                          acquisitionID: admission.event.acquisitionID,
+                                                          checkpointSHA256: admission.checkpointSHA256,
+                                                          receiptSHA256: admission.event.receiptSHA256,
+                                                          audio: admission.event.audio))
+        }
+        return CheckpointDelta(verification: snapshot.report, previousCheckpointSHA256: previousCheckpoint,
+                               addedCheckpointsSHA256: checkpoints, addedAdmissions: admissions)
     }
 
     private static func withLock<T>(_ folder: Int32, exclusive: Bool, operation: () throws -> T) throws -> T {

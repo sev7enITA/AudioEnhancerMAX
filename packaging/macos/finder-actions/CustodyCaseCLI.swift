@@ -18,6 +18,7 @@ struct CustodyCaseCLI {
               aem-custody-case create DESTINATION F01 F01 [F01 ...]
               aem-custody-case append CASE F01 [F01 ...]
               aem-custody-case verify CASE [--expect-signer SHA256] [--expect-checkpoint SHA256]
+              aem-custody-case compare-checkpoints CASE --expect-signer SHA256 --expect-checkpoint SHA256 --from-checkpoint SHA256
               aem-custody-case export-jsonld CASE [--expect-signer SHA256] [--expect-checkpoint SHA256]
               aem-custody-case serve-mcp CASE --expect-signer SHA256 --expect-checkpoint SHA256
 
@@ -45,13 +46,15 @@ struct CustodyCaseCLI {
                 try CustodyCase.append(urls, to: target, version: identity.version, build: identity.build, signer: signer)
             }
             try printJSON(Mutation(directory: result.directory.path, verification: result.report))
-        case "verify", "export-jsonld", "serve-mcp":
+        case "verify", "compare-checkpoints", "export-jsonld", "serve-mcp":
             let controls = Array(arguments.dropFirst(2))
             guard controls.count.isMultiple(of: 2) else { throw Usage.invalid }
             var expected = [String: String]()
             for index in stride(from: 0, to: controls.count, by: 2) {
                 let key = controls[index]
-                guard ["--expect-signer", "--expect-checkpoint"].contains(key), expected[key] == nil,
+                let acceptedControl = ["--expect-signer", "--expect-checkpoint"].contains(key)
+                    || (arguments[0] == "compare-checkpoints" && key == "--from-checkpoint")
+                guard acceptedControl, expected[key] == nil,
                       let digest = VerifiedCopy.normalizeFingerprint(controls[index + 1]) else { throw Usage.invalid }
                 expected[key] = digest
             }
@@ -60,6 +63,12 @@ struct CustodyCaseCLI {
             if arguments[0] == "verify" {
                 try printJSON(CustodyCase.verify(target, expectedSigner: expectedSigner,
                                                  expectedCheckpoint: expectedCheckpoint))
+            } else if arguments[0] == "compare-checkpoints" {
+                guard let expectedSigner, let expectedCheckpoint, let previous = expected["--from-checkpoint"] else {
+                    throw Usage.invalid
+                }
+                try printJSON(CustodyCase.compareCheckpoints(target, expectedSigner: expectedSigner,
+                                                             expectedCheckpoint: expectedCheckpoint, previousCheckpoint: previous))
             } else {
                 let serve = arguments[0] == "serve-mcp"
                 guard !serve || (expectedSigner != nil && expectedCheckpoint != nil) else { throw Usage.invalid }
