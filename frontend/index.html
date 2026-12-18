@@ -796,6 +796,11 @@
                 Include the experimental AudioSeal signal measurement
             </label>
             <p class="text-sm text-muted" id="media-verification-audioseal-requirement">Requires the optional local detector package.</p>
+            <label class="studio-caption-select" id="media-verification-audioseal-window" hidden>AudioSeal start time for WAV
+                <input id="media-verification-audioseal-start" type="number" min="0" step="0.001" placeholder="Seconds from start"
+                       aria-describedby="media-verification-audioseal-window-note">
+                <span class="text-sm text-muted" id="media-verification-audioseal-window-note">Measures up to 10 seconds. Leave blank for the beginning.</span>
+            </label>
             <label class="studio-caption-select">Mains frequency research
                 <select id="media-verification-mains">
                     <option value="">Off</option>

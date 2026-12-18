@@ -28,3 +28,10 @@ separate derivative before sharing. Signal robustness and false positives
 across editing, re-encoding and real recordings require separate validation.
 
 [Meta AudioSeal method and licensing](https://github.com/facebookresearch/audioseal)
+
+In Verify, enable **Include the experimental AudioSeal signal measurement** and
+enter a start time before selecting a PCM WAV. The report binds the requested
+time and exact source frame range to the SHA-256 of the entire received WAV.
+Each measurement covers up to 10 seconds and requires at least one second of
+audio. Leave the start time blank to analyze the beginning of a supported media
+file. The result is a signal measurement within the recorded range.

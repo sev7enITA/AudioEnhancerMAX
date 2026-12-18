@@ -2407,6 +2407,7 @@ _media_verification_slot = threading.BoundedSemaphore(1)
 async def verify_received_media(
     request: Request, extension: str = Query(..., max_length=5), audioseal: bool = False,
     mains: Literal["50", "60"] | None = None,
+    audioseal_start_ms: int | None = Query(None, ge=0, le=9_007_199_254_740_991),
 ):
     _require_local_credentials_request(request)
     from app.services.content_credentials import MEDIA_TYPES
@@ -2439,6 +2440,7 @@ async def verify_received_media(
             await snapshot.seek(0)
             result = await run_in_threadpool(
                 verify_media, snapshot.wrapped, suffix, digest.hexdigest(), size, audioseal, int(mains) if mains else None,
+                audioseal_start_ms,
             )
     except OSError as exc:
         raise HTTPException(507, "Could not open or write the temporary verification copy") from exc

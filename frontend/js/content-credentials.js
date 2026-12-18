@@ -16,6 +16,8 @@
     const audioDetails = document.getElementById('media-verification-audio');
     const waveform = document.getElementById('media-verification-waveform');
     const audioseal = document.getElementById('media-verification-audioseal');
+    const audiosealWindow = document.getElementById('media-verification-audioseal-window');
+    const audiosealStart = document.getElementById('media-verification-audioseal-start');
     const watermarkDetails = document.getElementById('media-verification-watermark');
     const mains = document.getElementById('media-verification-mains');
     const mainsEvidence = document.getElementById('media-mains-evidence');
@@ -27,6 +29,7 @@
     const mainsReferenceStatus = document.getElementById('media-mains-reference-status');
     let mainsComparison = null;
     let mainsRequest = 0;
+    audioseal.addEventListener('change', () => { audiosealWindow.hidden = !audioseal.checked; });
     const studioMap = document.getElementById('media-studio-intervals');
     const studioMapList = document.getElementById('media-studio-interval-list');
     const downloadReport = document.getElementById('media-verification-download');
@@ -406,6 +409,13 @@
             if (!supported) throw new Error('Choose a WAV, MP3, FLAC, M4A, MP4 or MOV file.');
             const extension = supported[1];
             const parameters = new URLSearchParams({extension, audioseal: audioseal.checked ? 'true' : 'false'});
+            if (audioseal.checked && audiosealStart.value !== '') {
+                const startMs = Math.round(audiosealStart.valueAsNumber * 1000);
+                if (!audiosealStart.validity.valid || !Number.isSafeInteger(startMs)) {
+                    throw new Error('Enter a nonnegative start time in seconds.');
+                }
+                parameters.set('audioseal_start_ms', String(startMs));
+            }
             if (mains.value) parameters.set('mains', mains.value);
             const response = await fetch(`/api/media-verification?${parameters}`, {
                 method: 'POST',
@@ -445,10 +455,19 @@
                 const status = {
                     detector_unavailable: 'Install the verified AudioSeal detector package to run this check.',
                     audio_too_short: 'AudioSeal needs at least one second of audio.',
+                    window_requires_wave: 'Choose a WAV to set the AudioSeal start time.',
+                    unsupported_wave_window: 'This WAV format cannot be measured at a selected offset.',
+                    window_outside_audio: 'The selected start time is at or beyond the end of the WAV.',
                 };
                 watermarkDetails.textContent = measurement.status === 'measured'
                     ? `Experimental AudioSeal 16-bit · ${(100 * measurement.fraction_above_signal_threshold).toFixed(1)}% of analyzed samples above the signal threshold over ${measurement.analyzed_seconds} s. This measures an AudioSeal signal only.`
                     : status[measurement.status] || 'AudioSeal measurement could not be completed.';
+                if (measurement.status === 'measured' && measurement.method === 'selected_wave_pcm_window_v1') {
+                    const rate = measurement.source_sample_rate_hz;
+                    const first = (measurement.first_source_frame / rate).toFixed(3);
+                    const end = (measurement.end_source_frame_exclusive / rate).toFixed(3);
+                    watermarkDetails.textContent += ` Source range ${first}–${end} s.`;
+                }
             }
             delete report.audio.waveform_peak;
             currentReport = report;

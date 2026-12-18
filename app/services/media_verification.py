@@ -120,8 +120,47 @@ def _credential_projection(stream: BinaryIO, suffix: str) -> dict:
     return result
 
 
+def _measure_audioseal_window(stream: BinaryIO, suffix: str, start_ms: int, format_matches: bool) -> dict:
+    """Measure a sample-aligned window on the original PCM timeline."""
+    import soundfile as sf
+    from app.services.audioseal_detector import MAXIMUM_SECONDS, evaluate
+
+    evidence = {"requested_start_ms": start_ms}
+    if suffix != ".wav":
+        return {**evidence, "status": "window_requires_wave"}
+    if not format_matches:
+        return {**evidence, "status": "audio_unavailable"}
+    try:
+        stream.seek(0)
+        with sf.SoundFile(stream) as source:
+            rate = source.samplerate
+            if (source.format not in {"WAV", "WAVEX", "RF64"} or not 1 <= source.channels <= 8
+                    or not 1 <= rate <= 384_000
+                    or not source.subtype.startswith(("PCM_", "FLOAT", "DOUBLE"))):
+                return {**evidence, "status": "unsupported_wave_window"}
+            first = (start_ms * rate + 500) // 1000
+            if first >= source.frames:
+                return {**evidence, "status": "window_outside_audio"}
+            count = min(source.frames - first, MAXIMUM_SECONDS * rate)
+            source.seek(first)
+            mono = np.empty(count, dtype=np.float32)
+            offset = 0
+            for block in source.blocks(blocksize=32768, frames=count, dtype="float32", always_2d=True):
+                mono[offset:offset + len(block)] = block.mean(axis=1)
+                offset += len(block)
+    except (OSError, ValueError, sf.LibsndfileError):
+        return {**evidence, "status": "audio_unavailable"}
+    if offset != count or not np.isfinite(mono).all():
+        return {**evidence, "status": "audio_unavailable"}
+    evidence.update({"source_sample_rate_hz": rate, "first_source_frame": first,
+                     "end_source_frame_exclusive": first + count})
+    result = evaluate(mono, rate)
+    return {**result, **evidence, "method": "selected_wave_pcm_window_v1"}
+
+
 def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int,
-                 audioseal: bool = False, mains: int | None = None) -> dict:
+                 audioseal: bool = False, mains: int | None = None,
+                 audioseal_start_ms: int | None = None) -> dict:
     """Analyze one private snapshot. Fingerprint is supplied by its streaming writer."""
     import av
 
@@ -148,11 +187,14 @@ def verify_media(stream: BinaryIO, suffix: str, sha256: str, size_bytes: int,
     if suffix == ".wav":
         report["structure"] = wave_structure.inspect(stream, size_bytes)
     if audioseal:
-        from app.services.audioseal_detector import evaluate
+        if audioseal_start_ms is None:
+            from app.services.audioseal_detector import evaluate
 
-        report["watermark"] = evaluate(samples, SAMPLE_RATE) if audio["status"] == "measured" else {
-            "status": "audio_unavailable",
-        }
+            report["watermark"] = evaluate(samples, SAMPLE_RATE) if audio["status"] == "measured" else {
+                "status": "audio_unavailable",
+            }
+        else:
+            report["watermark"] = _measure_audioseal_window(stream, suffix, audioseal_start_ms, format_matches)
     if mains:
         from app.services.mains_frequency import measure
 
