@@ -275,13 +275,13 @@
 </section>
 <section id="f19" aria-labelledby="f19-atlas-title">
 <h2 id="f19-atlas-title">F19 · Read-only custody access over local MCP</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.31 build 4.2.32</p>
-<p>Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch. Development 4.2.41 build 4.2.42 also links event replies to the CASE/UCO version 2 node while retaining the original custody reference.</p>
+<p><strong>Local QA</strong> · macOS Direct Development 4.2.53 build 4.2.54</p>
+<p>Serve a verified custody snapshot over local stdio. Pin the signing key and latest checkpoint independently at launch. An optional earlier checkpoint pin enables a read-only delta of new admissions. Event replies can also reference their CASE/UCO version 2 node.</p>
 <p><strong>Next gate</strong> · Pilot with a locally controlled client. Verify how a real client handles evidence metadata before onboarding cases. Review permission and forwarding behavior independently.</p>
-<p>A fixed pair of tools returns case results and admission references. Responses omit paths, filenames, audio, transcript content and clock values.</p>
+<p>Two default tools return case results and admission references. An opted-in third tool returns pinned checkpoint counts and new admission ordinals. Responses omit paths, filenames, audio, transcript content and clock values.</p>
 <h3>Controls and evidence</h3>
 <ul><li><strong>Pinned selection and minimized read-only scope</strong> The client can query the already verified in-memory snapshot by ordinal. It cannot provide a path or request writes. Successful queries emit checkpoint-linked audit lines on stderr.</li></ul>
-<section class="card" id="f19-local-qa"><div class="card-body"><h3>Signed CLI and official MCP client</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed native CLI interoperated with the official Python SDK with networking blocked. Negative cases included out-of-scope paths and writes, invalid ordinals, missing pins, rollback and tampered audio.</p></div></section>
+<section class="card" id="f19-pinned-delta-qa"><div class="card-body"><h3>Signed MCP and official SDK compared pinned custody checkpoints</h3><p><strong>Passed in local QA</strong> · <time datetime="2026-12-18">2026-12-18</time></p><p>The signed native command interoperated with the official Python SDK with writes and networking denied. A case that grew from two to three admissions reported only ordinal 3. Equal checkpoint pins reported zero changes. The default exposed two tools and all case bytes remained identical.</p></div></section>
 <p><a href="experimental-labs.html#f19">Labs research proposal</a> · <a href="roadmap.html#f19" hreflang="en">Roadmap milestone</a> · <a href="feature-graph.html#f19-macos-direct">Explore the feature graph</a> · <a href="experimental-labs-dfir.html#f19-status">DFIR technical review</a></p>
 </section>
 <section id="f20" aria-labelledby="f20-atlas-title">

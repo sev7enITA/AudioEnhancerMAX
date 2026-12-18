@@ -3316,8 +3316,8 @@
         "it": "Accesso in sola lettura al fascicolo con MCP locale"
       },
       "description": {
-        "en": "Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch. Development 4.2.41 build 4.2.42 also links event replies to the CASE/UCO version 2 node while retaining the original custody reference.",
-        "it": "Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint. Development 4.2.41 build 4.2.42 lega inoltre gli eventi ai nodi CASE/UCO v2, conservando il riferimento di custodia originale."
+        "en": "Serve a verified custody snapshot over local stdio. Pin the signing key and latest checkpoint independently at launch. An optional earlier checkpoint pin enables a read-only delta of new admissions. Event replies can also reference their CASE/UCO version 2 node.",
+        "it": "Espone uno snapshot di custodia verificato via stdio locale. Alla partenza si fissano in modo indipendente la chiave e l’ultimo checkpoint. Un pin facoltativo per un checkpoint precedente abilita il riepilogo delle nuove acquisizioni in sola lettura. Le risposte agli eventi possono riferirsi anche al nodo CASE/UCO v2."
       },
       "motivatedBy": {
         "@id": "#proposal-f19"
@@ -3355,9 +3355,17 @@
       "localMilestone": {
         "@id": "#f19-macos-direct"
       },
-      "supportedBy": {
-        "@id": "#f19-projection-reference-qa"
-      }
+      "supportedBy": [
+        {
+          "@id": "#f19-pinned-delta-qa"
+        },
+        {
+          "@id": "#f19-projection-reference-qa"
+        },
+        {
+          "@id": "#f19-local-qa"
+        }
+      ]
     },
     {
       "@id": "#f19-surface",
@@ -3368,8 +3376,8 @@
       },
       "command": "aem-custody-case serve-mcp",
       "description": {
-        "en": "Serve a single verified custody snapshot over local stdio. Pick the case and independently pin both the signing key and latest checkpoint at launch.",
-        "it": "Espone un singolo snapshot di custodia verificato via stdio locale. Alla partenza si seleziona il fascicolo e si fissano le impronte indipendenti di chiave e ultimo checkpoint."
+        "en": "Serve one verified custody snapshot via local stdio. Add --from-checkpoint at launch with an independently obtained digest to expose case_delta.",
+        "it": "Espone uno snapshot di custodia verificato via stdio locale. Avvia con --from-checkpoint e un’impronta ottenuta in modo indipendente per esporre case_delta."
       }
     },
     {
@@ -3380,8 +3388,8 @@
         "it": "Risposta MCP con evidenza di custodia"
       },
       "description": {
-        "en": "A fixed pair of tools returns case results and admission references. Responses omit paths, filenames, audio, transcript content and clock values.",
-        "it": "Due strumenti restituiscono esiti e riferimenti agli ingressi. Le risposte omettono percorsi, nomi, audio, trascrizioni e orari."
+        "en": "Two default tools return case results and admission references. An opted-in third tool returns pinned checkpoint counts and new admission ordinals. Responses omit paths, filenames, audio, transcript content and clock values.",
+        "it": "Due strumenti predefiniti restituiscono esiti e riferimenti alle acquisizioni. Un terzo, attivabile su richiesta, restituisce i conteggi dei checkpoint fissati e gli ordinali delle nuove acquisizioni. Le risposte omettono percorsi, nomi, audio, trascrizioni e orari."
       }
     },
     {
@@ -3423,7 +3431,7 @@
         "@id": "#proposal-f19"
       },
       "build": {
-        "@id": "#macos-direct-4-2-31-4-2-32"
+        "@id": "#macos-direct-4-2-53-4-2-54"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -3431,7 +3439,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f19-local-qa"
+          "@id": "#f19-pinned-delta-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f19"
@@ -5656,6 +5664,54 @@
         "it": "Sul campione sintetico con analisi avviata a 35 secondi, il detector fissato ha superato la soglia per il 95,774% dei campioni marcati e il 7,708% di quelli equivalenti senza marcatura. Verifica ha conservato l’hash integrale e i frame esatti e ha segnalato una richiesta oltre la fine del WAV. I valori riguardano una singola coppia di prova."
       },
       "dataSHA256": "d9a97b5d55c9698742cd5b81d3f6cc9314953501018da36aeb839e552e790ef6"
+    },
+    {
+      "@id": "#macos-direct-4-2-53-4-2-54",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.53",
+      "buildNumber": "4.2.54",
+      "revision": "e26e85b",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f19-pinned-delta-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed MCP and official SDK compared pinned custody checkpoints",
+        "it": "MCP firmato e SDK ufficiale hanno confrontato due checkpoint fissati"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-53-4-2-54"
+      },
+      "observedOn": {
+        "@id": "#f19-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f19-control"
+        },
+        {
+          "@id": "#local-execution"
+        }
+      ],
+      "reuses": {
+        "@id": "#f19-local-qa"
+      },
+      "description": {
+        "en": "The signed native command interoperated with the official Python SDK with writes and networking denied. A case that grew from two to three admissions reported only ordinal 3. Equal checkpoint pins reported zero changes. The default exposed two tools and all case bytes remained identical.",
+        "it": "Il comando nativo firmato ha interoperato con lo SDK Python ufficiale con rete e scritture bloccate. Per il fascicolo passato da due a tre acquisizioni ha restituito solo l’ordinale 3. Due pin uguali hanno restituito zero variazioni. La configurazione predefinita ha esposto due strumenti e tutti i byte del fascicolo sono rimasti intatti."
+      },
+      "dataSHA256": "aa45ad0dd9bb777809c13852a41af5adf908ca6cc4318791c150e7ef70e56b0b"
     }
   ]
 }
