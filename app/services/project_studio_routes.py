@@ -11,7 +11,7 @@ from typing import Literal
 from uuid import uuid4
 from starlette.background import BackgroundTask
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import Field
 
@@ -23,7 +23,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_audioseal, studio_similarity
+from app.services import studio_audioseal, studio_handoff, studio_similarity
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -34,6 +34,7 @@ executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="studio")
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 similarity_slot = threading.BoundedSemaphore(1)
+handoff_slot = threading.BoundedSemaphore(1)
 
 
 def require_local(request: Request):
@@ -171,6 +172,19 @@ def return_fcpxml(request: Request, project_id: studio.IDENTITY, revision: int =
                         review_status="applied-by-local-operator")
         response = {**saved, "fcpxml_evidence": evidence}
     return JSONResponse(response, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/projects/{project_id}/reviewer-preflight")
+def reviewer_preflight(request: Request, project_id: studio.IDENTITY, revision: int = Query(..., ge=1)):
+    require_local(request)
+    if not handoff_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current reviewer package check.")
+    try:
+        project = operation(studio_dialogue.current_project, project_id, revision)
+        evidence = operation(studio_handoff.preflight, project)
+    finally:
+        handoff_slot.release()
+    return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/projects/{project_id}/delivery-preflight")

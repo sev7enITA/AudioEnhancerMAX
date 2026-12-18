@@ -187,6 +187,7 @@
         if (!selectedClip()) selected = null;
         if (affectsAudio) clearPreview();
         else mixPlayer.clear();
+        clearReviewerPreflight();
         pending.push({document: copy(asDocument(project)), label});
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => perform(flush), 450);
@@ -961,6 +962,7 @@
             link.hidden = true;
         }
         clearStudioSignature();
+        clearReviewerPreflight();
         clearRedactionPreview();
         el('studio-delivery-preflight-status').textContent = '';
     }
@@ -1004,6 +1006,48 @@
         preview.src = result.url;
         preview.hidden = false;
         tell(`Minimized WAV from r${result.revision} verified. Listen before sharing.`);
+    }
+
+    function clearReviewerPreflight() {
+        const link = el('studio-reviewer-report');
+        if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+        link.removeAttribute('href');
+        link.hidden = true;
+        el('studio-reviewer-status').textContent = '';
+        el('studio-reviewer-holds').replaceChildren();
+    }
+
+    async function checkReviewerHandoff() {
+        await flush();
+        const root = location();
+        const revision = project.revision;
+        const status = el('studio-reviewer-status');
+        clearReviewerPreflight();
+        status.textContent = 'Checking voice evidence for all sources in the project package…';
+        const evidence = await busy('Checking reviewer handoff…', () => request(`${root}/reviewer-preflight?revision=${revision}`));
+        if (root !== location() || project.revision !== revision || pending.length || saving) return;
+        const labels = {
+            'voice-license-unrecorded':'Voice licence not recorded',
+            'scope-does-not-declare-distribution':'Declared scope excludes distribution',
+            'local-source-integrity-unavailable':'Local source missing or changed',
+        };
+        const assetName = new Map(project.assets.map(asset => [asset.id, asset.name]));
+        const rows = evidence.entries.filter(item => item.hold_reasons.length).map(item => {
+            const row = document.createElement('li');
+            const scope = item.clips.some(clip => clip.included_in_mix) ? '' : ' · carried in package only';
+            row.textContent = `${assetName.get(item.asset_id) || item.asset_id}${scope} · ${item.hold_reasons.map(reason => labels[reason]).join(' · ')}`;
+            return row;
+        });
+        el('studio-reviewer-holds').replaceChildren(...rows);
+        const description = {
+            hold:`Hold review for ${rows.length} generated voice source(s).`,
+            'ready-for-rights-review':`${evidence.voice_assets_checked} generated voice source(s) have declared distribution scope. Confirm recipient rights before sharing.`,
+            'no-generated-voice':'The project package contains no Studio-generated voice sources.',
+        };
+        status.textContent = description[evidence.status];
+        const link = el('studio-reviewer-report');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(evidence, null, 2) + '\n'], {type:'application/json'}));
+        link.hidden = false;
     }
 
     async function checkDeliveryPolicy() {
@@ -1569,6 +1613,7 @@
         perform(compareSources);
     });
     on('studio-delivery-preflight', checkDeliveryPolicy);
+    on('studio-reviewer-preflight', checkReviewerHandoff);
     on('studio-export', () => exportFile('render'));
     on('studio-sign-render', signStudioWav);
     on('studio-mark-dialogue', markStudioWav);
