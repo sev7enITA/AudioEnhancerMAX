@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experimental Labs · December 2026 assessment | AudioEnhancerMAX</title>
+<meta name="description" content="The December development freeze for AudioEnhancerMAX Experimental Labs, covering functional changes, reproducible tests and remaining release gates.">
+<link rel="canonical" href="https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs-assessment-2026-12.html">
+<link rel="icon" href="img/icons/aem-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="experimental-labs.css">
+<style>
+.assessment-hero {
+  border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) clamp(6rem,20vw,13.2rem);
+  gap:clamp(1rem,6vw,4.8rem);align-items:center;padding-block:clamp(2rem,6vw,4.5rem) 2rem;
+}
+.assessment-hero h1 {max-width:16ch;font-size:clamp(2.35rem,5.45vw,4.4rem);text-wrap:balance}
+.assessment-hero .lede {max-width:49ch;margin-bottom:1.15rem}
+.assessment-hero img {display:block;width:100%;height:auto;justify-self:center}
+.assessment-draft {
+  display:inline-block;max-width:100%;padding:.28rem .65rem;margin:0 0 .45rem;border:1px solid var(--line);
+  border-left:3px solid var(--research);color:var(--research);background:var(--surface);font-size:.86rem;
+}
+.assessment-summary {
+  display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:end;margin:1.15rem 0 0;
+  color:var(--muted);font-size:.91rem;overflow-wrap:anywhere;
+}
+.assessment-summary strong {color:var(--text);display:block}
+.assessment-layout {padding-top:1.8rem}
+.assessment-layout .toc {top:1.5rem}
+.assessment-layout .toc a {min-height:1.65rem;display:inline-flex;align-items:center}
+.assessment-layout .study > section:first-child {padding-top:0;margin-top:0;border-top:0}
+.assessment-features {border:1px solid var(--line);border-radius:.5rem;overflow:clip;background:var(--surface)}
+.assessment-feature {scroll-margin-top:1rem}
+.assessment-feature + .assessment-feature {border-top:1px solid var(--line)}
+.assessment-feature summary {
+  cursor:pointer;list-style:none;display:grid;grid-template-columns:3ch minmax(0,1fr) 1rem;gap:.85rem;
+  align-items:center;min-height:3.05rem;padding:.65rem .85rem;
+}
+.assessment-feature summary::-webkit-details-marker {display:none}
+.assessment-feature summary::after {content:"";width:.44rem;height:.44rem;border-bottom:1px solid var(--accent);
+  border-right:1px solid var(--accent);transform:rotate(45deg);justify-self:center}
+.assessment-feature[open] summary::after {transform:rotate(225deg)}
+.assessment-feature summary:hover,.assessment-feature[open] summary {background:#222b37}
+.assessment-feature summary:focus-visible {outline-offset:-3px}
+.assessment-feature:target summary {box-shadow:inset 3px 0 0 var(--accent)}
+.assessment-feature-name {font-weight:680;line-height:1.4}
+.assessment-code {color:var(--accent);font-family:ui-monospace,monospace;font-size:.81rem}
+.assessment-feature-body {padding:.15rem .95rem .65rem;overflow-wrap:anywhere}
+.assessment-observations {padding:0;list-style:none;margin:.9rem 0}
+.assessment-observation-build {font-size:.82rem;color:var(--muted)}
+.assessment-observations p {margin:.22rem 0 .7rem}
+.assessment-next {border-left:2px solid var(--line);padding-left:.7rem}
+.assessment-next strong {display:block}
+.assessment-examples {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.assessment-examples figure {
+  display:flex;flex-direction:column;margin:0;padding:clamp(.65rem,2vw,1rem);background:var(--surface);
+  border:1px solid var(--line);border-radius:.5rem;
+}
+.assessment-examples figure > a {background:var(--bg);display:flex;justify-content:center;align-items:center;border-radius:.25rem}
+.assessment-examples img {display:block;width:auto;max-width:100%;height:auto;border-radius:.25rem}
+.assessment-examples figcaption {margin-top:auto;padding-top:.7rem;color:var(--muted);font-size:.91rem}
+.assessment-examples figcaption strong {color:var(--text);display:block}
+.assessment-review {border-top:1px solid var(--line);padding:.8rem 0 0;margin-top:1rem}
+.assessment-review h3 {margin:.35rem 0 .6rem}
+.assessment-review-status {font-weight:650;font-size:.78rem;color:var(--muted)}
+@media(max-width:66rem) {
+  .assessment-layout {padding-top:1rem}
+  .assessment-layout .toc {border-bottom:1px solid var(--line);margin-bottom:1rem}
+  .assessment-layout .toc ul {gap:.25rem .9rem}
+}
+@media(max-width:600px) {
+  .assessment-hero {position:relative;grid-template-columns:1fr;gap:0}
+  .assessment-hero img {width:3.25rem;position:absolute;inset-inline-end:0;inset-block-start:1.75rem}
+  .assessment-hero .breadcrumb {margin-top:0;padding-inline-end:3.75rem;min-height:2.1rem}
+  .assessment-examples {grid-template-columns:1fr}
+  .assessment-feature summary {gap:.65rem;padding-inline:.65rem}
+}
+@media print {
+  .assessment-hero {padding-block:0 1rem}
+  .assessment-feature[open] summary,.assessment-examples figure > a {background:var(--surface)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to assessment</a>
+<header class="site-header"><div class="wrap header-wrap">
+<a class="brand" href="./"><img src="img/icons/aem-mark.svg" alt="" width="32" height="32">AudioEnhancerMAX</a>
+<nav class="site-nav" aria-label="Site navigation">
+<a href="experimental-labs.html">Experimental Labs</a>
+<a href="roadmap.html">Roadmap</a>
+<a href="feature-graph.html">Feature Graph</a>
+</nav>
+</div></header>
+<main class="wrap" id="content" tabindex="-1">
+<header class="hero assessment-hero">
+<div>
+<p class="breadcrumb"><a href="experimental-labs.html">Experimental Labs</a> · <time datetime="2026-12-18">18 December 2026</time></p>
+
+<h1>Technical and functional assessment</h1>
+<p class="lede">The frozen Development snapshot contains locally tested workflows for audio editing, provenance verification and forensic research.</p>
+<p class="assessment-summary"><span>Frozen source build<strong>Mac Direct Development 4.2.59 · build 4.2.60</strong></span><a href="https://github.com/sev7enITA/AudioEnhancerMAX/commit/1fee09cacf35a59ae48bc52a782e9477e7005c14">Frozen Git source <code>1fee09cacf35</code></a></p>
+<div class="actions"><a class="button button-primary" href="#features">Feature results</a><a class="button" href="#reviews">Model reviews</a><a class="button" href="https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Experimental-Labs-Assessment-2026-12-18">GitHub Wiki</a></div>
+</div>
+<img src="img/audioenhancermax-logo.png" alt="" width="224" height="224">
+</header>
+<div class="layout assessment-layout">
+<article class="body study">
+<section aria-labelledby="assessment-decision-title" id="assessment-decision">
+<h2 id="assessment-decision-title">Readiness decision</h2>
+<p><strong>Ready for a controlled Development pilot. Stable publication remains on hold.</strong> Keep the pilot on synthetic or explicitly authorized material with a named operator and agreed evidence scope. Approve an external release after independent receiving, human review and real device or host checks close the relevant workflow gates.</p>
+<p>The public macOS download is <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.2.7">Mac Direct Stable 4.2.7 · build 4.2.8</a>.</p>
+</section>
+<section id="what-changed" aria-labelledby="what-changed-title"><h2 id="what-changed-title">What changed</h2><h3>Dialogue</h3><p>Build editable multi-voice dialogue turn by turn. Preview streams locally, interrupt with a control or detected speech, and resume at the saved audio frame. The conversational path combines local transcription, contextual replies and voice output in Italian and English. The IPA dictionary applies custom pronunciations, with a record of the entries used. A signed conversation report retains timings, fingerprints and model metadata while omitting microphone audio, prompts and transcript text.</p><h3>Project Studio</h3><p>Edit, preview and selectively regenerate Dialogue takes as clips. Carry expressive continuity across lines and scenes, add locally generated scene effects and prepare multilingual dubs while retaining the timeline and effects. Compare original, revision and residual. Export revision-linked listening decisions, signed reviewer handoffs and a selective signed response for each reviewed clip.</p><h3>Verify, custody and forensics</h3><p>Create verified copies from Finder, inspect their integrity and signer trust, and combine acquisitions under signed case checkpoints. Verify a pinned update offline. Use the same evidence in content verification, redacted delivery, WAV and BW64 inspection, C2PA, CASE/UCO, AudioSeal, acoustic candidate matching, mains reference analysis and research speech screening.</p><h3>Profiles and expansion paths</h3><p>Clean, Edit and Verify are reversible entry recommendations. Finder and Quick Look cover Mac receiving actions, and the Linux guest verifies compatible copies. Studio exchanges timing with FCPXML, the signed Low Cut VST3 has local Audacity and Bespoke evidence, and read-only local MCP exposes a scoped custody projection and optional pinned delta.</p></section>
+<section aria-labelledby="features" id="features-section">
+<h2 id="features">What was tested</h2>
+<p>20 development milestones. Expand a feature for its tested build, observed results and next validation step.</p>
+<div class="assessment-features">
+<details id="f01" class="assessment-feature"><summary>
+<span class="assessment-code">F01</span>
+<span class="assessment-feature-name">Create Verified Copy</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#finder-wav-qa" aria-label="Feature Graph evidence for Finder acquisition and byte comparison">macOS Direct Development 4.2.18 · build 4.2.19</a><p>Finder acquired one synthetic WAV on a Mac. The 768,044 data-fork bytes matched, and the source modification timestamp stayed the same.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#receipt-and-trust-qa" aria-label="Feature Graph evidence for Receipt signature and key checks">macOS Direct Development 4.2.18 · build 4.2.19</a><p>The verifier confirmed three custody events. OpenSSL independently confirmed the Ed25519 signature. A wrong expected key was rejected. With no expected key, trust remained unconfirmed.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#negative-cases-qa" aria-label="Feature Graph evidence for Tampering, parallel writes and disk exhaustion">macOS Direct Development 4.2.18 · build 4.2.19</a><p>The verifier rejected altered audio and receipts. Four concurrent acquisitions produced four distinct directories. Source mutation, signer failure and a full APFS volume were detected without publishing incomplete copies.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#offline-rehearsal-qa" aria-label="Feature Graph evidence for Offline verification rehearsal">macOS Direct Development 4.2.18 · build 4.2.19</a><p>The receiving test passed with network access denied on the original Mac.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#offline-kit-two-slices-qa" aria-label="Feature Graph evidence for Offline kit passed in both macOS slices">macOS Direct Development 4.2.18 · build 4.2.19</a><p>The signed receiving kit passed with its native arm64 and Rosetta-translated x86_64 verifier on the same Apple Silicon Mac, with network access denied and only scratch writable. The ZIP hash matched, OpenSSL independently verified the Ed25519 payload and both runs rejected unexpected keys and modified audio or receipt. The independently operated second Mac remains the next pilot gate.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+<p><a href="feature-atlas.html#f01">View in Feature Atlas</a></p>
+</div></details><details id="f02" class="assessment-feature"><summary>
+<span class="assessment-code">F02</span>
+<span class="assessment-feature-name">Multi-source audio custody case</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f02-checkpoint-delta-qa" aria-label="Feature Graph evidence for Verified case continuation in Finder and offline command">macOS Direct Development 4.2.47 · build 4.2.48</a><p>Finder and the signed local command verified three F01 acquisitions across two signed checkpoints. A comparison pinned to the independently supplied case key and latest checkpoint reported one new checkpoint and one hash-matched acquisition. Rechecking the same checkpoint returned zero additions. The command rejected the authentic earlier prefix and an unrelated checkpoint while network and file writes were denied.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f02-universal-offline-receiving-kit-qa" aria-label="Feature Graph evidence for Offline receiving kit with independently pinned case continuation">macOS universal custody helper kit 4.2.59 · build 4.2.60</a><p>A standalone ZIP contains signed arm64 and x86-64 helpers and synthetic F01 and F02 fixtures. After validating and extracting the archive, one physical Mac ran the native slice and the Intel slice through Rosetta. Each run checked the verified copy, the third acquisition against the earlier pinned checkpoint, and a zero-addition comparison. Stale checkpoint, altered audio and wrong case signer were held with writes and networking denied to the verifier. A second physical Mac and its Finder extensions remain a separate pilot.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Transfer to a second Mac using separately recorded previous and latest checkpoints and an independently supplied case key fingerprint. Verify additions and repeat the rollback check offline.</p>
+<p><a href="feature-atlas.html#f02">View in Feature Atlas</a></p>
+</div></details><details id="f03" class="assessment-feature"><summary>
+<span class="assessment-code">F03</span>
+<span class="assessment-feature-name">Aligned residual comparison in Studio</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f03-listening-package-qa" aria-label="Feature Graph evidence for Portable signed listening decision verified offline">macOS Direct Development 4.2.48 · build 4.2.49</a><p>Studio at 375 and 1440 pixels exported the original, revision and residual WAVs, comparison report and signed decision for 426,282 aligned frames. A separate local command with networking denied matched all four signed artifact hashes, verified Ed25519 and checked a separately supplied key fingerprint. The saved project revision remained unchanged.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f03-signed-listening-qa" aria-label="Feature Graph evidence for Signed local listening decision">macOS Direct Development 4.2.40 · build 4.2.41</a><p>The signed Studio build bound a test listening decision to two saved revisions, the exact report and all three audio digests. Both desktop and compact browser widths verified Ed25519 independently. A changed WAV blocked a new decision in the API regression. The reviewer label is self-declared.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Use representative restoration material with independent reviewers to measure review time and exercise an offline return of the signed passage decision under a separately confirmed key.</p>
+<p><a href="feature-atlas.html#f03">View in Feature Atlas</a></p>
+</div></details><details id="f04" class="assessment-feature"><summary>
+<span class="assessment-code">F04</span>
+<span class="assessment-feature-name">Offline audio copy verification</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f04-finder-qa" aria-label="Feature Graph evidence for Finder and expected key">macOS Direct Development 4.2.20 · build 4.2.21</a><p>On macOS 27.3 Apple Silicon, Finder’s Verify Audio Copy showed matching SHA-256, valid signature and three events for a synthetic 768,044-byte file. Trust moved from unconfirmed to key mismatch and then to key matched as distinct fingerprints were supplied. A legacy F01 folder also passed.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f04-quick-look-qa" aria-label="Feature Graph evidence for Quick Look and altered media">macOS Direct Development 4.2.20 · build 4.2.21</a><p>Finder opened the native preview for the verified-copy file type. A same-length audio modification showed an integrity mismatch with a valid Ed25519 receipt signature. The expected key still matched when supplied.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f04-offline-negative-qa" aria-label="Feature Graph evidence for Network-denied CLI and failure cases">macOS Direct Development 4.2.20 · build 4.2.21</a><p>Seven CLI cases ran on the same Mac with network access denied to the verifier, covering intact audio, missing or different keys, altered audio, altered or missing receipts and legacy folders. Fixture bytes and modification timestamps were compared before and after. Core tests also checked invalid custody under a valid signature and rejected symlink substitution.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f02-universal-offline-receiving-kit-qa" aria-label="Feature Graph evidence for Offline receiving kit with independently pinned case continuation">macOS universal custody helper kit 4.2.59 · build 4.2.60</a><p>A standalone ZIP contains signed arm64 and x86-64 helpers and synthetic F01 and F02 fixtures. After validating and extracting the archive, one physical Mac ran the native slice and the Intel slice through Rosetta. Each run checked the verified copy, the third acquisition against the earlier pinned checkpoint, and a zero-addition comparison. Stale checkpoint, altered audio and wrong case signer were held with writes and networking denied to the verifier. A second physical Mac and its Finder extensions remain a separate pilot.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+<p><a href="feature-atlas.html#f04">View in Feature Atlas</a></p>
+</div></details><details id="f05" class="assessment-feature"><summary>
+<span class="assessment-code">F05</span>
+<span class="assessment-feature-name">Local Dialogue and Studio governance</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f05-peer-response-qa" aria-label="Feature Graph evidence for Signed response from a second isolated Studio profile">macOS Direct Development 4.2.49 · build 4.2.50</a><p>A second local Studio profile used a distinct signing key to return one listening decision on an exact two-clip handoff. The signed offline command matched the original ZIP and delivery receipt and both independently supplied keys. One clip remained awaiting review. No raw recipient reference, script or audio was embedded in the response.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f05-verify-conversation-ui-qa" aria-label="Feature Graph evidence for Signed Verify tested Dialogue report and trust states">macOS Direct Development 4.2.56 · build 4.2.57</a><p>Chromium and WebKit verified the signed package in the strict Offline profile at 375 and 1,440 px. The UI showed unconfirmed, matching and differing key states, exported the actual verification result and rejected changed report contents. The same workspace still verified the original BW64 fixture.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f05-signed-conversation-qa" aria-label="Feature Graph evidence for Two bilingual Dialogue reports verified offline">macOS Direct Development 4.2.55 · build 4.2.56</a><p>Two Italian and two English synthetic microphone turns recalled earlier context. Downloaded JSON bytes matched the saved reports. The signed verifier ran without egress and with only runtime scratch writable, matched separately derived origin fingerprints, rejected changed playback frames and reported a different key. On this Mac, endpoint-to-first-audio across four software turns ranged from 2.85 to 3.12 seconds.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f05-conversation-preflight-qa" aria-label="Feature Graph evidence for Dialogue checked the engine before microphone access">macOS Direct Development 4.2.54 · build 4.2.55</a><p>Signed browser tests selected both languages in the strict Offline profile. The panel showed that the native speech helpers were disabled and issued zero microphone requests or WebSocket connections.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f05-signed-handoff-qa" aria-label="Feature Graph evidence for Signed bilingual Studio reviewer exchange in isolated stores">macOS Direct Development 4.2.44 · build 4.2.45</a><p>The signed Studio build held two sources declared for local review. A separate pair of synthetic QA clips with operator-declared scope produced a signed ZIP. Another local store verified the ZIP and supplied key fingerprint, reopened two clips, and recorded a separate scripted reviewer decision. Actual authorization and a named human review are pending.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f05-bilingual-stream-regression" aria-label="Feature Graph evidence for Bilingual Dialogue interruption and Studio streaming">macOS Direct Development 4.2.57 · build 4.2.58</a><p>All eight controlled Dialogue trials resumed at the exact interruption frame with matching PCM hashes and zero worklet underruns. Manual interruption reached the worklet in 12.6 to 15.7 ms. Synthetic speech cut playback in 240 ms in Italian and 58 ms in English, with resume at 458 and 460 ms from speech end. Two echo-and-tone controls produced no interruption. In Studio, all 20 preview checks across Chromium and WebKit linked the stream to the selected revision and delivered audio before preview generation completed. Timings are from the browser audio graph.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f05-dialogue-startup-evidence-qa" aria-label="Feature Graph evidence for Dialogue kept declarations and signed evidence consistent">macOS Direct Development 4.2.58 · build 4.2.59</a><p>A missing license scope blocked startup before microphone access. In both languages the declaration stayed fixed while the session ran and appeared on both turns of the signed report. Closing a new connection before session start retained the previous transcript in the panel and preserved its signed download byte for byte. The independent offline verifier accepted the exact files with the matching key and rejected a modified copy.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Record a decision by a named second person and confirm the applicable voice rights for the intended recipient and use. Link the returned decision to the exact package and clip.</p>
+<p><a href="feature-atlas.html#f05">View in Feature Atlas</a></p>
+</div></details><details id="f06" class="assessment-feature"><summary>
+<span class="assessment-code">F06</span>
+<span class="assessment-feature-name">Offline launch and signed environment inventory</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f06-offline-launch-qa" aria-label="Feature Graph evidence for Signed Offline launch and local Dialogue">macOS Direct Development 4.2.24 · build 4.2.25</a><p>On the QA Mac, the tested policy allowed local listeners and rejected an off-device TEST-NET connection. The signed app rendered two Dialogue lines using local system voices, with zero external browser requests.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f06-inventory-qa" aria-label="Feature Graph evidence for Inventory export and offline verification">macOS Direct Development 4.2.24 · build 4.2.25</a><p>Settings downloaded the inventory from the signed app. The local verifier confirmed its signature. Tests covered altered receipts, known and unknown key fingerprints, and preserved standard-launch privacy settings.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f06-source-provenance-qa" aria-label="Feature Graph evidence for Packaged source revision and Offline process-side control">macOS Direct Development 4.2.42 · build 4.2.43</a><p>The signed inventory recorded the complete packaged commit, a clean Git worktree, and local socket denial. The packaged speech-screening command refused an unverified environment flag. The same verified Offline launch rendered two synthetic turns with installed IT and EN voices.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Repeat the profile tests on another Mac and document engine compatibility and process boundaries. Helpers with a dedicated deny-all sandbox currently use the standard launch.</p>
+<p><a href="feature-atlas.html#f06">View in Feature Atlas</a></p>
+</div></details><details id="f07" class="assessment-feature"><summary>
+<span class="assessment-code">F07</span>
+<span class="assessment-feature-name">Minimized Studio audio delivery</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f07-verified-pcm-qa" aria-label="Feature Graph evidence for One second muted with unchanged surrounding PCM">macOS Direct Development 4.2.25 · build 4.2.26</a><p>The signed app silenced exactly 48,000 stereo frames in a synthetic dialogue clip, preserved surrounding PCM byte for byte and played the derivative locally.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f07-evidence-views-qa" aria-label="Feature Graph evidence for Output fingerprint and two evidence views">macOS Direct Development 4.2.25 · build 4.2.26</a><p>The downloaded WAV matched the shareable SHA-256. The synthetic source label was absent from both reports, and the shareable report omitted the project ID, revision and ranges.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Have a named reviewer listen to representative material and confirm the remaining audio and report are suitable for the recipient.</p>
+<p><a href="feature-atlas.html#f07">View in Feature Atlas</a></p>
+</div></details><details id="f08" class="assessment-feature"><summary>
+<span class="assessment-code">F08</span>
+<span class="assessment-feature-name">WAV structure and baseline comparison</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f08-bw64-qa" aria-label="Feature Graph evidence for BW64 metadata boundaries and large-file verification">macOS Direct Development 4.2.50 · build 4.2.51</a><p>Verify mapped a synthetic two-channel BW64 file with 192,000 audio bytes and an axml chunk, omitting the XML payload from its report and comparing it with an earlier RIFF map. A sparse BW64 fixture with 4,294,967,312 audio bytes matched the EBU libbw64 frame count and an independently calculated whole-file SHA-256 in the signed offline command.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f08-rf64-qa" aria-label="Feature Graph evidence for RF64 fixture in Verify and large-file CLI verification">macOS Direct Development 4.2.43 · build 4.2.44</a><p>Signed Verify mapped an independently generated FFmpeg RF64 with 144,000 audio bytes and compared it with a previous RIFF report. The packaged CLI agreed with an independent complete SHA-256 on a sparse RF64 with 4,294,967,304 data bytes, without decoding it or disclosing its path.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Validate layout coverage against an independent archive corpus, including BW64 with ADM metadata and other WAVE variants. Evaluate format conformance separately.</p>
+<p><a href="feature-atlas.html#f08">View in Feature Atlas</a></p>
+</div></details><details id="f09" class="assessment-feature"><summary>
+<span class="assessment-code">F09</span>
+<span class="assessment-feature-name">Versioned Studio delivery policy</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f09-policy-evidence" aria-label="Feature Graph evidence for FLAC blocked, WAV passed six rendered-file checks">macOS Direct Development 4.2.27 · build 4.2.28</a><p>A signed Mac build blocked FLAC under the selected WAV policy. The WAV passed six checks, and its report bound the revision, policy hash and downloaded file hash.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Pilot separate BWF, podcast and subtitle profiles and compare results across supported platforms.</p>
+<p><a href="feature-atlas.html#f09">View in Feature Atlas</a></p>
+</div></details><details id="f10" class="assessment-feature"><summary>
+<span class="assessment-code">F10</span>
+<span class="assessment-feature-name">Studio WAV with Content Credentials</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f10-signed-wave-qa" aria-label="Feature Graph evidence for Signed exact PCM and one generated-effect interval">macOS Direct Development 4.2.28 · build 4.2.29</a><p>The signed Mac UI produced a test C2PA WAV with two PCM ingredients and an exact generated-effect interval. Local verification found unchanged samples. The test signing identity remained outside public trust and the file carried no trusted timestamp.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Test recipient validation using an independently trusted identity. Assess disclosure rights and caption interoperability for representative material.</p>
+<p><a href="feature-atlas.html#f10">View in Feature Atlas</a></p>
+</div></details><details id="f11" class="assessment-feature"><summary>
+<span class="assessment-code">F11</span>
+<span class="assessment-feature-name">AudioSeal delivery for locally generated Studio speech</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f11-late-window-qa" aria-label="Feature Graph evidence for Signed Verify measured a late AudioSeal window">macOS Direct Development 4.2.52 · build 4.2.53</a><p>On synthetic audio starting the check at 35 seconds, the pinned detector scored 95.774% of marked samples above the signal threshold and 7.708% in the unmarked counterpart. Verify retained the entire file hash and exact source frame bounds and reported an explicit result when asked for a start beyond the WAV. These values describe one paired fixture.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f11-local-qa" aria-label="Feature Graph evidence for Signed Studio IT/EN delivery and codec measurements">macOS Direct Development 4.2.36 · build 4.2.37</a><p>The signed Studio UI produced a separate WAV for two locally synthesized IT/EN clips. The detector measured more than 99.8% of samples above the signal threshold in all three windows across WAV, MP3 and AAC smoke checks. PCM was identical outside those windows.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Measure detection, false positives and audibility over real speech and transformations. Keep the watermark claim scoped to the paired model and measured signal.</p>
+<p><a href="feature-atlas.html#f11">View in Feature Atlas</a></p>
+</div></details><details id="f12" class="assessment-feature"><summary>
+<span class="assessment-code">F12</span>
+<span class="assessment-feature-name">Verified CASE/UCO custody projection</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f12-official-validation-qa" aria-label="Feature Graph evidence for Signed case projection passed CASE 1.5.0 validation">macOS Direct Development 4.2.41 · build 4.2.42</a><p>CASE Utilities 0.18.0 reported zero results with CASE 1.5.0 and the local custody profile, with networking denied. The same case exported byte-identical JSON-LD on repeat. Missing result links or anonymous facets failed validation. Damaged audio and authentic rollback remained blocked before projection.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f12-local-qa" aria-label="Feature Graph evidence for Signed CLI projection and SHACL checks">macOS Direct Development 4.2.30 · build 4.2.31</a><p>The bundled signed CLI exported 100 triples for three custody admissions and two pinned checkpoints. The local profile rejects a missing audio result. The CLI refused damaged audio and an authentic earlier prefix.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Run an actual exchange with an Autopsy or OpenRelik pilot before claiming compatibility.</p>
+<p><a href="feature-atlas.html#f12">View in Feature Atlas</a></p>
+</div></details><details id="f13" class="assessment-feature"><summary>
+<span class="assessment-code">F13</span>
+<span class="assessment-feature-name">Editable Studio FCPXML exchange</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f13-return-timing-qa" aria-label="Feature Graph evidence for Signed Studio review and application of returned timing">macOS Direct Development 4.2.38 · build 4.2.39</a><p>The signed Studio UI exported the two-clip exchange and previewed a compatible edited FCPXML. The reviewed clip moved from frame 12,000 to 12,960 in a new revision with original source trim and gain preserved. Both revisions and the returned XML digest are in the report.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f13-local-qa" aria-label="Feature Graph evidence for Signed Studio upload, exchange and DTD validation">macOS Direct Development 4.2.30 · build 4.2.31</a><p>The signed Studio UI exported two overlapping clips with exact sample trims and SHA-256 of the package. The FCPXML validated against Apple&#x27;s 1.10 DTD; the independent check resolved the WAV and its SHA-256.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Test the export in Final Cut Pro and qualify which host re-export settings preserve media links, clip names, lanes and timing.</p>
+<p><a href="feature-atlas.html#f13">View in Feature Atlas</a></p>
+</div></details><details id="f14" class="assessment-feature"><summary>
+<span class="assessment-code">F14</span>
+<span class="assessment-feature-name">Offline F01 verification on Linux</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f14-local-qa" aria-label="Feature Graph evidence for Offline x86-64 guest parity">Linux x86-64 verifier source 0.1.0 · build e54d4d1</a><p>15 declared F01 vectors matched the native Mac decisions and result fields in an Alpine Linux x86-64 guest without a network adapter. Cases included a wrong key, changed audio, a changed signature and a symlink.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f14-dolphin-qa" aria-label="Feature Graph evidence for Verified copy checked through the real Dolphin context menu">Linux x86-64 verifier source 0.1.0 · build e54d4d1</a><p>The native Dolphin menu in a Linux x86-64 guest launched real KDialog for a local package with spaces in its name. With no network adapter, the result separately displayed matching audio, valid Ed25519 receipt, valid custody chain and a match with the independently supplied key.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Qualify two physical x86-64 machines and verify installer, updates and the scoped Dolphin action on the supported Linux distributions.</p>
+<p><a href="feature-atlas.html#f14">View in Feature Atlas</a></p>
+</div></details><details id="f15" class="assessment-feature"><summary>
+<span class="assessment-code">F15</span>
+<span class="assessment-feature-name">Offline C2PA public enrollment preflight</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f15-local-qa" aria-label="Feature Graph evidence for Signed app enrollment checks with public test vectors">macOS Direct Development 4.2.34 · build 4.2.35</a><p>The signed app ran 12 certificate chain and CSR cases with network access blocked, distinguishing matching and unconfirmed pins and rejecting key, validity, usage and issuer-signature failures.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Use an independently verified organization, signing roles and timestamp provider; collect revoked, expired and offline cases before relying on organizational trust.</p>
+<p><a href="feature-atlas.html#f15">View in Feature Atlas</a></p>
+</div></details><details id="f16" class="assessment-feature"><summary>
+<span class="assessment-code">F16</span>
+<span class="assessment-feature-name">Acoustic candidate comparison in Studio</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f16-local-qa" aria-label="Feature Graph evidence for Signed Studio tests with synthetic speech in two languages">macOS Direct Development 4.2.32 · build 4.2.33</a><p>On 38 paired IT/EN synthetic examples, 14 expected candidates were found, 20 unrelated pairs scored below threshold and four controls abstained. The local end-to-end p95 for already prepared sources was 44 ms on the test Mac.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Measure precision, recall and abstention on independent speech, music, edits, devices and codecs with altered and unrelated pairs.</p>
+<p><a href="feature-atlas.html#f16">View in Feature Atlas</a></p>
+</div></details><details id="f17" class="assessment-feature"><summary>
+<span class="assessment-code">F17</span>
+<span class="assessment-feature-name">Research measurement of 50/60 Hz components</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f17-reference-csv-qa" aria-label="Feature Graph evidence for Signed Verify local grid-reference comparison">macOS Direct Development 4.2.37 · build 4.2.38</a><p>The signed Verify UI aligned three synthetic windows with an imported reference at a declared offset. Mean absolute residual was 1.99 mHz. A non-overlapping offset abstained. The downloaded report bound both input digests and left reference attestation unconfirmed.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f17-local-qa" aria-label="Feature Graph evidence for Signed Verify and synthetic component matrix">macOS Direct Development 4.2.33 · build 4.2.34</a><p>On 12 controlled synthetic files the six with known 50/60 Hz components produced 18 observed windows, with maximum error 0.42 mHz. The six off-band, noise and conflicting controls abstained. Grid attribution remains untested.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Validate location-appropriate reference comparisons, interference, unit calibration and error distributions on independently sourced field recordings.</p>
+<p><a href="feature-atlas.html#f17">View in Feature Atlas</a></p>
+</div></details><details id="f18" class="assessment-feature"><summary>
+<span class="assessment-code">F18</span>
+<span class="assessment-feature-name">Offline research speech screening</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f18-local-qa" aria-label="Feature Graph evidence for Signed offline speech screening cases">macOS Direct Development 4.2.35 · build 4.2.36</a><p>Two English speech samples produced raw scores. Italian, silence and wrong model bytes produced three distinct abstentions. These checks cover operation and evidence binding; error rates remain unmeasured.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Run a held-out corpus per language and codec with false positive, false negative and abstention rates and validate the model before operational use.</p>
+<p><a href="feature-atlas.html#f18">View in Feature Atlas</a></p>
+</div></details><details id="f19" class="assessment-feature"><summary>
+<span class="assessment-code">F19</span>
+<span class="assessment-feature-name">Read-only custody access over local MCP</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f19-pinned-delta-qa" aria-label="Feature Graph evidence for Signed MCP and official SDK compared pinned custody checkpoints">macOS Direct Development 4.2.53 · build 4.2.54</a><p>The signed native command interoperated with the official Python SDK with writes and networking denied. A case that grew from two to three admissions reported only ordinal 3. Equal checkpoint pins reported zero changes. The default exposed two tools and all case bytes remained identical.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f19-projection-reference-qa" aria-label="Feature Graph evidence for Read-only MCP reference linked to the CASE projection">macOS Direct Development 4.2.41 · build 4.2.42</a><p>The native offline regression resolved an event reply against its CASE v2 node by UUID and matched its checkpoint and audio hashes. The original reference stayed intact and the fixture directory remained byte-identical.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f19-local-qa" aria-label="Feature Graph evidence for Signed CLI and official MCP client">macOS Direct Development 4.2.31 · build 4.2.32</a><p>The signed native CLI interoperated with the official Python SDK with networking blocked. Negative cases included out-of-scope paths and writes, invalid ordinals, missing pins, rollback and tampered audio.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Verify how a real client handles evidence metadata before onboarding cases. Review permission and forwarding behavior independently.</p>
+<p><a href="feature-atlas.html#f19">View in Feature Atlas</a></p>
+</div></details><details id="f20" class="assessment-feature"><summary>
+<span class="assessment-code">F20</span>
+<span class="assessment-feature-name">Low Cut VST3 with signed bounce evidence</span>
+</summary>
+<div class="assessment-feature-body">
+<ul class="assessment-observations"><li><a class="assessment-observation-build" href="feature-graph.html#f20-bespoke-qa" aria-label="Feature Graph evidence for Signed Low Cut editor and capture in Bespoke Synth">macOS Direct Development 4.2.57 · build 4.2.58</a><p>Bespoke Synth 1.3.0 scanned Low Cut 0.1.3 within its own process under the network-restricted profile. The AppKit surface rendered readable labels against the host. A 192,000-frame excerpt of the 48 kHz host capture measured −4.873 dB at 220 Hz with cutoff at 100 Hz and trim at −4 dB. The signed verifier reproduced every frame within PCM16 tolerance. The external scanner’s failure was observed under the restricted profile. The 30-minute device pilot remains open.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f20-smooth-transition-qa" aria-label="Feature Graph evidence for Smoothed Low Cut automation and signed fixed replay">macOS Direct Development 4.2.51 · build 4.2.52</a><p>The native plug-in passed 47 Steinberg checks and 28 fixed-setting comparisons. A synthetic bypass step in Pedalboard spread a 0.5 full-scale jump over about 5 ms at 44.1, 48 and 96 kHz. A signed 144,000-frame stereo fixed-setting replay matched within 7.45 × 10⁻⁹ full scale. Audio-device reliability remains open.</p></li><li><a class="assessment-observation-build" href="feature-graph.html#f20-audacity-editor-qa" aria-label="Feature Graph evidence for Offline Audacity editor, applied effect and signed WAV replay">macOS Direct Development 4.2.46 · build 4.2.47</a><p>Audacity 4.0.2 loaded the signed Low Cut VST3 0.1.1, exposed cutoff, trim and bypass, and rendered a 100 Hz, −4 dB edit with networking denied. The 144,000-frame stereo float WAV matched a separate fixed-settings reference within 7.45 × 10⁻⁹ full scale. The development app signed the exact input and output hashes and verified both with a supplied key fingerprint. The same plug-in passed 47 Steinberg checks and 28 fixed-setting Pedalboard comparisons.</p></li></ul>
+<p class="assessment-next"><strong>Next validation step</strong> Run a 30-minute real-time session in two qualified DAWs with an audio device, record underruns and verify latency and automation at supported configurations.</p>
+<p><a href="feature-atlas.html#f20">View in Feature Atlas</a></p>
+</div></details>
+</div>
+</section>
+<section id="workflow-previews" aria-labelledby="workflow-title">
+<h2 id="workflow-title">Tested workflows</h2>
+<p>Open any screenshot to view it at full size.</p>
+<div class="assessment-examples">
+<figure><a href="labs-2026-12-studio-timing-review.webp"><img src="labs-2026-12-studio-timing-review.webp" alt="Studio timing review shows a clip movement from 0.2500 to 0.2700 seconds before applying a new revision." width="440" height="431" loading="lazy"></a><figcaption><strong>Timeline timing review</strong>Review FCPXML timing against the current Studio revision before applying it.</figcaption></figure>
+<figure><a href="labs-2026-12-studio-reviewer-handoff.webp"><img src="labs-2026-12-studio-reviewer-handoff.webp" alt="The reviewer handoff panel marks a generated voice source held because its licence is unrecorded." width="281" height="387" loading="lazy"></a><figcaption><strong>Reviewer handoff</strong>Check which generated voices travel inside the Studio package and see why a source is held.</figcaption></figure>
+<figure><a href="labs-2026-12-mains-reference-check.webp"><img src="labs-2026-12-mains-reference-check.webp" alt="Verify shows three paired synthetic windows and a mean difference of 1.99 millihertz." width="1114" height="342" loading="lazy"></a><figcaption><strong>Mains reference comparison</strong>Compare a synthetic 60 Hz component to a local CSV reference using an explicit time offset.</figcaption></figure>
+<figure><a href="labs-2026-12-audacity-low-cut.webp"><img src="labs-2026-12-audacity-low-cut.webp" alt="Audacity shows Low Cut at 100 Hz, output trim at −4 dB and a bypass checkbox." width="700" height="528" loading="lazy"></a><figcaption><strong>Low Cut in Audacity</strong>Set the filter in the host, apply it, then use the local receipt command to replay and verify the exported WAV. <a href="labs-2026-12-bespoke-low-cut.webp">See the verified Bespoke configuration</a>.</figcaption></figure>
+<figure><a href="labs-2026-12-verify-conversation.webp"><img src="labs-2026-12-verify-conversation.webp" alt="Verify shows a valid signature and a matched expected key for a Dialogue report. Fingerprints are masked." width="309" height="524" loading="lazy"></a><figcaption><strong>Dialogue report verification</strong>Check the report and match the signing key independently. The screenshot masks the fingerprints.</figcaption></figure>
+<figure><a href="labs-2026-12-custody-graph.webp"><img src="labs-2026-12-custody-graph.webp" alt="The F19 Graph node connects a custody milestone to signed SDK evidence, its tested build and the pending pilot gate." width="844" height="529" loading="lazy"></a><figcaption><strong>Custody evidence in the Feature Graph</strong>Follow the F19 milestone to its signed checkpoint test and the next validation gate. <a href="feature-graph.html#f19-macos-direct">Explore F19</a></figcaption></figure>
+</div>
+</section>
+<section id="governance" aria-labelledby="governance-title">
+<h2 id="governance-title">Governance and evidence</h2>
+<p>Reports distinguish original byte identity, cryptographic signature, key trust, declared rights, observed model output and a human decision. Each check records its scope and the tested artifact, revision or model digest.</p>
+<p>Research scores and detector signals are scoped measurements. Comparable error rates, an independently verified receiving workflow and a named human decision remain separate acceptance criteria where shown.</p>
+<p><a href="feature-graph.html">Explore how features, evidence, and validation gates connect</a></p>
+<p>The local profile trial preserved the tested privacy settings, workspaces and Studio projects while switching the Home recommendation. <a href="feature-graph.html#usage-profiles-feature">Explore the usage profile evidence</a>.</p>
+</section>
+<section id="verification" aria-labelledby="verification-title">
+<h2 id="verification-title">Verification record</h2><ul><li>The exact frozen Mac Direct bundle was signed and reverified as version 4.2.59, build 4.2.60 with its full clean source SHA. It ran the strict Offline Verify workflow in Chromium and WebKit at 375 and 1440 pixels.</li><li>GitHub CI at the frozen source reported 327 Python cases passed, one skipped, 33 subtests passed and 32 JavaScript cases passed. The separate repository assessment passed.</li><li>A local macOS suite on the same application implementation passed 331 Python cases and 33 subtests. The generated website and graph passed parity checks.</li><li>Recomputed 29 primary and seven supplemental artifact hashes across the 20 milestones from the frozen source. Logged 23 custody and Studio, five Dialogue and profile, and three Bespoke verification soak rounds through the freeze.</li><li>The extracted offline receiving kit passed F01 and F02 on arm64 and on the Intel slice through Rosetta on the same test Mac. It held a stale checkpoint, changed audio and an unexpected case signer.</li><li>Eight synthetic bilingual Dialogue interruption trials resumed at the exact audio frame with zero worklet underruns. Manual interruption reached the worklet in 12.6 to 15.7 ms. Twenty Studio preview checks across Chromium and WebKit played audio before the preview finished generating.</li></ul>
+</section>
+<section id="reviews" aria-labelledby="reviews-title">
+<h2 id="reviews-title">Independent model reviews</h2>
+<p>The review record lists the model identity, observed findings and maintainer disposition for each requested assessment.</p>
+<section class="assessment-review"><span class="assessment-review-status">Completed</span><h3>Gemini Carbon Medium</h3><p>Gemini revised its initial HOLD after receiving all twenty baseline observations and the verified interface context. It judged the snapshot ready for a controlled Development pilot and held Stable publication. It ranked five usability changes for Studio, Verify, the public views and Dialogue.</p><p>The initial dossier omitted nine baseline summaries and cut some excerpts. Those review findings were withdrawn after correction. Retain the five experience priorities and test them with operators. Preserve the actual graph relationship meanings and require independent rights approval before distribution.</p><p>Response digest <code>555e112a32576adec567fa842d4b65732c2a9ee5578acc5be1c1f90cb91a10ae</code></p></section><section class="assessment-review"><span class="assessment-review-status">Completed</span><h3>GLM-5.3 Max</h3><p>GLM judged continued Development pilot work appropriate on synthetic fixtures and locally controlled machines. It called for stronger receiver key tests, lifecycle and retry testing, explicit input bounds, and a per-artifact inventory of exposed metadata.</p><p>Carry those four acceptance areas forward. The read-only MCP service reports metadata and hashes within its authorized scope. The statement about unchanged case bytes described the input snapshot test. BW64, signed receipt and trust-state observations exist, with wider input populations and independent verification still pending.</p><p>Response digest <code>b8f09e8a8e80e71079f60cb5aa3ab4bad4964ab5163bc72c454317362c0b3144</code></p></section>
+</section>
+<section id="ux" aria-labelledby="ux-title"><h2 id="ux-title">UI and UX priorities</h2><p>Ranked proposals for the next design cycle. Verify them with operators using the frozen build.</p><ol><li><h3>Resume a partial reviewer handoff</h3><p>Studio Reviewer Exchange should show which clips still need review and let the sender request only those clips. Display when Dialogue has retained the previous receipt after an aborted start. If a partial timeline is exported, label it as draft and hold final delivery when the policy requires review. Gemini estimate: 3 to 4 engineer-days.</p><p><strong>Acceptance</strong> Given two clips and one signed response, the editor requests only the pending clip and preserves the earlier signed decision.</p></li><li><h3>Make signature and signer trust easy to read</h3><p>Promote the two existing verification results above the raw fingerprints and use platform-neutral action text. Offer a plain-language explanation of unconfirmed trust and highlight the wrong-key state. Gemini estimate: 1 to 2 engineer-days.</p><p><strong>Acceptance</strong> At 390 pixels, a receiving reviewer correctly explains an intact report and unconfirmed signer before obtaining the independent fingerprint.</p></li><li><h3>Use consistent release and evidence labels across the site</h3><p>Labs explains proposed work and its acceptance criteria. Roadmap summarizes development progress, Atlas groups the evidence, and Graph shows its relationships. Give experimental findings, the frozen snapshot and the Stable download one consistent hierarchy. Gemini estimate: 2 engineer-days.</p><p><strong>Acceptance</strong> A reader reaches the corresponding proof from any surface and distinguishes the F18 research signal from a validated detector in under 15 seconds.</p></li><li><h3>Make graph relationships easier to scan</h3><p>Keep the keyboard and bilingual navigation. Use descriptive group labels for proofs, dependencies and outputs. Collapse supplemental artifact lists by default while retaining exact relation names and their arrows. Gemini estimate: 2 to 3 engineer-days.</p><p><strong>Acceptance</strong> At 320 pixels with a keyboard, a user can find the primary artifact, identify a prerequisite and open the Italian or English evidence without traversing a long supplemental list.</p></li><li><h3>Explain voice scope before starting a Dialogue session</h3><p>Show what an unrecorded scope means for the workflow and which delivery checks will hold a clip. Explain how to end the session to edit the declaration. Leave authorization with the named reviewer. Gemini estimate: 1 to 2 engineer-days.</p><p><strong>Acceptance</strong> A user selects the correct local-review scope, explains what is locked during generation, and finds the preceding signed receipt after a failed start.</p></li></ol></section>
+<section id="follow-up" aria-labelledby="follow-up-title"><h2 id="follow-up-title">Pilot gates</h2><ul><li>Complete independent Finder, Quick Look and case receiving on a second physical Mac and the Linux file-manager pilot on physical Linux hardware.</li><li>Confirm voice usage and transfer rights and repeat the Studio handoff with the named human reviewer. Observe recovery when one clip remains pending.</li><li>Exercise recipient interoperability in Final Cut Pro, forensic tools, C2PA validators and a controlled MCP host. Run the independent VST3 real-time test with an actual device.</li><li>Use independent reference corpora for detection and forensic comparisons. Record calibration, false decisions, abstention and unsupported input handling.</li></ul></section>
+</article>
+<aside class="toc" aria-label="On this page">
+<strong>Assessment</strong><ul><li><a href="#assessment-decision">Readiness decision</a></li><li><a href="#what-changed">What changed</a></li><li><a href="#features">Feature results</a></li><li><a href="#workflow-previews">Workflow previews</a></li><li><a href="#governance">Governance</a></li><li><a href="#verification">Verification</a></li><li><a href="#reviews">Model reviews</a></li><li><a href="#ux">UI and UX priorities</a></li><li><a href="#follow-up">Pilot gates</a></li></ul>
+</aside>
+</div>
+</main>
+<footer class="footer"><div class="wrap"><p><a href="./">AudioEnhancerMAX</a> · <a href="experimental-labs.html">Experimental Labs</a></p></div></footer>
+</body>
+</html>

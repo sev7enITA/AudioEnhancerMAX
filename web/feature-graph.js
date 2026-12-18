@@ -441,7 +441,7 @@
     elements.loading.hidden = false;
     elements.error.hidden = true;
     try {
-      const response = await fetch("feature-graph.jsonld?v=f05-pilot-20261218", { credentials: "same-origin", cache: "no-cache" });
+      const response = await fetch("feature-graph.jsonld?v=development-freeze-1fee09cacf35", { credentials: "same-origin", cache: "no-cache" });
       if (!response.ok) throw new Error("Graph unavailable");
       const graph = (await response.json())["@graph"];
       if (!Array.isArray(graph)) throw new Error("Graph is not an array");
