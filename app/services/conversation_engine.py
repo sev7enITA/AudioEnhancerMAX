@@ -13,6 +13,7 @@ from scipy.signal import resample_poly
 from app.config import BUNDLED_WHISPER_MODEL_FILES, RESOURCE_DIR
 from app.services import dialogue, ipa_voice
 from app.services.artifact_store import sha256_file
+from app.services.runtime_settings import offline_profile_active
 
 HELPER = "AudioEnhancerMAX-DialogueConversation"
 VOICE_IDS = {"it": "macos-ipa_it_alice", "en": "macos-ipa_en_samantha"}
@@ -47,6 +48,8 @@ def asr_resources():
 
 
 def availability() -> dict:
+    if offline_profile_active():
+        return {"available": False, "reason": "The strict Offline launch profile disables the macOS speech helpers."}
     executable = ipa_voice.offline_helper(HELPER)
     if executable is None:
         return {"available": False, "reason": "Voice conversation needs a supported macOS direct build."}

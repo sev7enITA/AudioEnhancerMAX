@@ -155,3 +155,14 @@ def test_requires_loopback_and_same_origin(local):
     remote = TestClient(app, base_url=ORIGIN, client=("192.0.2.1", 14011))
     with pytest.raises(WebSocketDisconnect), connect(remote):
         pass
+
+
+def test_strict_offline_profile_explains_unavailable_speech_helpers(local, monkeypatch):
+    client, _ = local
+    monkeypatch.setenv("AEMAX_OFFLINE_PROFILE", "1")
+    response = client.get(PATH)
+    assert response.status_code == 200
+    assert response.json() == {
+        "available": False,
+        "reason": "The strict Offline launch profile disables the macOS speech helpers.",
+    }

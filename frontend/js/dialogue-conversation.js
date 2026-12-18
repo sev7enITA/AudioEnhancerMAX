@@ -47,6 +47,7 @@
         if (active !== session) return;
         active = null;
         clearTimeout(session.timer);
+        session.preflight.abort();
         releaseAudio(session);
         if (session.socket?.readyState < WebSocket.CLOSING) session.socket.close();
         script.disabled = false;
@@ -191,18 +192,28 @@
             tell('This browser could not start the conversation audio engine.');
             return;
         }
-        const session = {context, lines:new Map(), turn:null};
+        const session = {context, lines:new Map(), turn:null, preflight:new AbortController()};
         active = session;
         script.disabled = true;
-        tool.querySelectorAll('audio').forEach(audio => audio.pause());
-        transcript.replaceChildren();
-        transcript.hidden = report.hidden = true;
-        if (receiptUrl) URL.revokeObjectURL(receiptUrl);
-        receiptUrl = null;
         sync();
-        tell('Requesting microphone access…');
+        tell('Checking local voice conversation…');
         try {
             const ready = context.resume().then(() => null, error => error);
+            const response = await fetch('/api/tts/dialogue/conversation',{
+                cache:'no-store', signal:session.preflight.signal,
+            });
+            if (!response.ok) throw new Error('Could not check the local conversation engine.');
+            const capability = await response.json();
+            if (active !== session) return;
+            if (!capability.available) {
+                throw new Error(capability.reason || 'The local conversation engine is unavailable.');
+            }
+            if (await ready || context.sampleRate !== RATE) {
+                throw new Error('The browser could not open the required audio format.');
+            }
+            if (active !== session) return;
+            tool.querySelectorAll('audio').forEach(audio => audio.pause());
+            tell('Requesting microphone access…');
             const media = await navigator.mediaDevices.getUserMedia({video:false,audio:{
                 echoCancellation:true, noiseSuppression:true, autoGainControl:false, channelCount:{ideal:1},
             }});
@@ -211,12 +222,15 @@
                 return;
             }
             session.media = media;
-            if (await ready || context.sampleRate !== RATE) throw new Error('The browser could not open the required audio format.');
             await context.audioWorklet.addModule('/static/js/dialogue-audio-worklet.js');
             if (active !== session) return;
             const track = media.getAudioTracks()[0];
             if (!track || track.readyState !== 'live') throw new Error('No active microphone.');
             track.addEventListener('ended', () => {if (active === session) stop();},{once:true});
+            transcript.replaceChildren();
+            transcript.hidden = report.hidden = true;
+            if (receiptUrl) URL.revokeObjectURL(receiptUrl);
+            receiptUrl = null;
             const node = new AudioWorkletNode(context,'aem-dialogue-audio',{
                 numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:'explicit',
                 outputChannelCount:[1], processorOptions:{conversation:true},
