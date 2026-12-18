@@ -12,12 +12,20 @@ struct ConnectionView: View {
         ScrollView {
             VStack(spacing: 16) {
                 connection
-                worker
-                transfers
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 16) {
+                        worker.frame(minWidth: 345)
+                        transfers.frame(minWidth: 320)
+                    }
+                    VStack(spacing: 16) {
+                        worker
+                        transfers
+                    }
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(maxWidth: 740)
+            .frame(maxWidth: 920)
             .frame(maxWidth: .infinity)
         }
         .background(WorkspaceColor.background)
@@ -44,16 +52,10 @@ struct ConnectionView: View {
 
     private var connection: some View {
         VStack(alignment: .leading, spacing: 15) {
-            HStack(spacing: 13) {
-                device("iphone", name: "This device")
-                HStack(spacing: 5) {
-                    Circle().fill(linkTint.opacity(0.45)).frame(width: 4, height: 4)
-                    Image(systemName: model.connected ? "lock.fill" : "wifi").font(.subheadline)
-                    Circle().fill(linkTint.opacity(0.45)).frame(width: 4, height: 4)
-                }.foregroundStyle(linkTint).accessibilityHidden(true)
-                device("desktopcomputer", name: model.paired ? model.macName : "Mac")
-            }
-            Divider()
+            Text("Connect to your Mac")
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .accessibilityAddTraits(.isHeader)
+            connectionGraphic
             HStack(spacing: 8) {
                 Circle().fill(linkTint).frame(width: 7, height: 7).accessibilityHidden(true)
                 Text(model.connected ? "Connected and encrypted" : model.paired ? "Saved Mac · offline" : "Pair with a Mac")
@@ -74,7 +76,8 @@ struct ConnectionView: View {
                 .foregroundStyle(WorkspaceColor.muted)
                 if !model.connected {
                     Button("Reconnect", systemImage: "arrow.clockwise") { Task { await model.reconnect() } }
-                        .buttonStyle(.borderedProminent).disabled(model.busy)
+                        .buttonStyle(InstrumentAction(accent: WorkspaceColor.blue))
+                        .disabled(model.busy)
                 }
                 DisclosureGroup("Manage connection") {
                     VStack(alignment: .leading, spacing: 10) {
@@ -93,9 +96,7 @@ struct ConnectionView: View {
                     nearbyMode = .findMac
                 } label: {
                     Label("Find your Mac", systemImage: "wifi")
-                        .frame(maxWidth: .infinity, minHeight: 29)
-                }.buttonStyle(.borderedProminent)
-                    .foregroundStyle(WorkspaceColor.background)
+                }.buttonStyle(InstrumentAction(accent: WorkspaceColor.blue))
                     .disabled(model.busy)
                     .accessibilityIdentifier("find-nearby-mac")
                 pairingAlternatives
@@ -106,12 +107,29 @@ struct ConnectionView: View {
 
     private var linkTint: Color { model.connected ? WorkspaceColor.mint : WorkspaceColor.muted }
 
+    private var connectionGraphic: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                device("iphone", name: "This device").frame(minWidth: 90)
+                Image(systemName: model.connected ? "lock.fill" : "wifi")
+                    .foregroundStyle(linkTint).accessibilityHidden(true)
+                device("desktopcomputer", name: model.paired ? model.macName : "Mac").frame(minWidth: 90)
+            }
+            VStack(spacing: 8) {
+                device("iphone", name: "This device")
+                Image(systemName: model.connected ? "lock.fill" : "wifi")
+                    .foregroundStyle(linkTint).accessibilityHidden(true)
+                device("desktopcomputer", name: model.paired ? model.macName : "Mac")
+            }
+        }
+    }
+
     private func device(_ symbol: String, name: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: symbol).font(.title2.weight(.medium))
                 .foregroundStyle(linkTint)
                 .frame(height: 31).accessibilityHidden(true)
-            Text(name).font(.caption.weight(.semibold)).lineLimit(2)
+            Text(name).font(.caption.weight(.semibold)).multilineTextAlignment(.center).lineLimit(2)
         }
         .frame(maxWidth: .infinity, minHeight: 82)
         .background(WorkspaceColor.background, in: RoundedRectangle(cornerRadius: 15))

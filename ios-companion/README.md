@@ -1,9 +1,10 @@
-# AudioEnhancerMAX iOS Companion 4.1.2 (14)
+# AudioEnhancerMAX iOS Companion 4.1.7 (18)
 
-Native SwiftUI companion for iOS 17+. This preview is validated with the simulator and an unsigned device archive; it is not a TestFlight or App Store release. Installing on an iPhone requires development signing and provisioning.
+Native SwiftUI development build for iOS and iPadOS 17+. Installing it on a physical device requires development signing and provisioning.
 
 ## Current features
 
+- Studio opens recordings directly, with keyboard import via Command-O and shortcuts to Verify and Mac connection. Larger iPad layouts place the editing controls alongside playback. Verify keeps byte comparison, C2PA validation and signer trust visually distinct.
 - Studio imports phone recordings using AVFoundation: M4A/AAC/ALAC, WAV, MP3, FLAC, CAF/AIFF and audio from MP4/MOV. Native codec support remains device-dependent. Mono/stereo, 8–96 kHz; 100 MiB source and 64 MiB decoded PCM limits. The Ogg / AMR option uses native decoding when available on the device.
 - Select **Import format** before Import or open the format guide. The persisted selection supplies specific UTTypes. There is no generic `.data` fallback. Actual container signatures and video-track presence enforce the selection before replacing the workspace. M4A/AAC accepts audio-only containers, while Video requires video. Files may display disabled items that do not match.
 - Studio lets you scrub the waveform, drag the In and Out markers, enter exact times, and loop a selection. Keep a selected range or silence it while preserving the timeline. Apply gain, peak normalization to −1 dBFS, fades, and Voice EQ. Undo or redo edit settings before rendering a WAV revision. A/B review aligns the source and the revision, with optional playback-only level matching. The original and the last rendered revision remain available while you edit.
@@ -33,6 +34,8 @@ Pairing lives in Keychain with ThisDeviceOnly protection. Restarting the Mac ses
 xcodegen generate --spec ios-companion/project.yml
 xcodebuild -project ios-companion/AudioEnhancerCompanion.xcodeproj -scheme AudioEnhancerCompanion -destination 'platform=iOS Simulator,id=YOUR_SIMULATOR_ID' test
 ```
+
+Run the `AudioEnhancerCompanionUI` scheme on a fresh simulator or fresh QA installation for the blank-workspace navigation and large-text checks. The core simulator tests import fixtures and leave the last recording in the tested app's local workspace.
 
 Simulator builds use ad-hoc signing for Keychain. The project is generated from `project.yml`; regenerate after adding files. Core/native-media tests cover signatures, selected filters, original preservation, stereo DSP, waveform tail coverage, MP3/AAC/FLAC/ALAC/CAF/AIFF/PCM24 import and video replacement/timing. Live Mac integration tests use private session fixtures in an isolated test checkout. Keep those fixtures outside version control. Verify on physical phones and hotspots before distribution.
 

@@ -82,23 +82,30 @@ struct VerifyContentView: View {
             VStack(spacing: 14) {
                 introduction
                 if let report = workspace.report {
-                    fingerprint(report.asset)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 16) {
+                            fingerprint(report.asset).frame(minWidth: 350)
+                            credentials(report.credentials).frame(minWidth: 290)
+                        }
+                        VStack(spacing: 14) {
+                            fingerprint(report.asset)
+                            credentials(report.credentials)
+                        }
+                    }
                     if let metadata = report.metadata { MediaMetadataCard(metadata: metadata) }
-                    credentials(report.credentials)
                     audio(report.audio)
                     if let export = workspace.export {
                         ShareLink(item: export, preview: SharePreview("Media verification report", image: Image("BrandMark"))) {
                             Label("Export JSON report", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity, minHeight: 30)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(WorkspaceColor.background)
+                        .buttonStyle(InstrumentAction(accent: WorkspaceColor.mint))
                         .accessibilityIdentifier("export-verification-report")
                     }
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(maxWidth: 740).frame(maxWidth: .infinity)
+            .frame(maxWidth: 920).frame(maxWidth: .infinity)
         }
         .background(WorkspaceColor.background)
         .scrollDismissesKeyboard(.interactively)
@@ -114,14 +121,20 @@ struct VerifyContentView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("On-device verification", systemImage: "checkmark.shield").font(.title2.bold())
-            Text("Read a file’s metadata, fingerprint, C2PA Content Credentials and decoded audio levels on this device.")
-                .font(.subheadline).foregroundStyle(WorkspaceColor.muted)
-            Button { picking = true } label: {
-                Label("Choose a file", systemImage: "folder").frame(maxWidth: .infinity, minHeight: 30)
+            Label("On-device verification", systemImage: "checkmark.shield")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(WorkspaceColor.mint)
+            Text("Inspect a file")
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .accessibilityAddTraits(.isHeader)
+            Text("Read its fingerprint, metadata, audio levels and C2PA credentials.")
+                .foregroundStyle(WorkspaceColor.muted)
+            if workspace.report == nil && !workspace.working && workspace.error == nil {
+                InstrumentSignal(accent: WorkspaceColor.mint).frame(height: 76)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(WorkspaceColor.background)
+            Button { picking = true } label: {
+                Label(workspace.report == nil ? "Choose a file" : "Choose another file", systemImage: "folder")
+            }
+            .buttonStyle(InstrumentAction(accent: WorkspaceColor.mint))
             .disabled(workspace.working)
             .accessibilityIdentifier("choose-verification-file")
             Text("\(VerificationFormat.inputFormats) · up to 500 MiB")
@@ -182,13 +195,24 @@ struct VerifyContentView: View {
     private func credentials(_ credentials: CredentialSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("C2PA Content Credentials", systemImage: "checkmark.shield").font(.headline)
-            Text(credentials.outcome).font(.title3.weight(.semibold))
-                .foregroundStyle(credentials.status == "invalid" ? .orange : WorkspaceColor.mint)
-                .accessibilityIdentifier("verification-credentials-status")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Validation").font(.caption.weight(.semibold)).foregroundStyle(WorkspaceColor.muted)
+                Text(credentials.outcome).font(.title3.weight(.semibold))
+                    .foregroundStyle(credentials.status == "invalid" ? WorkspaceColor.amber : .primary)
+                    .accessibilityIdentifier("verification-credentials-status")
+                if let trust = credentials.signerTrustLabel {
+                    Divider().padding(.vertical, 4)
+                    Text("Signer trust").font(.caption.weight(.semibold))
+                        .foregroundStyle(WorkspaceColor.muted)
+                    Text(trust).font(.subheadline.weight(.semibold))
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WorkspaceColor.background, in: RoundedRectangle(cornerRadius: 12))
             Text(credentials.detail).font(.subheadline).foregroundStyle(WorkspaceColor.muted)
             if let signer = credentials.signer { LabeledContent("Signer", value: signer) }
             if let issuer = credentials.issuer { LabeledContent("Issuer", value: issuer) }
-            if let trust = credentials.signerTrustLabel { LabeledContent("Signer trust", value: trust) }
             if let timestamp = credentials.timestampLabel { LabeledContent("Timestamp trust", value: timestamp) }
             if !credentials.actionTimeline.isEmpty {
                 Divider()
