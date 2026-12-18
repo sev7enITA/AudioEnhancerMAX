@@ -1143,6 +1143,9 @@
         },
         {
           "@id": "#f03-comparison-report"
+        },
+        {
+          "@id": "#f03-listening-package"
         }
       ],
       "supportsFormat": {
@@ -1163,8 +1166,8 @@
         }
       ],
       "description": {
-        "en": "Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence. Development 4.2.40 build 4.2.41 signs a listening decision against the exact comparison files and selected sample frames.",
-        "it": "Confronta una revisione Studio precedente con quella corrente sullo stesso passaggio della timeline. Ascolta l’originale, la revisione o la differenza campione per campione in stereo o su un singolo canale. Esporta tre WAV PCM24 e le evidenze del confronto. Development 4.2.40 build 4.2.41 firma una decisione sulle versioni esatte del confronto e sui frame selezionati."
+        "en": "Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence. Bundle the exact three WAVs, report and signed listening decision for independent offline verification.",
+        "it": "Confronta una revisione Studio precedente con quella corrente sullo stesso passaggio della timeline. Ascolta l’originale, la revisione o la differenza campione per campione in stereo o su un singolo canale. Esporta tre WAV PCM24 e le evidenze del confronto. Raccogli i tre WAV esatti, il report e la decisione firmata per una verifica offline indipendente."
       },
       "supportedBy": {
         "@id": "#f03-signed-listening-qa"
@@ -1330,7 +1333,18 @@
       "version": "4.2.22",
       "buildNumber": "4.2.23",
       "revision": "06f4641",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f03-listening-qa"
+        },
+        {
+          "@id": "#f03-pcm-qa"
+        },
+        {
+          "@id": "#f03-local-qa"
+        }
+      ]
     },
     {
       "@id": "#f03-listening-pilot",
@@ -1359,7 +1373,7 @@
         "@id": "#proposal-f03"
       },
       "build": {
-        "@id": "#macos-direct-4-2-22-4-2-23"
+        "@id": "#macos-direct-4-2-48-4-2-49"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -1367,13 +1381,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f03-listening-qa"
-        },
-        {
-          "@id": "#f03-pcm-qa"
-        },
-        {
-          "@id": "#f03-local-qa"
+          "@id": "#f03-listening-package-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f03"
@@ -5298,6 +5306,63 @@
         "it": "Finder e il comando locale firmato hanno verificato tre acquisizioni F01 in due checkpoint firmati. Il confronto con chiave e ultimo checkpoint forniti separatamente ha rilevato un nuovo checkpoint e un’acquisizione con hash coincidente. Ripetendo il confronto sullo stesso checkpoint non risultano aggiunte. Il comando ha rifiutato il prefisso precedente autentico e un checkpoint estraneo con rete e scritture disabilitate."
       },
       "dataSHA256": "c680d5642b7ebdfbe8d977153bd70cd3152fa10324ae2ce0d59ab8a4643068a5"
+    },
+    {
+      "@id": "#macos-direct-4-2-48-4-2-49",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "version": "4.2.48",
+      "buildNumber": "4.2.49",
+      "revision": "ac710a3",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f03-listening-package",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Portable signed Studio listening evidence ZIP",
+        "it": "ZIP portabile con evidenze di ascolto Studio firmate"
+      },
+      "description": {
+        "en": "Carries the exact three WAVs, comparison report and signed decision for the selected passage. The reviewer identifier remains self-declared.",
+        "it": "Contiene i tre WAV esatti, il report di confronto e la decisione firmata sul passaggio selezionato. L’identificatore del revisore resta autodichiarato."
+      }
+    },
+    {
+      "@id": "#f03-listening-package-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Portable signed listening decision verified offline",
+        "it": "Decisione di ascolto portabile verificata offline"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-48-4-2-49"
+      },
+      "observedOn": {
+        "@id": "#f03-studio-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f03-evidence-control"
+        },
+        {
+          "@id": "#f03-listening-package"
+        }
+      ],
+      "description": {
+        "en": "Studio at 375 and 1440 pixels exported the original, revision and residual WAVs, comparison report and signed decision for 426,282 aligned frames. A separate local command with networking denied matched all four signed artifact hashes, verified Ed25519 and checked a separately supplied key fingerprint. The saved project revision remained unchanged.",
+        "it": "Studio a 375 e 1.440 pixel ha esportato i WAV di originale, revisione e residuo, il report e la decisione firmata per 426.282 frame allineati. Un comando locale con rete disabilitata ha verificato i quattro hash firmati, la firma Ed25519 e l’impronta chiave fornita a parte. La revisione salvata è rimasta inalterata."
+      },
+      "dataSHA256": "1013c1856dafef993942a1fd004b3474ead10c002f719f8140826af4791b5606"
     }
   ]
 }
