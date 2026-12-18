@@ -1,12 +1,14 @@
 """A handoff review covers every Dialogue source the project package carries."""
 from hashlib import sha256
+import json
 import time
 
 import numpy as np
 from fastapi.testclient import TestClient
+import pytest
 
 from app.main import app
-from app.services import dialogue, project_studio as studio, studio_handoff
+from app.services import dialogue, project_studio as studio, studio_handoff, studio_reviewer_response
 
 
 def test_reviewer_preflight_addresses_orphan_and_muted_sources(tmp_path, monkeypatch):
@@ -120,10 +122,34 @@ def test_studio_signed_handoff_authorizes_package_and_verifies_exact_zip(tmp_pat
     assert studio_handoff.verify_delivery(receipt, zip_path)["key_trust"] == "unconfirmed"
     assert studio_handoff.verify_delivery(receipt, zip_path, "0"*64)["key_trust"] == "expected-key-mismatch"
     assert client.get(result["preflight_url"]).json()["status"] == "ready-for-rights-review"
+    clip_id = added["clips"][0]["id"]
+    with pytest.raises(ValueError, match="independent receiving"):
+        studio_reviewer_response.make_response(receipt, zip_path, signer, "offline-reviewer-test", {clip_id: "accepted"})
     monkeypatch.setattr(studio, "DATA_DIR", tmp_path/"receiver")
     reopened = client.post("/api/studio/projects/from-package", files={"file":("reviewer.zip", zip_path.read_bytes())})
     assert reopened.status_code == 200, reopened.text
     assert reopened.json()["clips"][0]["dialogue_review"] is None
+    assert reopened.json()["clips"][0]["id"] == clip_id
+    with pytest.raises(ValueError, match="recipient reference"):
+        studio_reviewer_response.make_response(receipt, zip_path, signer, "another-reviewer", {clip_id: "accepted"})
+    with pytest.raises(ValueError, match="valid listening decisions"):
+        studio_reviewer_response.make_response(receipt, zip_path, signer, "offline-reviewer-test", {"unknown": "accepted"})
+    returned = studio_reviewer_response.make_response(receipt, zip_path, signer, "offline-reviewer-test", {clip_id: "needs-work"})
+    reply_path = tmp_path / "peer-review.json"
+    reply_path.write_text(json.dumps(returned))
+    assert all(value not in reply_path.read_text() for value in ("offline-reviewer-test", "Private synthetic script.", "test-license-declaration"))
+    reviewer = returned["signature"]["fingerprint"]
+    assert reviewer != signer
+    assert returned["claim"]["delivery"]["delivery_receipt_sha256"] == sha256(proof.content).hexdigest()
+    monkeypatch.setattr(studio, "DATA_DIR", sender)
+    verified = studio_reviewer_response.verify_response(reply_path, receipt, zip_path, signer, reviewer)
+    assert verified["key_trust"] == "expected-sender-and-reviewer-matched"
+    assert verified["reviewed_clips"] == 1 and verified["unreviewed_clips"] == 0
+    assert verified["events"] == [{"clip_id": clip_id, "audio_sha256": added["assets"][0]["sha256"], "decision": "needs-work"}]
+    with pytest.raises(ValueError, match="receiving key"):
+        studio_reviewer_response.verify_response(reply_path, receipt, zip_path, signer, "0"*64)
     content = zip_path.read_bytes()
     zip_path.write_bytes(content[:-1] + bytes([content[-1]^1]))
     assert studio_handoff.verify_delivery(receipt, zip_path, signer)["package_integrity"] == "mismatch"
+    with pytest.raises(ValueError, match="does not match"):
+        studio_reviewer_response.verify_response(reply_path, receipt, zip_path, signer, reviewer)

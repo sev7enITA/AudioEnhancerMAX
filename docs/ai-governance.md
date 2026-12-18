@@ -47,6 +47,33 @@ reports track local speech recognition, response generation and voice synthesis.
 They retain observed metadata and fingerprints while conversational text and
 microphone audio stay in memory.
 
+### Return an independent Studio review
+
+The sender provides the Studio ZIP, its signed delivery receipt and the case-specific recipient reference. The recipient obtains the expected sender key through a separate channel, opens the ZIP in Studio to listen, and can list the eligible Dialogue clips with the local command:
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
+    --review-studio-handoff list Receipt.json Studio-project.zip --expect-sender SENDER_SHA256
+```
+
+In the receiving Studio profile, replace the clip identifier and return the selected decisions:
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
+    --review-studio-handoff sign Receipt.json Studio-project.zip --expect-sender SENDER_SHA256 \
+    --reviewer "Agreed recipient reference" --decision "CLIP_ID=needs-work" > Review.json
+```
+
+Repeat `--decision` for additional clips. Available decisions are `accepted`, `needs-work` and `held`. The response contains the exact delivery and clip hashes, decisions, the hashed recipient reference and a signature from a different Studio key. The exported response carries the listening outcome within its stated scope. Rights review and attested identity remain separate.
+
+```sh
+/Applications/AudioEnhancerMAX.app/Contents/MacOS/AudioEnhancerMAX \
+    --review-studio-handoff verify Receipt.json Studio-project.zip Review.json \
+    --expect-sender SENDER_SHA256 --expect-reviewer REVIEWER_SHA256
+```
+
+After confirming both fingerprints independently, the sender can verify the returned review and see how many clips still lack a decision. The command keeps all saved project revisions in place.
+
 ### Music brief assistant (experimental channel)
 
 Music prompts and original presets are assembled locally without a model. Optional

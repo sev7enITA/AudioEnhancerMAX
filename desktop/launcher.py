@@ -193,6 +193,10 @@ def main() -> int:
         from app.services.studio_handoff import main as verify_handoff
 
         return verify_handoff(sys.argv[2:])
+    if sys.argv[1:2] == ["--review-studio-handoff"]:
+        from app.services.studio_reviewer_response import main as review_handoff
+
+        return review_handoff(sys.argv[2:])
     if sys.argv[1:2] == ["--verify-listening-evidence"]:
         from app.services.studio_listening_package import main as verify_listening
 

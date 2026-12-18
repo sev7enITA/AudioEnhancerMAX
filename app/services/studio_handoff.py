@@ -1,6 +1,7 @@
 """Inventory voice-rights evidence for the media a Studio project ZIP carries."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -135,7 +136,7 @@ def prepare_delivery(project: dict, declaration: ReviewerDelivery, output: Path,
             "packaged_assets": evidence["packaged_assets"]}
 
 
-def _verify_receipt(path: Path) -> tuple[dict, str]:
+def _verify_receipt(path: Path) -> tuple[dict, str, str]:
     flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
     with os.fdopen(os.open(path, flags), "rb") as stream:
         before = os.fstat(stream.fileno())
@@ -161,15 +162,16 @@ def _verify_receipt(path: Path) -> tuple[dict, str]:
             or not isinstance(claim.get("package_sha256"), str) or not HEX.fullmatch(claim["package_sha256"])):
         raise ValueError("The receipt has an invalid or unsupported package fingerprint.")
     signer = studio_file_identity.verify(receipt["signature"], [DELIVERY, claim])
-    return claim, signer
+    return claim, signer, hashlib.sha256(raw).hexdigest()
 
 
 def _file_state(record: os.stat_result) -> tuple:
     return record.st_dev, record.st_ino, record.st_mode, record.st_size, record.st_mtime_ns, record.st_ctime_ns
 
 
-def verify_delivery(receipt: Path, package: Path, expected_signer: str | None = None) -> dict:
-    claim, signer = _verify_receipt(receipt)
+@contextmanager
+def checked_delivery(receipt: Path, package: Path):
+    claim, signer, receipt_digest = _verify_receipt(receipt)
     flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
     with os.fdopen(os.open(package, flags), "rb") as stream:
         before = os.fstat(stream.fileno())
@@ -180,13 +182,19 @@ def verify_delivery(receipt: Path, package: Path, expected_signer: str | None = 
         else:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
             matches = digest == claim["package_sha256"]
+        stream.seek(0)
+        yield claim, signer, receipt_digest, matches, stream
         if (_file_state(before) != _file_state(os.fstat(stream.fileno()))
                 or _file_state(before) != _file_state(package.stat(follow_symlinks=False))):
             raise OSError("The Studio package changed during the check.")
-    return {"signature": "valid", "signer_sha256": signer,
-            "key_trust": ("unconfirmed" if expected_signer is None else
-                          "expected-key-matched" if expected_signer == signer else "expected-key-mismatch"),
-            "package_integrity": "matches" if matches else "mismatch"}
+
+
+def verify_delivery(receipt: Path, package: Path, expected_signer: str | None = None) -> dict:
+    with checked_delivery(receipt, package) as (_, signer, _, matches, _):
+        return {"signature": "valid", "signer_sha256": signer,
+                "key_trust": ("unconfirmed" if expected_signer is None else
+                              "expected-key-matched" if expected_signer == signer else "expected-key-mismatch"),
+                "package_integrity": "matches" if matches else "mismatch"}
 
 
 def main(arguments: list[str] | None = None) -> int:
