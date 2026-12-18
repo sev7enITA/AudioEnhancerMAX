@@ -3760,6 +3760,177 @@
         "it": "15 vettori F01 hanno riprodotto esiti e campi del verificatore Mac in un guest Alpine Linux x86-64 privo di rete. I casi includevano chiave diversa, audio e firma alterati e un link simbolico."
       },
       "dataSHA256": "be68ca47b4cc0d511a509b206e07055fcb45d4163554934e4f9c98b694bd4d70"
+    },
+    {
+      "@id": "#macos-direct-4-2-33-4-2-34",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.33",
+      "buildNumber": "4.2.34",
+      "revision": "9a0eee8",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#proposal-f17",
+      "@type": "Proposal",
+      "name": {
+        "en": "Research measurement of 50/60 Hz components",
+        "it": "Misura sperimentale di componenti a 50/60 Hz"
+      },
+      "identifier": "F17",
+      "priority": "Research",
+      "motivates": {
+        "@id": "#f17-feature"
+      },
+      "localMilestone": {
+        "@id": "#f17-macos-direct"
+      },
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/experimental-labs.html#f17"
+    },
+    {
+      "@id": "#f17-feature",
+      "@type": "Feature",
+      "name": {
+        "en": "Research measurement of 50/60 Hz components",
+        "it": "Misura sperimentale di componenti a 50/60 Hz"
+      },
+      "description": {
+        "en": "Inspect a bounded mono prefix for narrow components near a selected 50 or 60 Hz nominal. Record observed windows and explicit abstentions with the received-file digest.",
+        "it": "Esamina un prefisso mono limitato per componenti vicine alla frequenza nominale selezionata. Registra le finestre osservate e le astensioni con l’impronta del file ricevuto."
+      },
+      "motivatedBy": {
+        "@id": "#proposal-f17"
+      },
+      "partialCoverageOf": {
+        "@id": "#proposal-f17"
+      },
+      "exposedIn": {
+        "@id": "#f17-surface"
+      },
+      "governedBy": [
+        {
+          "@id": "#f17-control"
+        }
+      ],
+      "produces": [
+        {
+          "@id": "#f17-artifact"
+        }
+      ],
+      "supportsFormat": {
+        "@id": "#f17-artifact"
+      },
+      "localMilestone": {
+        "@id": "#f17-macos-direct"
+      }
+    },
+    {
+      "@id": "#f17-surface",
+      "@type": "Surface",
+      "name": {
+        "en": "Mains research in Verify",
+        "it": "Misura sperimentale in Verify"
+      },
+      "command": "Mains frequency research",
+      "description": {
+        "en": "Inspect a bounded mono prefix for narrow components near a selected 50 or 60 Hz nominal. Record observed windows and explicit abstentions with the received-file digest.",
+        "it": "Esamina un prefisso mono limitato per componenti vicine alla frequenza nominale selezionata. Registra le finestre osservate e le astensioni con l’impronta del file ricevuto."
+      }
+    },
+    {
+      "@id": "#f17-artifact",
+      "@type": "ArtifactType",
+      "name": {
+        "en": "Mains component evidence in the verification report",
+        "it": "Evidenze spettrali nel report di verifica"
+      },
+      "description": {
+        "en": "The unsigned report distinguishes a detected component in an eight-second window from an insufficient or conflicting signal.",
+        "it": "Il report non firmato distingue una componente osservata in una finestra di otto secondi da un segnale insufficiente o in conflitto."
+      }
+    },
+    {
+      "@id": "#f17-control",
+      "@type": "Control",
+      "name": {
+        "en": "Bounded observation and explicit abstention",
+        "it": "Osservazione limitata e astensione esplicita"
+      },
+      "description": {
+        "en": "Positive observations cover only the analyzed prefix and selected band. Grid attribution requires independent reference data and examiner review.",
+        "it": "Le osservazioni coprono solo prefisso e banda selezionati. Attribuire una rete richiede dati di riferimento indipendenti e revisione tecnica."
+      }
+    },
+    {
+      "@id": "#f17-recipient-pilot",
+      "@type": "Gate",
+      "name": {
+        "en": "Reference data and representative field recordings",
+        "it": "Dati di riferimento e registrazioni sul campo"
+      },
+      "result": "pending",
+      "description": {
+        "en": "Validate location-appropriate reference comparisons, interference, unit calibration and error distributions on independently sourced field recordings.",
+        "it": "Valida confronto con riferimento, interferenze, calibrazione ed errori su registrazioni reali di provenienza indipendente."
+      }
+    },
+    {
+      "@id": "#f17-macos-direct",
+      "@type": "Milestone",
+      "name": {
+        "en": "F17 · Research measurement of 50/60 Hz components",
+        "it": "F17 · Misura sperimentale di componenti a 50/60 Hz"
+      },
+      "feature": {
+        "@id": "#f17-feature"
+      },
+      "proposal": {
+        "@id": "#proposal-f17"
+      },
+      "build": {
+        "@id": "#macos-direct-4-2-33-4-2-34"
+      },
+      "stage": "local-qa",
+      "nextGate": {
+        "@id": "#f17-recipient-pilot"
+      },
+      "hasEvidence": [
+        {
+          "@id": "#f17-local-qa"
+        }
+      ],
+      "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f17"
+    },
+    {
+      "@id": "#f17-local-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Signed Verify and synthetic component matrix",
+        "it": "Verify firmato e matrice di componenti sintetiche"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-33-4-2-34"
+      },
+      "verifies": {
+        "@id": "#f17-control"
+      },
+      "observedOn": {
+        "@id": "#f17-surface"
+      },
+      "description": {
+        "en": "On 12 controlled synthetic files the six with known 50/60 Hz components produced 18 observed windows, with maximum error 0.42 mHz. The six off-band, noise and conflicting controls abstained. Grid attribution remains untested.",
+        "it": "Su 12 file sintetici controllati, i sei con componenti note a 50/60 Hz hanno prodotto 18 osservazioni, con errore massimo di 0,42 mHz. I sei controlli fuori banda, rumore o conflitto hanno prodotto astensione. L’attribuzione alla rete resta da valutare."
+      },
+      "dataSHA256": "041d45f65f142c8b0f49bb8a84c116557e59f91e71052533317526630c488ba3"
     }
   ]
 }
