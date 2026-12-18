@@ -5020,8 +5020,8 @@
         "it": "VST3 Low Cut con evidenza firmata del bounce"
       },
       "description": {
-        "en": "Apply the local Low Cut VST3 DSP and output trim in a host, with a native macOS editor. The signed bounce verifier reproduces fixed settings and binds the plug-in, input and rendered audio to a local receipt.",
-        "it": "Applica il DSP Low Cut VST3 locale e il trim in un host, con editor macOS nativo. Il verificatore del render riproduce le impostazioni fisse e vincola plug-in, input e audio risultante a una ricevuta firmata locale."
+        "en": "Apply the local Low Cut VST3 DSP and output trim in a host, with a native macOS editor. The signed bounce verifier reproduces fixed settings and binds the plug-in, input and rendered audio to a local receipt. Cutoff and bypass changes use a short ramp in the real-time processor.",
+        "it": "Applica il DSP Low Cut VST3 locale e il trim in un host, con editor macOS nativo. Il verificatore del render riproduce le impostazioni fisse e vincola plug-in, input e audio risultante a una ricevuta firmata locale. Le variazioni di frequenza e bypass seguono una breve transizione nel processore in tempo reale."
       },
       "motivatedBy": {
         "@id": "#proposal-f20"
@@ -5055,6 +5055,9 @@
       ],
       "supportsFormat": {
         "@id": "#f20-artifact"
+      },
+      "supportedBy": {
+        "@id": "#f20-audacity-editor-qa"
       }
     },
     {
@@ -5071,6 +5074,9 @@
         },
         {
           "@id": "#f20-vst3-editor-macos"
+        },
+        {
+          "@id": "#f20-vst3-smooth-macos"
         }
       ],
       "description": {
@@ -5138,7 +5144,7 @@
         "@id": "#proposal-f20"
       },
       "build": {
-        "@id": "#macos-direct-4-2-46-4-2-47"
+        "@id": "#macos-direct-4-2-51-4-2-52"
       },
       "stage": "local-qa",
       "nextGate": {
@@ -5146,7 +5152,7 @@
       },
       "hasEvidence": [
         {
-          "@id": "#f20-audacity-editor-qa"
+          "@id": "#f20-smooth-transition-qa"
         }
       ],
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#f20"
@@ -5223,7 +5229,12 @@
       "platform": "macOS",
       "distribution": "direct",
       "channel": "development",
-      "publicDistribution": "unreleased"
+      "publicDistribution": "unreleased",
+      "hasEvidence": [
+        {
+          "@id": "#f20-audacity-editor-qa"
+        }
+      ]
     },
     {
       "@id": "#f20-vst3-editor-macos",
@@ -5514,6 +5525,69 @@
         "it": "Verifica ha mappato un BW64 stereo sintetico con 192.000 byte audio e un chunk axml, escludendo il contenuto XML dal report e confrontandolo con una mappa RIFF precedente. Un campione BW64 sparso con 4.294.967.312 byte audio ha coinciso con i frame letti da EBU libbw64 e con lo SHA-256 integrale calcolato a parte usando il comando offline firmato."
       },
       "dataSHA256": "a0a17ead7115108f6c6c399256829aee08e06193328855981a32ede37f61965f"
+    },
+    {
+      "@id": "#macos-direct-4-2-51-4-2-52",
+      "@type": "Build",
+      "name": {
+        "en": "macOS Direct Development",
+        "it": "macOS Direct Development"
+      },
+      "version": "4.2.51",
+      "buildNumber": "4.2.52",
+      "revision": "0f7d8a9",
+      "platform": "macOS",
+      "distribution": "direct",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-vst3-smooth-macos",
+      "@type": "Build",
+      "name": {
+        "en": "AudioEnhancerMAX Low Cut VST3",
+        "it": "AudioEnhancerMAX Low Cut VST3"
+      },
+      "version": "0.1.2",
+      "buildNumber": "3",
+      "revision": "0f7d8a9",
+      "platform": "macOS",
+      "distribution": "local VST3",
+      "channel": "development",
+      "publicDistribution": "unreleased"
+    },
+    {
+      "@id": "#f20-smooth-transition-qa",
+      "@type": "Evidence",
+      "name": {
+        "en": "Smoothed Low Cut automation and signed fixed replay",
+        "it": "Automazione Low Cut graduale e riproduzione fissa firmata"
+      },
+      "scope": "local-qa",
+      "result": "passed",
+      "recordedOn": "2026-12-18",
+      "build": {
+        "@id": "#macos-direct-4-2-51-4-2-52"
+      },
+      "observedOn": {
+        "@id": "#f20-host-surface"
+      },
+      "verifies": [
+        {
+          "@id": "#f20-control"
+        },
+        {
+          "@id": "#f20-artifact"
+        }
+      ],
+      "reuses": {
+        "@id": "#f20-audacity-editor-qa"
+      },
+      "description": {
+        "en": "The native plug-in passed 47 Steinberg checks and 28 fixed-setting comparisons. A synthetic bypass step in Pedalboard spread a 0.5 full-scale jump over about 5 ms at 44.1, 48 and 96 kHz. A signed 144,000-frame stereo fixed-setting replay matched within 7.45 × 10⁻⁹ full scale. Audio-device reliability remains open.",
+        "it": "Il plug-in nativo ha superato 47 controlli Steinberg e 28 confronti a impostazioni fisse. In Pedalboard il passaggio sintetico al bypass ha distribuito un salto di 0,5 del fondo scala su circa 5 ms a 44,1, 48 e 96 kHz. Il replay stereo firmato a impostazioni fisse su 144.000 frame ha coinciso entro 7,45 × 10⁻⁹ del fondo scala. Resta da verificare l’affidabilità con dispositivo audio."
+      },
+      "dataSHA256": "2853d23ad1f50cccdb7da6d23d8f65c67bf1487bdca6c05e7a783add49f07bb4"
     }
   ]
 }
