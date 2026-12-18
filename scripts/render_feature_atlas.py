@@ -97,6 +97,21 @@ def build_label(build, lang):
     return f'{escape(build["name"][lang])} {escape(build["version"])} {COPY[lang]["build"]} {escape(build["buildNumber"])}'
 
 
+def roadmap_milestone(code, label, priority, phase, content, links):
+    short = code.lower()
+    return f'''<section class="roadmap-milestone" id="{short}" aria-labelledby="{short}-roadmap-title">
+    <div>
+        <p class="milestone-label">Experimental Labs · {priority}</p>
+        <h3 id="{short}-roadmap-title">{code} · {label}</h3>
+        <p class="milestone-build">{phase}</p>
+    </div>
+    <div class="milestone-body">
+        {content}
+        <div class="milestone-links">{links}</div>
+    </div>
+</section>'''
+
+
 def status_block(nodes, build, gate, lang, placement):
     words = COPY[lang]
     label = localized(nodes["#verified-copy"], "name", lang)
@@ -104,14 +119,14 @@ def status_block(nodes, build, gate, lang, placement):
     phase = f'<strong>{words["state"]}</strong> · {version}'
     atlas_link = f'<a href="{PAGES[lang]}#f01">{escape(words["atlas"])}</a>'
     if placement == "roadmap":
-        return f'''<section class="container" id="f01" aria-labelledby="f01-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-            <p class="eyebrow">Experimental Labs · P0</p>
-            <h2 id="f01-roadmap-title">F01 · {label}</h2>
-            <p>{phase}</p>
-            <p>{localized(nodes['#verified-copy'], 'description', lang)}</p>
-            <p><strong>{words['next_gate']}</strong> · {localized(gate, 'name', lang)}. {localized(gate, 'description', lang)}</p>
-            <p><a href="{LABS[lang]}#f01">{words['research']}</a> · {atlas_link} · <a href="status.html#mac-stable-427">{words['stable_link']}</a></p>
-        </section>'''
+        content = (
+            f"<p>{localized(nodes['#verified-copy'], 'description', lang)}</p>\n"
+            f"        <p><strong>{words['next_gate']}</strong> · {localized(gate, 'name', lang)}. "
+            f"{localized(gate, 'description', lang)}</p>"
+        )
+        links = (f'<a href="{LABS[lang]}#f01">{words["research"]}</a> {atlas_link} '
+                 '<a href="status.html#mac-stable-427">Stable release record</a>')
+        return roadmap_milestone("F01", label, "P0", phase, content, links)
     if placement == "review":
         return f'''<section id="f01-status" aria-labelledby="f01-review-title">
 <h2 id="f01-review-title">F01 · {label}</h2>
@@ -138,20 +153,6 @@ def update_block(html, marker, anchor, block):
     if html.count(anchor) != 1:
         raise ValueError(f"Expected a unique anchor for {marker}")
     return html.replace(anchor, f"{anchor}\n{content}", 1)
-
-
-def roadmap(html, nodes, build, gate):
-    old = "3.7 delivered · future work clearly labeled"
-    html = html.replace(old, "Current milestones · release history · research", 1)
-    html = html.replace("Delivered foundations.<br>Open research horizon.", "AudioEnhancerMAX roadmap", 1)
-    html = re.sub(r'<p class="hero-copy">AudioEnhancerMAX 3\.7 connects[^<]*</p>',
-                  '<p class="hero-copy">See what is available, what is being tested, and which Experimental Labs proposals are moving into development.</p>', html, count=1)
-    links = html.index('<li><a href="experimental-labs.html">Experimental Labs</a></li>')
-    link = '<li><a href="#f01">F01 · Finder QA</a></li>'
-    if link not in html:
-        end = html.index("</li>", links) + len("</li>")
-        html = html[:end] + "\n                " + link + html[end:]
-    return update_block(html, "feature-atlas-f01", "    <main>", status_block(nodes, build, gate, "en", "roadmap"))
 
 
 def atlas(nodes, milestone, build, gate, evidence, lang, extra_sections):
@@ -273,9 +274,10 @@ def milestone_block(nodes, scope, code, lang, placement):
             f'<p><strong><a href="{pilot_link}">{localized(pilot, "name", lang)}</a></strong> '
             f'{localized(pilot, "description", lang)}</p>\n'
         )
-    header = f"""<p><strong>{words['state']}</strong> · {version}</p>
-<p>{summary}</p>
+    phase = f"<strong>{words['state']}</strong> · {version}"
+    content = f"""<p>{summary}</p>
 {pilot_summary}<p><strong>{words['next_gate']}</strong> · {next_gate}. {localized(gate, 'description', lang)}</p>"""
+    header = f"<p>{phase}</p>\n{content}"
     if placement == "labs":
         return f"""<div class="card-body" aria-label="{code} · {label}">
 {header}
@@ -283,12 +285,8 @@ def milestone_block(nodes, scope, code, lang, placement):
 <h3>{words['original']}</h3>
 </div>"""
     if placement == "roadmap":
-        return f"""<section class="container" id="{short}" aria-labelledby="{short}-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-<p class="eyebrow">Experimental Labs · {priority}</p>
-<h2 id="{short}-roadmap-title">{code} · {label}</h2>
-{header}
-<p>{labs_link} · {atlas_link} · {explorer_link}</p>
-</section>"""
+        return roadmap_milestone(code, label, priority, phase, content.replace("\n", "\n        "),
+                                 f"{labs_link} {atlas_link} {explorer_link}")
     if placement == "review":
         return f"""<section id="{short}-status" aria-labelledby="{short}-review-title">
 <h2 id="{short}-review-title">{code} · {label}</h2>
@@ -362,20 +360,14 @@ def render(directory):
     def read(name):
         return (directory / name).read_text(encoding="utf-8")
 
-    roadmap_html = roadmap(read("roadmap.html"), nodes, build, gate)
-    navigation = '@media (min-width: 681px) { .nav-links { min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; } }'
-    if navigation not in roadmap_html:
-        anchor = '.nav-links a { text-decoration: none; }'
-        if roadmap_html.count(anchor) != 1:
-            raise ValueError("Expected a unique Roadmap navigation style")
-        roadmap_html = roadmap_html.replace(anchor, f"{navigation}\n        {anchor}", 1)
+    roadmap_html = update_block(read("roadmap.html"), "feature-atlas-f01", '<div class="milestone-list">',
+                                status_block(nodes, build, gate, "en", "roadmap"))
     roadmap_html = update_block(roadmap_html, "feature-graph-roadmap-link", '<li><a href="experimental-labs.html">Experimental Labs</a></li>',
                                 '                <li><a href="feature-graph.html">Feature Graph</a></li>')
-    roadmap_html = update_block(roadmap_html, "feature-atlas-f04-link", '<li><a href="#f01">F01 · Finder QA</a></li>',
-                                '                <li><a href="#f02">F02 · Custody case QA</a></li>\n'
-                                '                <li><a href="#f03">F03 · Studio residual QA</a></li>\n'
-                                '                <li><a href="#f04">F04 · Offline verification QA</a></li>\n'
-                                '                <li><a href="#f05">F05 · Local governance pilot</a></li>')
+    shortcuts = "\n".join(f'                <a href="#{code.lower()}">{code}</a>'
+                          for code in ("F01", *followups))
+    roadmap_html = update_block(roadmap_html, "roadmap-shortcuts", '<nav class="pilot-index" aria-label="Milestone shortcuts">',
+                                shortcuts)
     preceding = "<!-- feature-atlas-f01:end -->"
     for code, scope in followups.items():
         marker = f"feature-atlas-{code.lower()}"

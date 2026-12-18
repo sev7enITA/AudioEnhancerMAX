@@ -5,553 +5,194 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <link rel="icon" href="img/icons/aem-mark.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
     <style>
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
         :root {
-            --bg: #0a0a0f;
-            --ink: #f0f0f5;
-            --muted: #b2b2c7;
-            --faint: #87879f;
-            --panel: #111118;
-            --panel-2: #15151f;
-            --panel-3: #1b1b27;
-            --line: rgba(255,255,255,0.08);
-            --line-strong: rgba(255,255,255,0.16);
-            --amber: #7c3aed;
-            --aqua: #06b6d4;
-            --coral: #ff765f;
-            --blue: #5aa7ff;
-            --lime: #10b981;
-            --rose: #f2769b;
-            --radius: 16px;
+            color-scheme: dark;
+            --page: #0c0c13;
+            --panel: #15151f;
+            --ink: #f3f1fa;
+            --muted: #bbb7ce;
+            --accent: #c9b6ff;
+            --teal: #8ce2d2;
+            --line: #333145;
+            --page-width: 70rem;
+            --gutter: clamp(1.125rem, 4vw, 2.5rem);
         }
-        html { scroll-behavior: smooth; }
+        html { scroll-padding-top: 5.75rem; }
         body {
-            min-height: 100vh;
-            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            color: var(--ink);
-            background:
-                linear-gradient(rgba(124,58,237,0.035) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(6,182,212,0.03) 1px, transparent 1px),
-                linear-gradient(180deg, #0a0a0f 0%, #0d0d14 44%, #101018 100%);
-            background-size: 42px 42px, 42px 42px, auto;
-            line-height: 1.55;
-        }
-        a { color: inherit; }
-        a:focus-visible, button:focus-visible { outline: 3px solid #49d7ef; outline-offset: 4px; }
-        @media (prefers-reduced-motion: reduce) {
-            html { scroll-behavior: auto; }
-            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-        }
-        .nav {
-            position: sticky;
-            top: 0;
-            z-index: 30;
-            border-bottom: 1px solid var(--line);
-            background: rgba(8,10,12,0.86);
-            backdrop-filter: blur(18px);
-        }
-        .nav-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 13px 22px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            position: relative;
-        }
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
-            font-weight: 900;
-        }
-        .brand-mark {
-            width: 34px;
-            height: 34px;
-            display: grid;
-            place-items: center;
-            border: 1px solid rgba(124,58,237,0.4);
-            border-radius: 10px;
-            background: linear-gradient(135deg, #7c3aed, #06b6d4);
-            font-family: "JetBrains Mono", monospace;
-        }
-        .brand-mark img { width: 25px; height: 25px; }
-        .brand .v-badge { padding: 2px 6px; border-radius: 6px; background: #7c3aed; color: #fff; font-size: 0.55rem; }
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            list-style: none;
-            color: var(--muted);
-            font-size: 0.84rem;
-        }
-        @media (min-width: 681px) { .nav-links { min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; } }
-        .nav-links a { text-decoration: none; }
-        .nav-links a:hover { color: var(--ink); }
-        .nav-toggle { display: none; width: 42px; height: 42px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.055); color: var(--ink); font: 700 0.72rem/1 "JetBrains Mono", monospace; cursor: pointer; }
-        .nav-cta {
-            min-height: 34px;
-            padding: 8px 12px;
-            border: 1px solid rgba(6,182,212,0.36);
-            border-radius: 10px;
-            background: rgba(124,58,237,0.18);
-            color: #ddd6fe;
-            font-weight: 800;
-        }
-        .hero {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 82px 22px 48px;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(320px, 470px);
-            gap: 34px;
-            align-items: center;
-        }
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            min-height: 28px;
-            padding: 6px 10px;
-            border: 1px solid rgba(124,58,237,0.38);
-            border-radius: 999px;
-            background: rgba(124,58,237,0.12);
-            color: #c4b5fd;
-            font-size: 0.74rem;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 1.4px;
-        }
-        h1 {
-            max-width: 700px;
-            margin-top: 18px;
-            font-size: 4.4rem;
-            line-height: 0.96;
-            letter-spacing: 0;
-            font-weight: 900;
-            overflow-wrap: anywhere;
-        }
-        .hero-copy {
-            max-width: 720px;
-            margin-top: 22px;
-            color: var(--muted);
-            font-size: 1.08rem;
-        }
-        .hero-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 28px;
-        }
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 42px;
-            padding: 0 15px;
-            border-radius: 12px;
-            border: 1px solid var(--line-strong);
-            background: var(--panel-2);
-            color: var(--ink);
-            text-decoration: none;
-            font-weight: 900;
-            font-size: 0.86rem;
-        }
-        .btn.primary {
-            border-color: rgba(124,58,237,0.56);
-            background: #7c3aed;
-            color: #fff;
-        }
-        .btn:hover, .signal-link:hover { transform: translateY(-1px); }
-        .hero-board {
-            border: 1px solid var(--line-strong);
-            border-radius: var(--radius);
-            background: linear-gradient(180deg, rgba(246,241,232,0.065), rgba(246,241,232,0.025));
-            box-shadow: 0 24px 80px rgba(0,0,0,0.38);
-            overflow: hidden;
-        }
-        .hero-board img {
-            width: 100%;
-            display: block;
-            aspect-ratio: 16 / 10;
-            object-fit: cover;
-            border-bottom: 1px solid var(--line);
-        }
-        .board-body { padding: 18px; }
-        .board-kicker {
-            color: var(--aqua);
-            font-family: "JetBrains Mono", monospace;
-            font-size: 0.74rem;
-            font-weight: 800;
-            text-transform: uppercase;
-        }
-        .signal-stack {
-            display: grid;
-            gap: 10px;
-            margin-top: 14px;
-        }
-        .signal-row {
-            display: grid;
-            grid-template-columns: 112px 1fr;
-            gap: 12px;
-            align-items: center;
-            color: var(--muted);
-            font-size: 0.84rem;
-        }
-        .signal-row strong {
-            color: var(--ink);
-            font-family: "JetBrains Mono", monospace;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-        }
-        .bar {
-            height: 8px;
-            border-radius: 999px;
-            background: rgba(246,241,232,0.10);
-            overflow: hidden;
-        }
-        .bar span {
-            display: block;
-            height: 100%;
-            border-radius: inherit;
-            background: currentColor;
-        }
-        .bar.build { color: var(--amber); }
-        .bar.rank { color: var(--aqua); }
-        .bar.rd { color: var(--rose); }
-        .strip {
-            border-block: 1px solid var(--line);
-            background: rgba(246,241,232,0.035);
-        }
-        .strip-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 16px 22px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-        }
-        .metric {
-            min-height: 78px;
-            border-left: 3px solid var(--amber);
-            padding: 10px 12px;
-            background: rgba(18,22,25,0.72);
-        }
-        .metric:nth-child(2) { border-left-color: var(--aqua); }
-        .metric:nth-child(3) { border-left-color: var(--coral); }
-        .metric:nth-child(4) { border-left-color: var(--blue); }
-        .metric strong {
-            display: block;
-            color: var(--ink);
-            font-size: 0.95rem;
-        }
-        .metric span {
-            display: block;
-            margin-top: 4px;
-            color: var(--muted);
-            font-size: 0.78rem;
-        }
-        .section {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 64px 22px;
-        }
-        .section-head {
-            display: grid;
-            grid-template-columns: minmax(0, 0.82fr) minmax(260px, 0.38fr);
-            gap: 32px;
-            align-items: end;
-            margin-bottom: 26px;
-        }
-        .section-label {
-            color: var(--aqua);
-            font-size: 0.72rem;
-            font-weight: 900;
-            letter-spacing: 1.8px;
-            text-transform: uppercase;
-        }
-        h2 {
-            margin-top: 8px;
-            font-size: 2.65rem;
-            line-height: 1.04;
-            letter-spacing: 0;
-        }
-        .section-note {
-            color: var(--muted);
-            font-size: 0.96rem;
-        }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 14px;
-        }
-        .card, .idea-card, .spotlight, .method-step, .callout {
-            border: 1px solid var(--line);
-            border-radius: var(--radius);
-            background: linear-gradient(180deg, var(--panel-2), var(--panel));
-        }
-        .card {
-            min-height: 100%;
-            padding: 20px;
-        }
-        .card-top, .idea-top {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-        .phase, .tag {
-            font-family: "JetBrains Mono", monospace;
-            color: var(--faint);
-            font-size: 0.68rem;
-            text-transform: uppercase;
-            font-weight: 800;
-        }
-        .badge {
-            white-space: nowrap;
-            border-radius: 999px;
-            padding: 4px 9px;
-            font-size: 0.68rem;
-            font-weight: 900;
-        }
-        .badge.p0 { background: rgba(124,58,237,0.16); color: #c4b5fd; }
-        .badge.p1 { background: rgba(6,182,212,0.14); color: #c9fff3; }
-        .badge.p2 { background: rgba(90,167,255,0.15); color: #cfe5ff; }
-        .badge.rd { background: rgba(242,118,155,0.15); color: #ffd2de; }
-        h3 {
-            font-size: 1.04rem;
-            margin-bottom: 9px;
-            letter-spacing: 0;
-        }
-        .card p, .idea-card p, .spotlight p, .method-step p {
-            color: var(--muted);
-            font-size: 0.9rem;
-        }
-        .meta {
-            display: grid;
-            gap: 10px;
-            margin-top: 18px;
-            padding-top: 15px;
-            border-top: 1px solid var(--line);
-        }
-        .meta-row {
-            display: grid;
-            grid-template-columns: 86px 1fr;
-            gap: 10px;
-            font-size: 0.8rem;
-        }
-        .meta-row strong { color: var(--ink); }
-        .meta-row span { color: var(--muted); }
-        .spotlight-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 14px;
-        }
-        .spotlight {
-            position: relative;
-            min-height: 320px;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            overflow: hidden;
-        }
-        .spotlight::before {
-            content: "";
-            position: absolute;
-            inset: 0 0 auto 0;
-            height: 4px;
-            background: var(--accent-line, var(--amber));
-        }
-        .spotlight:nth-child(2) { --accent-line: var(--aqua); }
-        .spotlight:nth-child(3) { --accent-line: var(--rose); }
-        .spotlight:nth-child(4) { --accent-line: var(--blue); }
-        .spotlight h3 {
-            font-size: 1.18rem;
-            margin-top: 10px;
-        }
-        .sparkline {
-            display: grid;
-            grid-template-columns: repeat(12, 1fr);
-            align-items: end;
-            gap: 4px;
-            height: 56px;
-            margin: 18px 0;
-        }
-        .sparkline span {
-            display: block;
-            min-height: 9px;
-            border-radius: 4px 4px 0 0;
-            background: var(--accent-line, var(--amber));
-            opacity: 0.82;
-        }
-        .interest-note {
-            margin-top: auto;
-            padding-top: 16px;
-            border-top: 1px solid var(--line);
-            color: var(--muted);
-            font-size: 0.78rem;
-        }
-        .signal-link {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 36px;
-            margin-top: 14px;
-            padding: 0 12px;
-            border: 1px solid rgba(124,58,237,0.36);
-            border-radius: 8px;
-            background: rgba(124,58,237,0.10);
-            color: #c4b5fd;
-            text-decoration: none;
-            font-size: 0.78rem;
-            font-weight: 900;
-        }
-        .radar-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 14px;
-        }
-        .idea-card {
-            min-height: 218px;
-            display: flex;
-            flex-direction: column;
-            padding: 18px;
-        }
-        .idea-card .signal-link { margin-top: auto; }
-        .tracks {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .track {
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            padding: 4px 8px;
-            color: var(--faint);
-            font-size: 0.72rem;
-            font-weight: 800;
-        }
-        .method {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 14px;
-        }
-        .method-step {
-            min-height: 190px;
-            padding: 20px;
-        }
-        .step-num {
-            display: grid;
-            place-items: center;
-            width: 34px;
-            height: 34px;
-            margin-bottom: 16px;
-            border-radius: 8px;
-            background: rgba(6,182,212,0.13);
-            color: #c9fff3;
-            font-family: "JetBrains Mono", monospace;
-            font-weight: 900;
-        }
-        .callout {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 18px;
-            align-items: center;
-            padding: 24px;
-            background: linear-gradient(90deg, rgba(124,58,237,0.15), rgba(6,182,212,0.08));
-        }
-        .callout strong {
-            display: block;
-            color: var(--ink);
-            font-size: 1.22rem;
-        }
-        .callout p {
-            margin-top: 6px;
-            color: var(--muted);
-        }
-        .timeline {
-            display: grid;
-            gap: 12px;
-        }
-        .milestone {
-            display: grid;
-            grid-template-columns: 138px 1fr;
-            gap: 18px;
-            border: 1px solid var(--line);
-            border-radius: var(--radius);
-            background: rgba(18,22,25,0.78);
-            padding: 18px;
-        }
-        .milestone .when {
-            color: var(--amber);
-            font-family: "JetBrains Mono", monospace;
-            font-size: 0.8rem;
-            font-weight: 900;
-        }
-        .milestone p { color: var(--muted); margin-top: 6px; }
-        footer {
-            border-top: 1px solid var(--line);
-            padding: 34px 22px;
-            color: var(--faint);
-        }
-        .footer-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 14px;
-            font-size: 0.82rem;
-        }
-        .footer-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 16px;
             margin: 0;
-            padding: 0;
-            list-style: none;
+            color: var(--ink);
+            background: var(--page);
+            font: 1rem/1.65 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
-        .footer-links a { text-decoration: none; color: var(--faint); }
-        .footer-links a:hover { color: var(--ink); }
-        @media (max-width: 980px) {
-            .hero { grid-template-columns: 1fr; padding-top: 56px; }
-            h1 { font-size: 3.25rem; }
-            .strip-inner, .grid, .spotlight-grid, .radar-grid, .method { grid-template-columns: repeat(2, 1fr); }
-            .section-head { grid-template-columns: 1fr; }
+        a { color: var(--accent); text-underline-offset: .22em; }
+        a:hover { color: #eee5ff; }
+        :focus-visible { outline: 2px solid var(--teal); outline-offset: 5px; }
+        img { display: block; max-width: 100%; }
+        h1, h2, h3 { margin: 0; line-height: 1.14; letter-spacing: -.025em; }
+        p { margin: 0; }
+        h3 { font-size: 1.125rem; }
+        .shell { max-width: var(--page-width); margin-inline: auto; padding-inline: var(--gutter); }
+        .skip-link {
+            position: fixed; inset: .5rem auto auto .5rem; z-index: 20; transform: translateY(-160%);
+            color: var(--ink); background: var(--panel); padding: .5rem 1rem;
         }
-        @media (max-width: 920px) {
-            .nav-toggle { display: inline-flex; }
-            .nav-links { display: none; position: absolute; top: calc(100% + 10px); left: 18px; right: 18px; padding: 14px; flex-direction: column; align-items: stretch; gap: 4px; border: 1px solid rgba(124,58,237,0.32); border-radius: 14px; background: rgba(10,10,15,0.98); box-shadow: 0 24px 70px rgba(0,0,0,0.5); }
-            .nav-links.is-open { display: flex; }
-            .nav-links a { display: block; padding: 11px 12px; border-radius: 8px; }
+        .skip-link:focus { transform: none; }
+        .nav { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: var(--page); }
+        .nav-inner {
+            position: relative; display: flex; align-items: center; justify-content: space-between;
+            min-height: 4.5rem; gap: 1.25rem;
         }
+        .brand { display: inline-flex; gap: .65rem; align-items: center; color: var(--ink); font-weight: 750; text-decoration: none; }
+        .brand img { flex: 0 0 2.15rem; width: 2.15rem; height: 2.15rem; }
+        .nav-links, .footer-links { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(.85rem, 2.25vw, 1.75rem); }
+        .nav-links a, .footer-links a { color: var(--muted); text-decoration: none; }
+        .nav-links a:hover, .footer-links a:hover { color: var(--ink); }
+        .nav-links a { display: block; padding-block: .75rem; white-space: nowrap; font-size: .875rem; }
+        .nav-links a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .55em; }
+        .nav-toggle {
+            display: none; padding: .55rem .85rem; color: var(--ink); background: var(--panel);
+            border: 1px solid var(--line); border-radius: .4rem; font: inherit; font-size: .875rem; cursor: pointer;
+        }
+        .intro {
+            display: grid; grid-template-columns: minmax(0, 1fr) clamp(9rem, 17vw, 13rem);
+            align-items: center; gap: clamp(1.5rem, 4vw, 3.5rem);
+            padding-block: clamp(2.25rem, 4vw, 3.75rem) clamp(1.5rem, 3vw, 2.5rem);
+        }
+        .intro h1 { font-size: clamp(2.85rem, 5.25vw, 4.6rem); font-weight: 800; letter-spacing: -.048em; }
+        .intro p { max-width: 38rem; margin-top: 1.125rem; color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); }
+        .intro-mark { width: 100%; aspect-ratio: 1; background: radial-gradient(closest-side, #392661 0%, transparent 100%); }
+        .intro-mark img { width: 83%; height: auto; margin: 8.5% auto; }
+        .page-index {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+            border-block: 1px solid var(--line); margin-bottom: clamp(2.75rem, 5.5vw, 4.5rem);
+        }
+        .page-index a {
+            display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+            padding: 1rem clamp(.8rem, 2vw, 1.25rem); color: var(--ink); text-decoration: none;
+            font-weight: 650; font-size: .9375rem;
+        }
+        .page-index a:hover { background: var(--panel); color: var(--accent); }
+        .page-index a + a { border-inline-start: 1px solid var(--line); }
+        .page-index a span { color: var(--accent); }
+        .roadmap-group { margin-block: 0 clamp(3.5rem, 8vw, 7rem); }
+        .group-heading {
+            display: flex; justify-content: space-between; align-items: end; gap: 1rem 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .group-heading h2 { font-size: clamp(1.95rem, 4.5vw, 3.2rem); }
+        .group-heading p { max-width: 40rem; margin-top: .55rem; color: var(--muted); }
+        .group-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .875rem; }
+        .group-links a { white-space: nowrap; }
+        .pilot-index { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+        .pilot-index a {
+            padding: .2rem .55rem; border: 1px solid var(--line); border-radius: .25rem;
+            color: var(--accent); font-size: .8125rem; font-weight: 650; text-decoration: none;
+        }
+        .pilot-index a:hover { border-color: var(--accent); }
+        .milestone-list { border-block: 1px solid var(--line); }
+        .roadmap-milestone {
+            display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+            gap: 1rem clamp(1.5rem, 5vw, 4rem); padding: 1.65rem .875rem;
+        }
+        .roadmap-milestone + .roadmap-milestone { border-top: 1px solid var(--line); }
+        .roadmap-milestone:target { background: var(--panel); box-shadow: inset 3px 0 var(--accent); }
+        .milestone-label, .eyebrow, .section-tag, .section-label {
+            color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .075em; text-transform: uppercase;
+        }
+        .roadmap-milestone h3 { margin-top: .45rem; line-height: 1.28; font-size: clamp(1.125rem, 2.4vw, 1.4rem); }
+        .milestone-build { margin-top: .75rem; color: var(--muted); font-size: .8125rem; }
+        .milestone-build strong { color: var(--teal); font-weight: 650; }
+        .milestone-body p + p { margin-top: .65rem; }
+        .milestone-body p { color: var(--muted); font-size: .9375rem; }
+        .milestone-body p:first-child { color: var(--ink); }
+        .milestone-body strong { color: var(--ink); }
+        .milestone-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .9rem; font-size: .875rem; }
+        .release-current {
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: 1.25rem; margin-bottom: 1rem; border: 1px solid var(--line); background: var(--panel);
+        }
+        .release-current p { margin-top: .4rem; color: var(--muted); }
+        .archive { border-top: 1px solid var(--line); }
+        .archive:last-child { border-bottom: 1px solid var(--line); }
+        .archive > summary {
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer;
+            list-style: none; padding: 1rem .25rem; font-weight: 675;
+        }
+        .archive > summary::-webkit-details-marker { display: none; }
+        .archive > summary::after { content: "+"; color: var(--accent); font-size: 1.2rem; line-height: 1; }
+        .archive[open] > summary::after { content: "−"; }
+        .archive > summary:hover, .archive[open] > summary { color: var(--accent); }
+        .archive-body { padding: .25rem .25rem 1.25rem; }
+        .archive-body > section { margin-block: 1rem; padding: 1.125rem; border: 1px solid var(--line); }
+        .archive-body > section:target { border-color: var(--accent); }
+        .archive-body h2 { font-size: 1.35rem; }
+        .archive-body > section > p { margin-top: .5rem; color: var(--muted); }
+        .archive-body ul { padding-inline-start: 1.25rem; }
+        .section-head { margin-bottom: 1rem; }
+        .section-head h2, .section-head h3 { margin-top: .35rem; }
+        .section-note { margin-top: .5rem; color: var(--muted); }
+        .grid, .method, .timeline {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem;
+            margin-top: 1.25rem;
+        }
+        .card, .method-step, .milestone {
+            padding: .9rem; background: var(--panel); border: 1px solid var(--line);
+        }
+        .card-top, .idea-top { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+        .card h3 { margin: .4rem 0; }
+        .card p, .method-step p, .milestone p { margin-top: .35rem; font-size: .875rem; color: var(--muted); }
+        .meta { margin-top: .7rem; font-size: .8125rem; color: var(--muted); }
+        .meta-row + .meta-row { margin-top: .35rem; }
+        .meta-row strong { margin-inline-end: .45rem; color: var(--ink); }
+        .badge, .tag, .phase, .tracks, .step-num, .when { color: var(--muted); font-size: .75rem; }
+        .phase, .tag { color: var(--accent); }
+        .spotlight-grid, .radar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+        .spotlight, .idea-card { display: grid; gap: .45rem; align-content: start; padding: 1rem 0; border-top: 1px solid var(--line); }
+        .spotlight p, .idea-card p { color: var(--muted); font-size: .9rem; }
+        .interest-note { font-size: .8125rem !important; }
+        .signal-link { width: fit-content; font-size: .875rem; font-weight: 600; }
+        .proposal-button {
+            display: inline-flex; align-items: center; min-height: 2.65rem; padding: .4rem .85rem; white-space: nowrap;
+            border: 1px solid #735bad; border-radius: .4rem; background: #261b40; color: #eee5ff;
+            text-decoration: none; font-size: .875rem; font-weight: 650;
+        }
+        .proposal-button:hover { background: #392661; }
+        footer { border-top: 1px solid var(--line); }
+        .footer-inner { display: flex; justify-content: space-between; align-items: start; gap: 1.25rem; padding-block: 1.5rem 2rem; }
+        .footer-links { flex-wrap: wrap; font-size: .875rem; gap: .4rem 1.1rem; }
+        .footer-name { flex: 0 0 auto; font-size: .875rem; font-weight: 700; }
         @media (max-width: 680px) {
-            .brand > span:nth-child(2) { font-size: 0.88rem; }
-            .brand .v-badge { display: none; }
-            .hero { padding: 44px 18px 34px; }
-            h1 { font-size: 2.42rem; line-height: 1.02; }
-            h2 { font-size: 1.95rem; }
-            .hero-copy { font-size: 1.04rem; line-height: 1.68; }
-            .section { padding: 46px 18px; }
-            .strip-inner, .grid, .spotlight-grid, .radar-grid, .method { grid-template-columns: 1fr; }
-            .callout { grid-template-columns: 1fr; }
-            .milestone, .signal-row { grid-template-columns: 1fr; }
+            .nav-inner { flex-wrap: wrap; min-height: 4rem; gap: .25rem 1rem; }
+            .nav-links { flex-wrap: wrap; gap: .25rem 1rem; }
+            .nav-enhanced .nav-toggle { display: block; }
+            .nav-enhanced .nav-links { display: none; position: absolute; inset: 100% var(--gutter) auto; background: var(--panel); border: 1px solid var(--line); padding: .4rem 1rem; }
+            .nav-enhanced .nav-links.is-open { display: grid; gap: 0; }
+            .nav-links a { padding-block: .55rem; }
+            .intro { grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 20vw, 8.25rem); align-items: start; gap: .75rem; }
+            .intro h1 { font-size: clamp(2.5rem, 10.4vw, 4rem); }
+            .page-index { grid-template-columns: 1fr; }
+            .page-index a { padding-block: .65rem; }
+            .page-index a + a { border-inline-start: none; border-top: 1px solid var(--line); }
+            .group-heading { flex-wrap: wrap; }
+            .roadmap-milestone { grid-template-columns: minmax(0, 1fr); padding: 1.2rem .65rem; }
+            .grid, .method, .timeline, .spotlight-grid, .radar-grid { grid-template-columns: 1fr; }
+            .release-current, .footer-inner { flex-wrap: wrap; }
+        }
+        @media (max-width: 345px) {
+            .intro { grid-template-columns: minmax(0, 1fr) 3.45rem; }
+            .intro h1 { font-size: clamp(1.95rem, 10vw, 2.5rem); }
         }
     </style>
 <!-- discovery:start -->
-<title>AudioEnhancerMAX Roadmap | Delivered Features &amp; Research</title>
-<meta name="description" content="Explore delivered AudioEnhancerMAX foundations and research candidates, with explicit boundaries between available features and future development.">
+<title>AudioEnhancerMAX Roadmap | Milestones, releases and research</title>
+<meta name="description" content="Follow local development milestones, public release history and research proposals for AudioEnhancerMAX.">
 <link rel="canonical" href="https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html">
 <link rel="describedby" href="https://www.fabriziodegni.com/AudioEnhancerMAX/llms.txt" type="text/plain">
 <link rel="sitemap" href="https://www.fabriziodegni.com/AudioEnhancerMAX/sitemap.xml" type="application/xml">
-<meta property="og:title" content="AudioEnhancerMAX Roadmap | Delivered Features &amp; Research">
-<meta property="og:description" content="Explore delivered AudioEnhancerMAX foundations and research candidates, with explicit boundaries between available features and future development.">
+<meta property="og:title" content="AudioEnhancerMAX Roadmap | Milestones, releases and research">
+<meta property="og:description" content="Follow local development milestones, public release history and research proposals for AudioEnhancerMAX.">
 <meta property="og:url" content="https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.fabriziodegni.com/AudioEnhancerMAX/img/social-preview.png">
@@ -567,8 +208,8 @@
       "@type": "WebPage",
       "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html#page",
       "url": "https://www.fabriziodegni.com/AudioEnhancerMAX/roadmap.html",
-      "name": "AudioEnhancerMAX Roadmap | Delivered Features & Research",
-      "description": "Explore delivered AudioEnhancerMAX foundations and research candidates, with explicit boundaries between available features and future development.",
+      "name": "AudioEnhancerMAX Roadmap | Milestones, releases and research",
+      "description": "Follow local development milestones, public release history and research proposals for AudioEnhancerMAX.",
       "inLanguage": "en",
       "about": {
         "@id": "https://www.fabriziodegni.com/AudioEnhancerMAX/#software"
@@ -578,163 +219,175 @@
 }
 </script>
 <!-- discovery:end -->
-<link rel="stylesheet" href="css/release-4.0.css">
 </head>
 <body>
-    <nav class="nav">
-        <div class="nav-inner">
+    <a class="skip-link" href="#roadmap-main">Skip to content</a>
+    <nav class="nav" aria-label="Site">
+        <div class="shell nav-inner">
             <a class="brand" href="./">
-                <span class="brand-mark"><img src="img/icons/aem-mark.svg" alt=""></span>
+                <img src="img/icons/aem-mark.svg" width="36" height="36" alt="">
                 <span>AudioEnhancerMAX</span>
-                <span class="v-badge">3.7</span>
             </a>
-            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="roadmap-navigation" aria-label="Open navigation menu">Menu</button>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="roadmap-navigation">Menu</button>
             <ul class="nav-links" id="roadmap-navigation">
-                <li><a href="./">Overview</a></li>
-                <li><a href="status.html">Status</a></li>
                 <li><a href="roadmap.html" aria-current="page">Roadmap</a></li>
+                <li><a href="status.html">Status</a></li>
                 <li><a href="experimental-labs.html">Experimental Labs</a></li>
 <!-- feature-graph-roadmap-link:start -->
                 <li><a href="feature-graph.html">Feature Graph</a></li>
 <!-- feature-graph-roadmap-link:end -->
-                <li><a href="#f01">F01 · Finder QA</a></li>
-<!-- feature-atlas-f04-link:start -->
-                <li><a href="#f02">F02 · Custody case QA</a></li>
-                <li><a href="#f03">F03 · Studio residual QA</a></li>
-                <li><a href="#f04">F04 · Offline verification QA</a></li>
-                <li><a href="#f05">F05 · Local governance pilot</a></li>
-<!-- feature-atlas-f04-link:end -->
-                <li><a href="#v37">v3.7 delivered</a></li>
-                <li><a href="#signal">Signal board</a></li>
-                <li><a href="#radar">Feature radar</a></li>
-                <li><a href="#method">How ranking works</a></li>
-                <li><a href="support.html">Support</a></li>
-                <li><a class="nav-cta" href="https://github.com/sev7enITA/AudioEnhancerMAX" target="_blank" rel="noopener noreferrer">GitHub</a></li>
             </ul>
         </div>
     </nav>
 
-    <header class="hero">
-        <div>
-            <span class="eyebrow">Current milestones · release history · research</span>
-            <h1>AudioEnhancerMAX roadmap</h1>
-            <p class="hero-copy">See what is available, what is being tested, and which Experimental Labs proposals are moving into development.</p>
-            <div class="hero-actions">
-                <a class="btn primary" href="#signal">Signal interest</a>
-                <a class="btn" id="propose-idea-top" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Propose a new idea</a>
-                <a class="btn" href="https://sourceforge.net/projects/audioenhancermax/" target="_blank" rel="noopener noreferrer">SourceForge page</a>
+    <main class="shell" id="roadmap-main">
+        <header class="intro">
+            <div>
+                <h1>Product roadmap</h1>
+                <p>Follow local development milestones, published releases and ideas under research.</p>
             </div>
-        </div>
+            <div class="intro-mark">
+                <img src="img/audioenhancermax-logo.png" width="224" height="224" alt="">
+            </div>
+        </header>
 
-        <aside class="hero-board" aria-label="Roadmap signal board preview">
-            <img src="img/social-preview.png" alt="AudioEnhancerMAX interface preview">
-            <div class="board-body">
-                <div class="board-kicker">Roadmap pulse</div>
-                <div class="signal-stack">
-                    <div class="signal-row">
-                        <strong>3.7 foundations</strong>
-                        <div class="board-kicker">Delivered / RC validated</div>
-                    </div>
-                    <div class="signal-row">
-                        <strong>Feature radar</strong>
-                        <div class="board-kicker">Community signals</div>
-                    </div>
-                    <div class="signal-row">
-                        <strong>R&amp;D horizon</strong>
-                        <div class="board-kicker">Research candidates</div>
-                    </div>
+        <nav class="page-index" aria-label="On this page">
+            <a href="#active-milestones">Active milestones <span aria-hidden="true">↓</span></a>
+            <a href="#release-history">Releases and history <span aria-hidden="true">↓</span></a>
+            <a href="#signal">Research candidates <span aria-hidden="true">↓</span></a>
+        </nav>
+
+        <section class="roadmap-group" id="active-milestones" aria-labelledby="active-title">
+            <div class="group-heading">
+                <div>
+                    <h2 id="active-title">Active milestones</h2>
+                    <p>Development builds with local test evidence and the next validation step.</p>
+                </div>
+                <div class="group-links">
+                    <a href="feature-atlas.html">Feature Atlas</a>
+                    <a href="feature-graph.html">Explore connections</a>
                 </div>
             </div>
-        </aside>
-    </header>
-
-    <div class="strip" aria-label="Roadmap principles">
-        <div class="strip-inner">
-            <div class="metric">
-                <strong>Transparent</strong>
-                <span>Every candidate must state benefit, risk, and validation path.</span>
-            </div>
-            <div class="metric">
-                <strong>Local-first</strong>
-                <span>Offline and no-external modes remain product constraints.</span>
-            </div>
-            <div class="metric">
-                <strong>Eight signed</strong>
-                <span>Validated in the 3.7.0 build 3.7.4 package.</span>
-            </div>
-            <div class="metric">
-                <strong>No promises hidden</strong>
-                <span>Future cards are signals or research candidates only.</span>
-            </div>
-        </div>
-    </div>
-
-    <main>
+            <nav class="pilot-index" aria-label="Milestone shortcuts">
+<!-- roadmap-shortcuts:start -->
+                <a href="#f01">F01</a>
+                <a href="#f02">F02</a>
+                <a href="#f03">F03</a>
+                <a href="#f04">F04</a>
+                <a href="#f05">F05</a>
+<!-- roadmap-shortcuts:end -->
+            </nav>
+            <div class="milestone-list">
 <!-- feature-atlas-f01:start -->
-<section class="container" id="f01" aria-labelledby="f01-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-            <p class="eyebrow">Experimental Labs · P0</p>
-            <h2 id="f01-roadmap-title">F01 · Create Verified Copy</h2>
-            <p><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
-            <p>Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
-            <p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
-            <p><a href="experimental-labs.html#f01">Labs research proposal</a> · <a href="feature-atlas.html#f01">Feature Atlas</a> · <a href="status.html#mac-stable-427">Current macOS Direct stable release</a></p>
-        </section>
+<section class="roadmap-milestone" id="f01" aria-labelledby="f01-roadmap-title">
+    <div>
+        <p class="milestone-label">Experimental Labs · P0</p>
+        <h3 id="f01-roadmap-title">F01 · Create Verified Copy</h3>
+        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.18 build 4.2.19</p>
+    </div>
+    <div class="milestone-body">
+        <p>Reads one locally stored audio file and saves a verified copy of its data fork and a signed receipt in Downloads.</p>
+        <p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+        <div class="milestone-links"><a href="experimental-labs.html#f01">Labs research proposal</a> <a href="feature-atlas.html#f01">Feature Atlas</a> <a href="status.html#mac-stable-427">Stable release record</a></div>
+    </div>
+</section>
 <!-- feature-atlas-f01:end -->
 <!-- feature-atlas-f02:start -->
-<section class="container" id="f02" aria-labelledby="f02-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-<p class="eyebrow">Experimental Labs · P0</p>
-<h2 id="f02-roadmap-title">F02 · Multi-source audio custody case</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
-<p>Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.</p>
-<p><strong>Next gate</strong> · Independent offline case handover. Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.</p>
-<p><a href="experimental-labs.html#f02">Labs research proposal</a> · <a href="feature-atlas.html#f02">Feature Atlas</a> · <a href="feature-graph.html#f02-macos-direct">Explore the feature graph</a></p>
+<section class="roadmap-milestone" id="f02" aria-labelledby="f02-roadmap-title">
+    <div>
+        <p class="milestone-label">Experimental Labs · P0</p>
+        <h3 id="f02-roadmap-title">F02 · Multi-source audio custody case</h3>
+        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.21 build 4.2.22</p>
+    </div>
+    <div class="milestone-body">
+        <p>Create a local case from at least two verified F01 copies, then append further acquisitions. Each signed checkpoint adds custody events, retains original receipt bytes, and binds its audio and receipt hashes to the previous checkpoint.</p>
+        <p><strong>Next gate</strong> · Independent offline case handover. Transfer the case to a second Mac and provide the case key fingerprint and latest checkpoint digest through a separate channel. Repeat the intact and rollback checks offline.</p>
+        <div class="milestone-links"><a href="experimental-labs.html#f02">Labs research proposal</a> <a href="feature-atlas.html#f02">Feature Atlas</a> <a href="feature-graph.html#f02-macos-direct">Explore the feature graph</a></div>
+    </div>
 </section>
 <!-- feature-atlas-f02:end -->
 <!-- feature-atlas-f03:start -->
-<section class="container" id="f03" aria-labelledby="f03-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-<p class="eyebrow">Experimental Labs · P1</p>
-<h2 id="f03-roadmap-title">F03 · Aligned residual comparison in Studio</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.22 build 4.2.23</p>
-<p>Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence.</p>
-<p><strong>Next gate</strong> · Independent listening pilot. Use representative restoration material with reviewers to measure review time and validate binding a signed listening decision to a specific passage.</p>
-<p><a href="experimental-labs.html#f03">Labs research proposal</a> · <a href="feature-atlas.html#f03">Feature Atlas</a> · <a href="feature-graph.html#f03-macos-direct">Explore the feature graph</a></p>
+<section class="roadmap-milestone" id="f03" aria-labelledby="f03-roadmap-title">
+    <div>
+        <p class="milestone-label">Experimental Labs · P1</p>
+        <h3 id="f03-roadmap-title">F03 · Aligned residual comparison in Studio</h3>
+        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.22 build 4.2.23</p>
+    </div>
+    <div class="milestone-body">
+        <p>Compare an earlier saved Studio revision with the current saved revision over the same timeline passage. Listen to the original, revision, or sample difference in stereo or one channel. Export three PCM24 WAVs and the comparison evidence.</p>
+        <p><strong>Next gate</strong> · Independent listening pilot. Use representative restoration material with reviewers to measure review time and validate binding a signed listening decision to a specific passage.</p>
+        <div class="milestone-links"><a href="experimental-labs.html#f03">Labs research proposal</a> <a href="feature-atlas.html#f03">Feature Atlas</a> <a href="feature-graph.html#f03-macos-direct">Explore the feature graph</a></div>
+    </div>
 </section>
 <!-- feature-atlas-f03:end -->
 <!-- feature-atlas-f04:start -->
-<section class="container" id="f04" aria-labelledby="f04-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-<p class="eyebrow">Experimental Labs · P0</p>
-<h2 id="f04-roadmap-title">F04 · Offline audio copy verification</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
-<p>macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.</p>
-<p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
-<p><a href="experimental-labs.html#f04">Labs research proposal</a> · <a href="feature-atlas.html#f04">Feature Atlas</a> · <a href="feature-graph.html#f04-macos-direct">Explore the feature graph</a></p>
+<section class="roadmap-milestone" id="f04" aria-labelledby="f04-roadmap-title">
+    <div>
+        <p class="milestone-label">Experimental Labs · P0</p>
+        <h3 id="f04-roadmap-title">F04 · Offline audio copy verification</h3>
+        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.20 build 4.2.21</p>
+    </div>
+    <div class="milestone-body">
+        <p>macOS Direct Development verifies one local F01 copy and its receipt in Finder or Quick Look. It shows audio SHA-256 integrity, the receipt’s Ed25519 signature and the expected-key comparison as separate results. New copies open in Quick Look with the .aemverifiedcopy extension. Finder and the CLI also verify older F01 folders.</p>
+        <p><strong>Next gate</strong> · Offline verification on a second Mac. Repeat the receiving checks on a second Mac with networking off, compare a key fingerprint obtained separately, and record positive and tampering results.</p>
+        <div class="milestone-links"><a href="experimental-labs.html#f04">Labs research proposal</a> <a href="feature-atlas.html#f04">Feature Atlas</a> <a href="feature-graph.html#f04-macos-direct">Explore the feature graph</a></div>
+    </div>
 </section>
 <!-- feature-atlas-f04:end -->
 <!-- feature-atlas-f05:start -->
-<section class="container" id="f05" aria-labelledby="f05-roadmap-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
-<p class="eyebrow">Experimental Labs · P0</p>
-<h2 id="f05-roadmap-title">F05 · Local Dialogue and Studio governance</h2>
-<p><strong>Local QA</strong> · macOS Direct Development 4.2.23 build 4.2.24</p>
-<p>Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision.</p>
-<p><strong><a href="feature-graph.html#f05-voice-rights-pilot">Local voice rights and handover pilot</a></strong> Usage terms were checked for two system voices and their audio was held from transfer. An isolated reviewer profile opened two replacement synthetic clips and recorded fresh decisions. A named human review remains open.</p>
-<p><strong>Next gate</strong> · Named reviewer and documented transfer rights. Record a decision by a named second person and confirm the applicable voice rights for the intended recipient and use. Link the returned decision to the exact package and clip.</p>
-<p><a href="experimental-labs.html#f05">Labs research proposal</a> · <a href="feature-atlas.html#f05">Feature Atlas</a> · <a href="feature-graph.html#f05-macos-direct">Explore the feature graph</a></p>
+<section class="roadmap-milestone" id="f05" aria-labelledby="f05-roadmap-title">
+    <div>
+        <p class="milestone-label">Experimental Labs · P0</p>
+        <h3 id="f05-roadmap-title">F05 · Local Dialogue and Studio governance</h3>
+        <p class="milestone-build"><strong>Local QA</strong> · macOS Direct Development 4.2.23 build 4.2.24</p>
+    </div>
+    <div class="milestone-body">
+        <p>Record the role, observed model and runtime, and declared voice license and scope for Dialogue turns. Bind explicit decisions to rendered audio, then trace the source decision and each separate Studio clip decision.</p>
+        <p><strong><a href="feature-graph.html#f05-voice-rights-pilot">Local voice rights and handover pilot</a></strong> Usage terms were checked for two system voices and their audio was held from transfer. An isolated reviewer profile opened two replacement synthetic clips and recorded fresh decisions. A named human review remains open.</p>
+        <p><strong>Next gate</strong> · Named reviewer and documented transfer rights. Record a decision by a named second person and confirm the applicable voice rights for the intended recipient and use. Link the returned decision to the exact package and clip.</p>
+        <div class="milestone-links"><a href="experimental-labs.html#f05">Labs research proposal</a> <a href="feature-atlas.html#f05">Feature Atlas</a> <a href="feature-graph.html#f05-macos-direct">Explore the feature graph</a></div>
+    </div>
 </section>
 <!-- feature-atlas-f05:end -->
-        <section class="container" id="voice-qa" style="padding-top:32px;padding-bottom:26px">
-            <h2>Offline expressive voices in Mac QA</h2>
-            <p>Mac 4.1.13 BETA build 4.1.17 adds bilingual voice synthesis and first-run setup from verified public components or an offline folder. Runtime repair, interruption recovery and validation at the minimum macOS and memory configuration remain open for the public release.</p>
-            <p><a href="release-4.html#mac-voice-qa">Listen to the QA samples</a> · <a href="status.html#beta-4-1-13-qa">Release status</a></p>
-        </section>
-        <section class="aem4-release container" id="beta-4-0-0" aria-labelledby="beta-4-0-0-heading"><h2 id="beta-4-0-0-heading">Implemented in the Mac 4.0 BETA</h2><p>The direct Mac BETA brings the audio signal, transcript, listening comparison and export into a common workspace. The existing 3.9 stable workflow and mobile preview have their own release records.</p>
-<p>Device and provider coverage, listening evaluation, and production C2PA signer recognition are tracked separately. The build verification record lists what was checked.</p><p><a href="download.html#beta-4-0-0">Get the Mac BETA</a> · <a href="status.html#beta-4-0-0">Verification status</a></p></section>
-<section class="container" id="linux-desktop" aria-labelledby="linux-desktop-title" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
+            </div>
+            <details class="archive">
+                <summary>Linux desktop pilot</summary>
+                <div class="archive-body">
+<section class="container" id="linux-desktop" aria-labelledby="linux-desktop-title">
 <h2 id="linux-desktop-title">Linux desktop pilot</h2>
 <p>An internal CPU-only pilot ran on Ubuntu 26.04.1 LTS x86-64 under QEMU, with GNOME and KDE Plasma. It processed stereo WAV through EQ and loudness adjustment, exported FLAC, checked playback through PipeWire and retained the original file and its exported revision during an upgrade.</p>
 <p>We are now repeating the workflow on a physical x86-64 PC with several Linux distributions. The results are pending. Clean Flatpak installation and updates, desktop portal behaviour and accessibility with Orca remain to be verified. A public Linux build is still in preparation.</p>
 <p><a href="linux.html">Linux development status</a> · <a href="linux-it.html" hreflang="it" lang="it">Stato dello sviluppo Linux</a></p>
 </section>
-<section class="container" id="review-desk-delivered" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238">
+                </div>
+            </details>
+        </section>
+
+        <section class="roadmap-group" id="release-history" aria-labelledby="release-title">
+            <div class="group-heading">
+                <div><h2 id="release-title">Releases and history</h2></div>
+            </div>
+            <div class="release-current">
+                <div>
+                    <h3>Public availability</h3>
+                    <p>Check release channels, versions and validation by platform.</p>
+                </div>
+                <div class="group-links">
+                    <a href="status.html">Release status</a>
+                    <a href="download.html">Downloads</a>
+                </div>
+            </div>
+            <details class="archive">
+                <summary>4.x release and QA highlights</summary>
+                <div class="archive-body">
+<section class="container" id="voice-qa">
+            <h2>Offline expressive voices in Mac QA</h2>
+            <p>Mac 4.1.13 BETA build 4.1.17 adds bilingual voice synthesis and first-run setup from verified public components or an offline folder. Runtime repair, interruption recovery and validation at the minimum macOS and memory configuration remain open for the public release.</p>
+            <p><a href="release-4.html#mac-voice-qa">Listen to the QA samples</a> · <a href="status.html#beta-4-1-13-qa">Release status</a></p>
+        </section>
+<section class="aem4-release container" id="beta-4-0-0" aria-labelledby="beta-4-0-0-heading"><h2 id="beta-4-0-0-heading">Implemented in the Mac 4.0 BETA</h2><p>The direct Mac BETA brings the audio signal, transcript, listening comparison and export into a common workspace. The existing 3.9 stable workflow and mobile preview have their own release records.</p>
+<p>Device and provider coverage, listening evaluation, and production C2PA signer recognition are tracked separately. The build verification record lists what was checked.</p><p><a href="download.html#beta-4-0-0">Get the Mac BETA</a> · <a href="status.html#beta-4-0-0">Verification status</a></p></section>
+<section class="container" id="review-desk-delivered">
 <p class="section-tag">Delivered in the Review Desk BETA</p>
 <h2>Review and prepare a release on Mac and mobile</h2>
 <p>Mac 4.1.16 BETA build 4.1.20 and Companion 4.1.9 BETA bring the first usable versions of five roadmap items together.</p><p>Mac 4.1.17 and Android 4.1.10 improve how Review Desk handles files still loading and edits made during export. Mac 4.1.17 also adds timestamped narration from scene tables. <a href="download.html">Get the current BETAs</a>.</p>
@@ -748,16 +401,26 @@
 <p>The shared engine works locally. Input and output fingerprints use SHA-256. The iOS layout expands on iPhone Duo when more space is available, and the compact layout keeps the current work.</p>
 <p><a href="companion.html#review-desk">See Android and iPhone Duo screenshots</a> · <a href="download.html#beta-4-1-17">Get the BETA</a></p>
 </section>
-<section class="container" id="mobile-companion" style="padding-top:40px;padding-bottom:32px;border-bottom:1px solid #293238"><p class="eyebrow">4.1 BETA · 20 November 2026</p><h2>Native companion for Android and iOS</h2><p>Local editing, filtered import, Music brief drafts, Mac jobs with verified results and foreground Voice EQ workers. Nearby pairing works in both directions on the local Wi-Fi network.</p><p>Android 4.1.10 build 24 is available as a signed APK. <a href="https://apps.apple.com/app/audioenhancermax-companion/id6839935301">Companion 1.0</a> is available on the App Store for iPhone and iPad. <a href="changelog-companion-ios-1-0.html">Read the release notes</a>. Nearby pairing with the direct Mac beta and file-provider compatibility remain areas for testing.</p><p><a href="download.html#mobile-download-title">Android beta downloads</a> · <a href="https://testflight.apple.com/join/SZhfrBzn">Join the iOS public beta on TestFlight</a> · <a href="companion.html#pairing">Pairing guide</a> · <a href="status.html#mobile-companion">Validation status</a></p></section>
-        <section class="container" style="padding-top:32px"><h2>Delivered in 3.9.0: Music brief</h2><p>Six original presets, editable structured prompts, separate lyrics and JSON export are now in stable. Optional local Ollama suggestions require permission and review. Text only, with session-only drafts and no JSON re-import. <a href="download.html">Download stable 3.9.0</a> · <a href="press.html">Press kit</a>.</p></section>
-<section class="container" style="padding-top:32px"><h2>Delivered in 3.8: verified processing and export revisions</h2><p>Compatible DSP checkpoints, current WAV/MP3/FLAC conversions, exact-format delivery checks and revision-bound review evidence are implemented and tested. Aligned residual listening and separate stems remain research work. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/releases/RELEASE_NOTES_v3.8.2.md">Read the 3.8 release notes</a>.</p></section>
+<section class="container" id="mobile-companion"><p class="eyebrow">4.1 BETA · 20 November 2026</p><h2>Native companion for Android and iOS</h2><p>Local editing, filtered import, Music brief drafts, Mac jobs with verified results and foreground Voice EQ workers. Nearby pairing works in both directions on the local Wi-Fi network.</p><p>Android 4.1.10 build 24 is available as a signed APK. <a href="https://apps.apple.com/app/audioenhancermax-companion/id6839935301">Companion 1.0</a> is available on the App Store for iPhone and iPad. <a href="changelog-companion-ios-1-0.html">Read the release notes</a>. Nearby pairing with the direct Mac beta and file-provider compatibility remain areas for testing.</p><p><a href="download.html#mobile-download-title">Android beta downloads</a> · <a href="https://testflight.apple.com/join/SZhfrBzn">Join the iOS public beta on TestFlight</a> · <a href="companion.html#pairing">Pairing guide</a> · <a href="status.html#mobile-companion">Validation status</a></p></section>
+
+                    <section>
+                        <h2>Offline content verification</h2>
+                        <p><a href="./#verify-content-4-1-0">Available in 4.1 BETA</a> · Offline C2PA and audio verification with a report on Mac, iOS and Android. The optional Mac AudioSeal measurement remains experimental.</p>
+                    </section>
+                </div>
+            </details>
+            <details class="archive">
+                <summary>Earlier releases and validation records</summary>
+                <div class="archive-body">
+        <section class="container"><h2>Delivered in 3.9.0: Music brief</h2><p>Six original presets, editable structured prompts, separate lyrics and JSON export are now in stable. Optional local Ollama suggestions require permission and review. Text only, with session-only drafts and no JSON re-import. <a href="download.html">Download stable 3.9.0</a> · <a href="press.html">Press kit</a>.</p></section>
+<section class="container"><h2>Delivered in 3.8: verified processing and export revisions</h2><p>Compatible DSP checkpoints, current WAV/MP3/FLAC conversions, exact-format delivery checks and revision-bound review evidence are implemented and tested. Aligned residual listening and separate stems remain research work. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/releases/RELEASE_NOTES_v3.8.2.md">Read the 3.8 release notes</a>.</p></section>
 <section class="section" id="v37">
             <div class="section-head">
                 <div>
                     <span class="section-label">Stable foundation · 3.8</span>
                     <h2>Eight foundations in signed build 3.7.4</h2>
                 </div>
-                <p class="section-note">These eight capabilities passed packaged-application validation. The build described in this historical QA snapshot was delivered to App Store Connect. The current public Mac App Store release is <a href="https://apps.apple.com/app/audioenhancermax/id6791591803">4.1.18</a>.</p>
+                <p class="section-note">These eight capabilities passed packaged-application validation. The build described in this historical QA snapshot was delivered to App Store Connect. See <a href="https://apps.apple.com/app/audioenhancermax/id6791591803">the Mac App Store</a> for current availability.</p>
             </div>
 
             <div class="grid">
@@ -870,17 +533,17 @@
         <section class="section" id="development-head">
             <div class="section-head">
                 <div>
-                    <span class="section-label">Current development head · not in signed 3.7.4</span>
-                    <h2>Validated source work awaiting release hardening</h2>
+                    <span class="section-label">Historical source validation</span>
+                    <h2>Source work recorded during the 3.7 cycle</h2>
                 </div>
-                <p class="section-note">These capabilities work in the audited source tree but do not inherit the signed package status above. See the public status page for testing, security, and distribution boundaries.</p>
+                <p class="section-note">These capabilities were audited in source during the 3.7 release cycle. Public Status tracks later package and distribution checks.</p>
             </div>
 
             <div class="grid">
                 <article class="card">
                     <div class="card-top">
                         <span class="phase">Personal voices</span>
-                        <span class="badge p1">Development head</span>
+                        <span class="badge p1">Source validated</span>
                     </div>
                     <h3>Personal Voice Studio</h3>
                     <p>Create or link a named, consent-based personal voice, save its synthesis settings, select it independently from stock voices, and re-enrol it later.</p>
@@ -893,7 +556,7 @@
                 <article class="card">
                     <div class="card-top">
                         <span class="phase">Observability</span>
-                        <span class="badge p1">Development head</span>
+                        <span class="badge p1">Source validated</span>
                     </div>
                     <h3>Truthful Resource Telemetry</h3>
                     <p>Separate machine CPU from app-process CPU and label GPU, ANE, power, and temperature values as measured, estimated, or unavailable.</p>
@@ -904,237 +567,7 @@
                 </article>
             </div>
         </section>
-
-        <section class="section" id="signal">
-            <div class="section-head">
-                <div>
-                    <span class="section-label">Sneak peek</span>
-                    <h2>Which big feature should move up?</h2>
-                </div>
-                <p class="section-note">These are research directions, not release promises. Community interest, technical validation, and governance fit may inform future planning.</p>
-            </div>
-
-            <div class="spotlight-grid">
-                <article class="spotlight" data-feature="Full DAW XML export and roundtrip" data-track="Professional workflow">
-                    <span class="tag">Research candidate · Professional workflow</span>
-                    <h3>Full DAW XML Export</h3>
-                    <p>Export EDL decisions, markers, regions, and processing notes toward tools such as Reaper, Audition, Resolve, or other studio workflows.</p>
-                    <div class="sparkline" aria-hidden="true">
-                        <span style="height: 22%"></span><span style="height: 34%"></span><span style="height: 48%"></span><span style="height: 68%"></span><span style="height: 44%"></span><span style="height: 76%"></span><span style="height: 62%"></span><span style="height: 86%"></span><span style="height: 58%"></span><span style="height: 72%"></span><span style="height: 92%"></span><span style="height: 66%"></span>
-                    </div>
-                    <p class="interest-note">Tell us which DAW matters most and what roundtrip format you need first.</p>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="spotlight" data-feature="Multi-mic auto-alignment" data-track="Podcast production">
-                    <span class="tag">Research candidate · Podcast production</span>
-                    <h3>Multi-Mic Auto-Alignment</h3>
-                    <p>Sync multiple speakers or recorders, detect drift, warn on phase issues, and reduce manual timeline alignment for interviews.</p>
-                    <div class="sparkline" aria-hidden="true">
-                        <span style="height: 38%"></span><span style="height: 60%"></span><span style="height: 34%"></span><span style="height: 78%"></span><span style="height: 46%"></span><span style="height: 90%"></span><span style="height: 54%"></span><span style="height: 74%"></span><span style="height: 48%"></span><span style="height: 82%"></span><span style="height: 64%"></span><span style="height: 88%"></span>
-                    </div>
-                    <p class="interest-note">Useful feedback: number of mics, recorder types, sample rates, and drift problems.</p>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="spotlight" data-feature="Local neural voice restoration" data-track="Restoration R&amp;D">
-                    <span class="tag">Research candidate · Restoration R&amp;D</span>
-                    <h3>Local Neural Voice Restoration</h3>
-                    <p>Explore local speech restoration models with A/B review, model cards, quality limits, and clear experimental labeling.</p>
-                    <div class="sparkline" aria-hidden="true">
-                        <span style="height: 20%"></span><span style="height: 42%"></span><span style="height: 28%"></span><span style="height: 56%"></span><span style="height: 64%"></span><span style="height: 46%"></span><span style="height: 74%"></span><span style="height: 52%"></span><span style="height: 82%"></span><span style="height: 60%"></span><span style="height: 70%"></span><span style="height: 88%"></span>
-                    </div>
-                    <p class="interest-note">This needs careful benchmarking before claims. Sample types and quality targets matter.</p>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="spotlight" data-feature="Short-form video clip generator" data-track="Creator workflow">
-                    <span class="tag">Community signal · Creator workflow</span>
-                    <h3>Short-Form Clip Generator</h3>
-                    <p>Find candidate highlights, create caption-ready segments, and prepare exports for Shorts, Reels, TikTok, or social teasers.</p>
-                    <div class="sparkline" aria-hidden="true">
-                        <span style="height: 30%"></span><span style="height: 50%"></span><span style="height: 72%"></span><span style="height: 44%"></span><span style="height: 84%"></span><span style="height: 38%"></span><span style="height: 78%"></span><span style="height: 58%"></span><span style="height: 66%"></span><span style="height: 94%"></span><span style="height: 54%"></span><span style="height: 76%"></span>
-                    </div>
-                    <p class="interest-note">Tell us whether audio-only clips, captions, or full vertical video should come first.</p>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-            </div>
-        </section>
-
-        <section class="section" id="radar">
-            <div class="section-head">
-                <div>
-                    <span class="section-label">Feature radar</span>
-                    <h2>More candidates the community can rank</h2>
-                </div>
-                <p class="section-note">Each card can become a GitHub roadmap signal. The best signals explain a real use case, expected input files, preferred output, and privacy or governance constraints.</p>
-            </div>
-
-            <div class="radar-grid">
-                <article class="idea-card" data-feature="Smart chaptering and show notes" data-track="Content intelligence">
-                    <div class="idea-top"><span class="tag">Content intelligence</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Smart Chaptering and Show Notes</h3>
-                    <p>Generate timestamped chapters, topic summaries, and editable show-note drafts from the transcript.</p>
-                    <div class="tracks"><span class="track">Transcript</span><span class="track">Podcast</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Speaker diarization and speaker-aware cleanup" data-track="Transcript intelligence">
-                    <div class="idea-top"><span class="tag">Transcript intelligence</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Speaker-Aware Cleanup</h3>
-                    <p>Detect speaker turns and apply review suggestions per speaker, useful for interviews and panels.</p>
-                    <div class="tracks"><span class="track">Diarization</span><span class="track">Review</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Multilingual filler detection beyond English and Italian" data-track="Language support">
-                    <div class="idea-top"><span class="tag">Language support</span><span class="badge p2">Research candidate</span></div>
-                    <h3>More Filler Languages</h3>
-                    <p>Extend filler detection beyond English and Italian with language-specific review lists and user-editable dictionaries.</p>
-                    <div class="tracks"><span class="track">Localization</span><span class="track">Editing</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Waveform and spectrogram repair brush" data-track="Audio repair">
-                    <div class="idea-top"><span class="tag">Audio repair</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Repair Brush</h3>
-                    <p>Select small waveform or spectrogram regions for click, bump, hum, or mouth-noise repair with before/after preview.</p>
-                    <div class="tracks"><span class="track">Repair</span><span class="track">Preview</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Room tone and ambience fill" data-track="Natural editing">
-                    <div class="idea-top"><span class="tag">Natural editing</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Room Tone and Ambience Fill</h3>
-                    <p>Replace removed or muted segments with matched room tone to avoid sterile gaps or awkward edits.</p>
-                    <div class="tracks"><span class="track">EDL</span><span class="track">Mute</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Advanced blind A/B experiment suite" data-track="Quality control">
-                    <div class="idea-top"><span class="tag">Quality control</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Advanced Blind A/B Experiments</h3>
-                    <p>Extend the delivered original-versus-processed review with multiple variants, repeat trials, confidence capture, and profile-level comparison history.</p>
-                    <div class="tracks"><span class="track">QC</span><span class="track">Governance</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Resilient batch processing queue" data-track="Studio workflow">
-                    <div class="idea-top"><span class="tag">Studio workflow</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Resilient Batch Queue</h3>
-                    <p>Extend current batch processing with persisted queues, pause/resume, bounded concurrency, retry policy, recovery, and per-file governance reports.</p>
-                    <div class="tracks"><span class="track">Automation</span><span class="track">Reports</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Community preset packs" data-track="Mastering workflow">
-                    <div class="idea-top"><span class="tag">Mastering workflow</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Community Preset Packs</h3>
-                    <p>Share transparent, inspectable processing chains for podcast, lecture, field recording, and archival workflows.</p>
-                    <div class="tracks"><span class="track">Profiles</span><span class="track">Open source</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Noise fingerprint library" data-track="Restoration workflow">
-                    <div class="idea-top"><span class="tag">Restoration workflow</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Noise Fingerprint Library</h3>
-                    <p>Save reusable local noise profiles for recurring rooms, microphones, fans, or device hum.</p>
-                    <div class="tracks"><span class="track">Noise</span><span class="track">Local</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="CLI and API automation for studios" data-track="Automation">
-                    <div class="idea-top"><span class="tag">Automation</span><span class="badge p2">Research candidate</span></div>
-                    <h3>CLI and Studio API</h3>
-                    <p>Expose repeatable enhancement, transcription, profile, and report workflows for scripted studio pipelines.</p>
-                    <div class="tracks"><span class="track">CLI</span><span class="track">FastAPI</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Trusted LAN worker manager" data-track="Edge compute">
-                    <div class="idea-top"><span class="tag">Edge compute</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Trusted-LAN Worker Manager</h3>
-                    <p>The mobile preview now implements explicit pairing, session revocation and foreground worker states. Ranking devices, broader scheduling and more offloaded filters remain candidates.</p>
-                    <div class="tracks"><span class="track">Workers</span><span class="track">Security</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Portable offline installer and asset pack" data-track="Offline-first">
-                    <div class="idea-top"><span class="tag">Offline-first</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Portable Offline Installer</h3>
-                    <p>Make dependency setup, local assets, model checks, and offline mode easier for restricted environments.</p>
-                    <div class="tracks"><span class="track">Setup</span><span class="track">Offline</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Model cards and local model manager" data-track="AI governance">
-                    <div class="idea-top"><span class="tag">AI governance</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Model Cards and Manager</h3>
-                    <p>Show installed local models, intended use, limitations, hardware needs, and whether external services are involved.</p>
-                    <div class="tracks"><span class="track">Explainability</span><span class="track">Models</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Caption QC and accessibility review" data-track="Accessibility">
-                    <div class="idea-top"><span class="tag">Accessibility</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Caption QC and Accessibility Review</h3>
-                    <p>Validate SRT/VTT timing, reading speed, caption length, speaker labels, and transcript quality warnings.</p>
-                    <div class="tracks"><span class="track">Captions</span><span class="track">QC</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Community benchmark pack" data-track="Evidence">
-                    <div class="idea-top"><span class="tag">Evidence</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Community Benchmark Pack</h3>
-                    <p>Publish transparent test clips, expected metrics, and reproducible comparisons for each major audio feature.</p>
-                    <div class="tracks"><span class="track">Testing</span><span class="track">Claims</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-
-                <article class="idea-card" data-feature="Podcast metadata and publishing checklist" data-track="Publishing">
-                    <div class="idea-top"><span class="tag">Publishing</span><span class="badge p2">Research candidate</span></div>
-                    <h3>Podcast Publishing Pack</h3>
-                    <p>Prepare title, description, chapters, cover checks, loudness notes, and platform-ready export metadata.</p>
-                    <div class="tracks"><span class="track">Podcast</span><span class="track">Metadata</span></div>
-                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
-                </article>
-            </div>
-        </section>
-
-        <section class="section" id="method">
-            <div class="section-head">
-                <div>
-                    <span class="section-label">Community ranking</span>
-                    <h2>How user preference becomes a ranklist</h2>
-                </div>
-                <p class="section-note">The ranklist should guide prioritization, not replace technical judgment. A popular feature still needs feasibility, governance review, and measurable acceptance criteria.</p>
-            </div>
-
-            <div class="method">
-                <div class="method-step">
-                    <div class="step-num">01</div>
-                    <h3>Signal interest</h3>
-                    <p>Click a roadmap card to open a prefilled GitHub issue. Users can also comment on SourceForge using the feature name.</p>
-                </div>
-                <div class="method-step">
-                    <div class="step-num">02</div>
-                    <h3>Describe the workflow</h3>
-                    <p>The most useful signals include input type, expected output, hardware, privacy constraints, and why the current app does not solve it yet.</p>
-                </div>
-                <div class="method-step">
-                    <div class="step-num">03</div>
-                    <h3>Collect evidence</h3>
-                    <p>Repeated requests, concrete examples, test files, and community prototypes move an idea higher than generic interest alone.</p>
-                </div>
-                <div class="method-step">
-                    <div class="step-num">04</div>
-                    <h3>Publish the shortlist</h3>
-                    <p>Release planning can publish the top candidates with feasibility notes, risks, and what must be validated before implementation.</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="section" id="review">
+<section class="section" id="review">
             <div class="section-head">
                 <div>
                     <span class="section-label">Implementation discipline</span>
@@ -1174,35 +607,241 @@
                 </div>
             </div>
         </section>
-
-        <section class="section">
-            <div class="callout">
-                <div>
-                    <strong>Have an idea that is not listed?</strong>
-                    <p>Open a roadmap proposal with your workflow, files, expected output, and why it matters. The goal is a public, transparent backlog shaped by real users.</p>
                 </div>
-                <a class="btn primary" id="propose-idea-bottom" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Propose an idea</a>
-            </div>
+            </details>
         </section>
 
-        <section class="section">
-            <div class="callout">
+        <section class="roadmap-group" id="signal" aria-labelledby="research-title">
+            <div class="group-heading">
                 <div>
-                    <strong>Roadmap status</strong>
-                    <p>Only the eight 3.7 foundations above are signed-release features. Personal Voice Studio and resource telemetry corrections are explicitly marked development head. Every item in the signal board and feature radar is a research candidate or community signal, not a delivery guarantee.</p>
+                    <h2 id="research-title">Research candidates</h2>
+                    <p>Signal the workflows you need and the evidence you can help test.</p>
                 </div>
-                <a class="btn" href="status.html">Read project status</a>
+                <a class="proposal-button" id="propose-idea-bottom" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Propose an idea</a>
+            </div>
+<div class="spotlight-grid">
+                <article class="spotlight" data-feature="Full DAW XML export and roundtrip" data-track="Professional workflow">
+                    <span class="tag">Research candidate · Professional workflow</span>
+                    <h3>Full DAW XML Export</h3>
+                    <p>Export EDL decisions, markers, regions, and processing notes toward tools such as Reaper, Audition, Resolve, or other studio workflows.</p>
+                    <p class="interest-note">Tell us which DAW matters most and what roundtrip format you need first.</p>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="spotlight" data-feature="Multi-mic auto-alignment" data-track="Podcast production">
+                    <span class="tag">Research candidate · Podcast production</span>
+                    <h3>Multi-Mic Auto-Alignment</h3>
+                    <p>Sync multiple speakers or recorders, detect drift, warn on phase issues, and reduce manual timeline alignment for interviews.</p>
+                    <p class="interest-note">Useful feedback: number of mics, recorder types, sample rates, and drift problems.</p>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="spotlight" data-feature="Local neural voice restoration" data-track="Restoration R&amp;D">
+                    <span class="tag">Research candidate · Restoration R&amp;D</span>
+                    <h3>Local Neural Voice Restoration</h3>
+                    <p>Explore local speech restoration models with A/B review, model cards, quality limits, and clear experimental labeling.</p>
+                    <p class="interest-note">This needs careful benchmarking before claims. Sample types and quality targets matter.</p>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="spotlight" data-feature="Short-form video clip generator" data-track="Creator workflow">
+                    <span class="tag">Community signal · Creator workflow</span>
+                    <h3>Short-Form Clip Generator</h3>
+                    <p>Find candidate highlights, create caption-ready segments, and prepare exports for Shorts, Reels, TikTok, or social teasers.</p>
+                    <p class="interest-note">Tell us whether audio-only clips, captions, or full vertical video should come first.</p>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+            </div>
+            <details class="archive">
+                <summary>Browse the feature radar</summary>
+                <div class="archive-body">
+<section class="section" id="radar">
+            <div class="section-head">
+                <div>
+                    <span class="section-label">Feature radar</span>
+                    <h2>More candidates the community can rank</h2>
+                </div>
+                <p class="section-note">Each card can become a GitHub roadmap signal. The best signals explain a real use case, expected input files, preferred output, and privacy or governance constraints.</p>
+            </div>
+
+            <div class="radar-grid">
+                <article class="idea-card" data-feature="Smart chaptering and show notes" data-track="Content intelligence">
+                    <div class="idea-top"><span class="tag">Content intelligence</span></div>
+                    <h3>Smart Chaptering and Show Notes</h3>
+                    <p>Generate timestamped chapters, topic summaries, and editable show-note drafts from the transcript.</p>
+                    <div class="tracks"><span class="track">Transcript</span><span class="track">Podcast</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Speaker diarization and speaker-aware cleanup" data-track="Transcript intelligence">
+                    <div class="idea-top"><span class="tag">Transcript intelligence</span></div>
+                    <h3>Speaker-Aware Cleanup</h3>
+                    <p>Detect speaker turns and apply review suggestions per speaker, useful for interviews and panels.</p>
+                    <div class="tracks"><span class="track">Diarization</span><span class="track">Review</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Multilingual filler detection beyond English and Italian" data-track="Language support">
+                    <div class="idea-top"><span class="tag">Language support</span></div>
+                    <h3>More Filler Languages</h3>
+                    <p>Extend filler detection beyond English and Italian with language-specific review lists and user-editable dictionaries.</p>
+                    <div class="tracks"><span class="track">Localization</span><span class="track">Editing</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Waveform and spectrogram repair brush" data-track="Audio repair">
+                    <div class="idea-top"><span class="tag">Audio repair</span></div>
+                    <h3>Repair Brush</h3>
+                    <p>Select small waveform or spectrogram regions for click, bump, hum, or mouth-noise repair with before/after preview.</p>
+                    <div class="tracks"><span class="track">Repair</span><span class="track">Preview</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Room tone and ambience fill" data-track="Natural editing">
+                    <div class="idea-top"><span class="tag">Natural editing</span></div>
+                    <h3>Room Tone and Ambience Fill</h3>
+                    <p>Replace removed or muted segments with matched room tone to avoid sterile gaps or awkward edits.</p>
+                    <div class="tracks"><span class="track">EDL</span><span class="track">Mute</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Advanced blind A/B experiment suite" data-track="Quality control">
+                    <div class="idea-top"><span class="tag">Quality control</span></div>
+                    <h3>Advanced Blind A/B Experiments</h3>
+                    <p>Extend the delivered original-versus-processed review with multiple variants, repeat trials, confidence capture, and profile-level comparison history.</p>
+                    <div class="tracks"><span class="track">QC</span><span class="track">Governance</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Resilient batch processing queue" data-track="Studio workflow">
+                    <div class="idea-top"><span class="tag">Studio workflow</span></div>
+                    <h3>Resilient Batch Queue</h3>
+                    <p>Extend current batch processing with persisted queues, pause/resume, bounded concurrency, retry policy, recovery, and per-file governance reports.</p>
+                    <div class="tracks"><span class="track">Automation</span><span class="track">Reports</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Community preset packs" data-track="Mastering workflow">
+                    <div class="idea-top"><span class="tag">Mastering workflow</span></div>
+                    <h3>Community Preset Packs</h3>
+                    <p>Share transparent, inspectable processing chains for podcast, lecture, field recording, and archival workflows.</p>
+                    <div class="tracks"><span class="track">Profiles</span><span class="track">Open source</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Noise fingerprint library" data-track="Restoration workflow">
+                    <div class="idea-top"><span class="tag">Restoration workflow</span></div>
+                    <h3>Noise Fingerprint Library</h3>
+                    <p>Save reusable local noise profiles for recurring rooms, microphones, fans, or device hum.</p>
+                    <div class="tracks"><span class="track">Noise</span><span class="track">Local</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="CLI and API automation for studios" data-track="Automation">
+                    <div class="idea-top"><span class="tag">Automation</span></div>
+                    <h3>CLI and Studio API</h3>
+                    <p>Expose repeatable enhancement, transcription, profile, and report workflows for scripted studio pipelines.</p>
+                    <div class="tracks"><span class="track">CLI</span><span class="track">FastAPI</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Trusted LAN worker manager" data-track="Edge compute">
+                    <div class="idea-top"><span class="tag">Edge compute</span></div>
+                    <h3>Trusted-LAN Worker Manager</h3>
+                    <p>The mobile preview now implements explicit pairing, session revocation and foreground worker states. Ranking devices, broader scheduling and more offloaded filters remain candidates.</p>
+                    <div class="tracks"><span class="track">Workers</span><span class="track">Security</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Portable offline installer and asset pack" data-track="Offline-first">
+                    <div class="idea-top"><span class="tag">Offline-first</span></div>
+                    <h3>Portable Offline Installer</h3>
+                    <p>Make dependency setup, local assets, model checks, and offline mode easier for restricted environments.</p>
+                    <div class="tracks"><span class="track">Setup</span><span class="track">Offline</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Model cards and local model manager" data-track="AI governance">
+                    <div class="idea-top"><span class="tag">AI governance</span></div>
+                    <h3>Model Cards and Manager</h3>
+                    <p>Show installed local models, intended use, limitations, hardware needs, and whether external services are involved.</p>
+                    <div class="tracks"><span class="track">Explainability</span><span class="track">Models</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Caption QC and accessibility review" data-track="Accessibility">
+                    <div class="idea-top"><span class="tag">Accessibility</span></div>
+                    <h3>Caption QC and Accessibility Review</h3>
+                    <p>Validate SRT/VTT timing, reading speed, caption length, speaker labels, and transcript quality warnings.</p>
+                    <div class="tracks"><span class="track">Captions</span><span class="track">QC</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Community benchmark pack" data-track="Evidence">
+                    <div class="idea-top"><span class="tag">Evidence</span></div>
+                    <h3>Community Benchmark Pack</h3>
+                    <p>Publish transparent test clips, expected metrics, and reproducible comparisons for each major audio feature.</p>
+                    <div class="tracks"><span class="track">Testing</span><span class="track">Claims</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
+
+                <article class="idea-card" data-feature="Podcast metadata and publishing checklist" data-track="Publishing">
+                    <div class="idea-top"><span class="tag">Publishing</span></div>
+                    <h3>Podcast Publishing Pack</h3>
+                    <p>Prepare title, description, chapters, cover checks, loudness notes, and platform-ready export metadata.</p>
+                    <div class="tracks"><span class="track">Podcast</span><span class="track">Metadata</span></div>
+                    <a class="signal-link" href="https://github.com/sev7enITA/AudioEnhancerMAX/issues/new" target="_blank" rel="noopener noreferrer">Signal interest</a>
+                </article>
             </div>
         </section>
-    <p><a href="./#verify-content-4-1-0">Available in 4.1 BETA</a> · Offline C2PA and audio verification with a report on Mac, iOS and Android. The optional Mac AudioSeal measurement remains experimental.</p>
-</main>
+                </div>
+            </details>
+            <details class="archive">
+                <summary>How ideas are prioritized</summary>
+                <div class="archive-body">
+<section class="section" id="method">
+            <div class="section-head">
+                <div>
+                    <span class="section-label">Community ranking</span>
+                    <h2>How user preference becomes a ranklist</h2>
+                </div>
+                <p class="section-note">The ranklist should guide prioritization, not replace technical judgment. A popular feature still needs feasibility, governance review, and measurable acceptance criteria.</p>
+            </div>
+
+            <div class="method">
+                <div class="method-step">
+                    <div class="step-num">01</div>
+                    <h3>Signal interest</h3>
+                    <p>Click a roadmap card to open a prefilled GitHub issue. Users can also comment on SourceForge using the feature name.</p>
+                </div>
+                <div class="method-step">
+                    <div class="step-num">02</div>
+                    <h3>Describe the workflow</h3>
+                    <p>The most useful signals include input type, expected output, hardware, privacy constraints, and why the current app does not solve it yet.</p>
+                </div>
+                <div class="method-step">
+                    <div class="step-num">03</div>
+                    <h3>Collect evidence</h3>
+                    <p>Repeated requests, concrete examples, test files, and community prototypes move an idea higher than generic interest alone.</p>
+                </div>
+                <div class="method-step">
+                    <div class="step-num">04</div>
+                    <h3>Publish the shortlist</h3>
+                    <p>Release planning can publish the top candidates with feasibility notes, risks, and what must be validated before implementation.</p>
+                </div>
+            </div>
+        </section>
+                </div>
+            </details>
+        </section>
+    </main>
 
     <footer>
-        <div class="footer-inner">
-            <div>AudioEnhancerMAX 3.7 roadmap · delivered facts and future research</div>
-            <ul class="footer-links">
-                <li><a href="./">Overview</a></li>
-                <li><a href="status.html">Status</a></li>
+        <div class="shell footer-inner">
+            <span class="footer-name">AudioEnhancerMAX</span>
+<ul class="footer-links">
+                <li><a href="podcast-cleanup-mac.html">Podcast cleanup</a></li>
+                <li><a href="download.html">Downloads</a></li>
                 <li><a href="support.html">Support</a></li>
                 <li><a href="privacy.html">Privacy</a></li>
                 <li><a href="accessibility.html">Accessibility</a></li>
@@ -1211,31 +850,45 @@
                 <li><a href="https://sourceforge.net/projects/audioenhancermax/" target="_blank" rel="noopener noreferrer">SourceForge</a></li>
             </ul>
         </div>
-    <p style="padding:20px;max-width:1180px;margin:auto"><a href="podcast-cleanup-mac.html">Podcast cleanup guide</a> · <a href="download.html">Download and requirements</a></p>
-</footer>
-
+    </footer>
     <script>
         (function () {
             const nav = document.querySelector('.nav');
             const navToggle = document.querySelector('.nav-toggle');
             const navLinks = document.getElementById('roadmap-navigation');
-            const closeMenu = () => {
-                navLinks.classList.remove('is-open');
-                navToggle.setAttribute('aria-expanded', 'false');
-                navToggle.setAttribute('aria-label', 'Open navigation menu');
-                navToggle.textContent = 'Menu';
-            };
-            navToggle.addEventListener('click', () => {
-                const opening = navToggle.getAttribute('aria-expanded') !== 'true';
-                navLinks.classList.toggle('is-open', opening);
-                navToggle.setAttribute('aria-expanded', String(opening));
-                navToggle.setAttribute('aria-label', opening ? 'Close navigation menu' : 'Open navigation menu');
-                navToggle.textContent = opening ? 'Close' : 'Menu';
+            const narrow = window.matchMedia('(max-width: 680px)');
+            nav.classList.add('nav-enhanced');
+            function setMenu(open) {
+                navLinks.classList.toggle('is-open', open);
+                navToggle.setAttribute('aria-expanded', String(open));
+                navToggle.textContent = open ? 'Close' : 'Menu';
+            }
+            navToggle.addEventListener('click', () => setMenu(navToggle.getAttribute('aria-expanded') === 'false'));
+            navLinks.addEventListener('click', (event) => {
+                if (event.target.closest('a')) setMenu(false);
             });
-            navLinks.addEventListener('click', (event) => { if (event.target.closest('a')) closeMenu(); });
-            document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { closeMenu(); navToggle.focus(); } });
-            document.addEventListener('click', (event) => { if (!nav.contains(event.target)) closeMenu(); });
-            window.addEventListener('resize', () => { if (window.innerWidth > 680) closeMenu(); });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+                    setMenu(false);
+                    navToggle.focus();
+                }
+            });
+            document.addEventListener('click', (event) => {
+                if (!nav.contains(event.target)) setMenu(false);
+            });
+            narrow.addEventListener('change', () => setMenu(false));
+
+            function revealArchive() {
+                if (!location.hash) return;
+                const target = document.getElementById(location.hash.slice(1));
+                const archive = target?.closest('details.archive');
+                if (archive && !archive.open) {
+                    archive.open = true;
+                    requestAnimationFrame(() => target.scrollIntoView());
+                }
+            }
+            revealArchive();
+            window.addEventListener('hashchange', revealArchive);
 
             const repoIssueUrl = "https://github.com/sev7enITA/AudioEnhancerMAX/issues/new";
             const issueBody = (feature, track) => [
@@ -1291,9 +944,7 @@
                 "- "
             ].join("\n");
             const proposalHref = repoIssueUrl + "?title=" + encodeURIComponent("Roadmap idea: ") + "&body=" + encodeURIComponent(proposalBody);
-            document.querySelectorAll("#propose-idea-top, #propose-idea-bottom").forEach((link) => {
-                link.href = proposalHref;
-            });
+            document.getElementById("propose-idea-bottom").href = proposalHref;
         })();
     </script>
 </body>
