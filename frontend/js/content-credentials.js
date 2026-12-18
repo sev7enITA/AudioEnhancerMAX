@@ -17,6 +17,8 @@
     const waveform = document.getElementById('media-verification-waveform');
     const audioseal = document.getElementById('media-verification-audioseal');
     const watermarkDetails = document.getElementById('media-verification-watermark');
+    const studioMap = document.getElementById('media-studio-intervals');
+    const studioMapList = document.getElementById('media-studio-interval-list');
     const downloadReport = document.getElementById('media-verification-download');
     const expectedFingerprint = document.getElementById('media-expected-fingerprint');
     const fingerprintComparison = document.getElementById('media-fingerprint-comparison');
@@ -185,6 +187,17 @@
         parent.appendChild(row);
     }
 
+    function showStudioIntervals(map) {
+        studioMap.hidden = !map?.generated_intervals.length;
+        studioMap.open = false;
+        studioMapList.replaceChildren();
+        for (const item of map?.generated_intervals || []) {
+            const label = item.role === 'speech-synthesis' ? 'Synthesized speech' : 'Generated sound effect';
+            const origin = item.evidence_origin === 'imported-declaration' ? 'imported declaration' : 'local Studio receipt';
+            addLine(studioMapList, `${label} · ${item.first_frame / map.sample_rate_hz}–${item.end_frame_exclusive / map.sample_rate_hz} s · ${origin}`);
+        }
+    }
+
     function showWaveStructure(structure) {
         wavePanel.hidden = !structure;
         wavePanel.open = false;
@@ -291,6 +304,7 @@
         waveRequest += 1;
         waveComparison = null;
         showWaveStructure(null);
+        showStudioIntervals(null);
         fileInput.disabled = true;
         inspectionStatus.textContent = 'Verifying the received file…';
         try {
@@ -344,6 +358,7 @@
             delete report.audio.waveform_peak;
             currentReport = report;
             showWaveStructure(report.structure);
+            showStudioIntervals(report.credentials?.studio_intervals);
             evidence.hidden = false;
         } catch (error) {
             inspectionStatus.textContent = error.message;

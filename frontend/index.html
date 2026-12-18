@@ -824,6 +824,10 @@
                     <ul id="media-wave-baseline-changes" class="text-sm"></ul>
                 </details>
                 <p id="media-verification-watermark" class="text-sm" hidden></p>
+                <details id="media-studio-intervals" class="media-verification-comparison" hidden>
+                    <summary>Generated audio declared by Studio</summary>
+                    <ul id="media-studio-interval-list" class="text-sm"></ul>
+                </details>
                 <svg id="media-verification-waveform" viewBox="0 0 256 48" class="text-muted" width="256" height="48" role="img" aria-label="Peak envelope of the analyzed audio"></svg>
                 <p class="text-sm text-muted">Use these signals to guide a review. The downloaded summary contains the received file’s fingerprint and is unsigned.</p>
                 <button id="media-verification-download" class="btn btn-secondary" type="button">Download verification report</button>
@@ -1206,6 +1210,9 @@
                                         <button type="button" class="studio-button studio-primary" id="studio-export">Render audio</button>
                                         <a id="studio-render-download" class="studio-button" download hidden>Download audio</a>
                                         <a id="studio-render-report" class="studio-button" download hidden>Audio processing report</a>
+                                        <button type="button" class="studio-button" id="studio-sign-render" hidden>Sign WAV locally</button>
+                                        <a id="studio-signed-wav" class="studio-button" download hidden>Download signed WAV</a>
+                                        <a id="studio-signed-report" class="studio-button" download hidden>Signed WAV report</a>
                                     </div>
                                 </section>
                                 <section aria-labelledby="studio-effect-comparison-title">

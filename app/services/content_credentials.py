@@ -23,6 +23,7 @@ MEDIA_TYPES = {
     ".mov": "video/quicktime",
 }
 ASSERTION_LABEL = "com.fabriziodegni.audioenhancermax.processing"
+STUDIO_ASSERTION_LABEL = "com.fabriziodegni.audioenhancermax.studio-intervals"
 PROCESSING_ACTIONS = {
     "remove_noise": ("c2pa.enhanced", "Applied background-noise reduction"),
     "wind_noise_remover": ("c2pa.enhanced", "Applied wind-noise filtering"),
@@ -138,7 +139,7 @@ def _keychain_profile(path: Path) -> tuple[str, str, str] | None:
     return label, url, parsed.hostname
 
 
-def _signer(c2pa):
+def _signer(c2pa, *, offline: bool = False):
     if APP_STORE_MODE:
         raise CredentialsUnavailable("This edition provides Content Credentials verification.")
 
@@ -155,7 +156,7 @@ def _signer(c2pa):
         if not isinstance(public_key, ec.EllipticCurvePublicKey) or not isinstance(public_key.curve, ec.SECP256R1):
             raise ValueError("The signing certificate must use P-256.")
         if profile is not None:
-            if _trust_snapshot_expired():
+            if not offline and _trust_snapshot_expired():
                 raise TimestampTrustExpired(EXPIRED_TRUST_MESSAGE)
             from app.services.c2pa_keychain import signing_key
 
@@ -164,6 +165,8 @@ def _signer(c2pa):
             expected = public_key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
             if mac_key.public_key_bytes() != expected:
                 raise ValueError("The Keychain key must match the signing certificate.")
+            if offline:
+                return c2pa.Signer.from_callback(mac_key.sign, c2pa.C2paSigningAlg.ES256, certificates), None
             return c2pa.Signer.from_callback(mac_key.sign, c2pa.C2paSigningAlg.ES256, certificates, tsa_url=url), host
         if key.is_symlink():
             raise OSError("Signing credentials unavailable")
@@ -241,8 +244,10 @@ def inspect_stream(stream: BinaryIO, suffix: str) -> dict:
                     and len(value) == 64 and all(char in "0123456789abcdefABCDEF" for char in value)
                 ), None)
                 declared_steps = None
+                studio_intervals = None
                 if state in {"Valid", "Trusted"}:
                     declared_steps = _read_declared_processing_steps(manifest)
+                    studio_intervals = _read_studio_intervals(manifest)
                 return {
                     "status": {"Trusted": "trusted", "Valid": "valid"}.get(state, "invalid"),
                     "embedded": reader.is_embedded(),
@@ -252,6 +257,7 @@ def inspect_stream(stream: BinaryIO, suffix: str) -> dict:
                     "ingredient_count": len(manifest.get("ingredients", [])),
                     "processing_report_sha256": processing_digest,
                     "declared_processing_steps": declared_steps,
+                    **({"studio_intervals": studio_intervals} if studio_intervals is not None else {}),
                     "failure_codes": [item["code"] for item in failures if "code" in item],
                     "timestamp_trusted": {"timeStamp.trusted", "timeStamp.validated"} <= successes,
                     "trust_snapshot_expired": _trust_snapshot_expired(),
@@ -262,6 +268,32 @@ def inspect_stream(stream: BinaryIO, suffix: str) -> dict:
         return {"status": "missing", "embedded": False}
     except (c2pa.C2paError, OSError, ValueError) as exc:
         raise CredentialsError("The file could not be read for Content Credentials verification.") from exc
+
+
+def _read_studio_intervals(manifest: dict) -> dict | None:
+    for assertion in manifest.get("assertions") or []:
+        if assertion.get("label") != STUDIO_ASSERTION_LABEL:
+            continue
+        data = assertion.get("data")
+        if not isinstance(data, dict) or data.get("schema_version") != 1:
+            return None
+        intervals = data.get("generated_intervals")
+        frames = data.get("sample_rate_hz")
+        if frames != 48000 or not isinstance(intervals, list) or len(intervals) > 256:
+            return None
+        sanitized = []
+        for interval in intervals:
+            if not isinstance(interval, dict):
+                return None
+            first, last = interval.get("first_frame"), interval.get("end_frame_exclusive")
+            role, origin = interval.get("role"), interval.get("evidence_origin")
+            if (type(first) is not int or type(last) is not int or not 0 <= first < last <= 7200 * 2 * frames
+                    or role not in ("speech-synthesis", "generated-sound-effect")
+                    or origin not in ("local-studio-receipt", "imported-declaration")):
+                return None
+            sanitized.append({"first_frame":first,"end_frame_exclusive":last,"role":role,"evidence_origin":origin})
+        return {"sample_rate_hz":frames,"generated_intervals":sanitized}
+    return None
 
 
 def sign_export(

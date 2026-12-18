@@ -22,7 +22,7 @@ from app.models.studio_effects import EffectApply, EffectPreview
 from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
-from app.services import studio_redaction, studio_delivery_policy
+from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -108,7 +108,7 @@ class WorkspaceSource(studio.StudioModel):
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
-                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery"]
+                  "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery", "signed-studio-wav"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
@@ -116,6 +116,7 @@ class StudioJob(studio.StudioModel):
     comparison: studio_comparison.Comparison | None = None
     redaction: studio_redaction.Redaction | None = None
     delivery_policy: studio_delivery_policy.ArchivePolicy | None = None
+    render_job_id: studio.IDENTITY | None = None
 
 
 class DeliveryPreflight(studio.StudioModel):
@@ -445,7 +446,8 @@ def job_info(project_id: str, identity: str) -> dict:
         return dict(job)
 
 
-def execute_job(identity: str, project: dict, body: StudioJob, original: dict | None = None):
+def execute_job(identity: str, project: dict, body: StudioJob, original: dict | None = None,
+                source_render: dict | None = None):
     project_id = project["id"]
     root = studio.project_path(project_id) / "output"
 
@@ -481,6 +483,7 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                     **({"delivery_policy": policy_report} if policy_report else {}),
                 })
                 outcome["report_url"] = f"{url}?report=true"
+                outcome["report_sha256"] = studio.sha256_file(root / f"{identity}.json")
                 if policy_report:
                     outcome["delivery_policy"] = policy_report["delivery"]["result"]
                 audible = {track["id"] for track in project["tracks"] if not track["muted"]}
@@ -521,6 +524,10 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                 "urls": {name: f"{url}?variant={name}" for name in studio_comparison.VARIANTS},
                 "report_url": f"{url}?report=true",
             }
+        elif body.kind == "signed-studio-wav":
+            outcome = studio_credentials.sign(project, source_render, root, identity, APP_VERSION)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(url=url, report_url=f"{url}?report=true")
         elif body.kind == "redacted-delivery":
             outcome = studio_redaction.render(project, body.redaction, root, identity, update)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
@@ -536,7 +543,7 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
             outcome = studio.generate_captions(project_id, body.asset_id, update)
         else:
             outcome = studio.studio_transcript(project_id, body.asset_id, update)
-    except (ValueError, FileNotFoundError, LocalSpeechUnavailable) as error:
+    except (ValueError, FileNotFoundError, LocalSpeechUnavailable, content_credentials.CredentialsUnavailable) as error:
         with jobs_lock:
             jobs[identity].update(status="error", error=str(error))
     except Exception:
@@ -551,7 +558,18 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
 @router.post("/projects/{project_id}/jobs", status_code=202)
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
-    if body.delivery_policy:
+    source_render = None
+    if body.kind == "signed-studio-wav":
+        if not body.render_job_id or body.format != "wav" or body.delivery_policy:
+            raise HTTPException(422, "Select a completed Studio WAV render to sign.")
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+        source_render = job_info(project_id, body.render_job_id)
+        result = source_render.get("result") or {}
+        if (source_render["kind"] != "render" or source_render["status"] != "complete"
+                or source_render["revision"] != body.revision or result.get("extension") != "wav"
+                or not result.get("report_sha256")):
+            raise HTTPException(409, "Render the current revision as WAV before signing.")
+    elif body.delivery_policy:
         if body.kind != "render":
             raise HTTPException(422, "The selected delivery policy only applies to an audio render.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
@@ -593,7 +611,7 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
                 del jobs[stale]
         jobs[identity] = {"id": identity, "project_id": project_id, "kind": body.kind, "asset_id": body.asset_id,
                           "status": "running", "progress": 0, "revision": body.revision}
-    executor.submit(execute_job, identity, project, body, original)
+    executor.submit(execute_job, identity, project, body, original, source_render)
     return job_info(project_id, identity)
 
 
@@ -623,6 +641,15 @@ def file(request: Request, project_id: studio.IDENTITY, identity: studio.IDENTIT
     root = studio.project_path(project_id) / "output"
     if detail == "internal" and (info["kind"] != "redacted-delivery" or not report):
         raise HTTPException(404, "An internal report is unavailable for this output.")
+    if info["kind"] == "signed-studio-wav":
+        path = root / f"{identity}-credentials" / ("report.json" if report else "signed.wav")
+        if not path.is_file():
+            raise HTTPException(404, "The signed Studio delivery was removed.")
+        return FileResponse(
+            path, media_type="application/json" if report else "audio/wav",
+            filename=f"AudioEnhancerMAX-Studio-r{info['revision']}-credentials.{extension}",
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        )
     if info["kind"] == "redacted-delivery":
         path = root / f"{identity}-redaction" / (f"{detail}.json" if report else "delivery.wav")
         if not path.is_file():

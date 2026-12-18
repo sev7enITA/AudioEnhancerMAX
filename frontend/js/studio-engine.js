@@ -45,6 +45,7 @@
     let audioContext;
     let meterChannels = [];
     let mixStreaming = false;
+    let renderedWav = null;
 
     const tell = message => { status.textContent = message; };
     const selectedClip = () => project?.clips.find(clip => clip.id === selected);
@@ -725,6 +726,7 @@
             'dubbing-comparison':'Generating and aligning local dialogue…',
             'revision-comparison':'Rendering aligned passages locally…',
             'redacted-delivery':'Creating and verifying the minimized WAV…',
+            'signed-studio-wav':'Signing and verifying Studio Content Credentials…',
         }[kind], async () => {
             let job = await request(`${root}/jobs`, {kind,revision,asset_id,format,...parameters});
             const jobPath = `${root}/jobs/${studioId(job.id)}`;
@@ -737,7 +739,7 @@
             const result = job.result;
             if (kind === 'preview' || kind === 'render' || kind === 'consolidate') {
                 const url = `${jobPath}/file`;
-                return {...result, url, report_url: `${url}?report=true`};
+                return {...result, job_id:job.id, url, report_url: `${url}?report=true`};
             }
             return result;
         });
@@ -888,6 +890,7 @@
             link.removeAttribute('href');
             link.hidden = true;
         }
+        clearStudioSignature();
         clearRedactionPreview();
         el('studio-delivery-preflight-status').textContent = '';
     }
@@ -952,6 +955,32 @@
             : `r${revision} passed WAV archive v${evidence.policy.version} preflight. File checks run during rendering.`;
     }
 
+    function clearStudioSignature() {
+        renderedWav = null;
+        el('studio-sign-render').hidden = true;
+        for (const id of ['studio-signed-wav', 'studio-signed-report']) {
+            const link = el(id);
+            link.removeAttribute('href');
+            link.hidden = true;
+        }
+    }
+
+    async function signStudioWav() {
+        const source = renderedWav;
+        await flush();
+        if (!source || renderedWav !== source || source.revision !== project.revision) {
+            throw new Error('Render the current revision as WAV before signing.');
+        }
+        const result = await runJob('signed-studio-wav', null, 'wav', {render_job_id:source.job});
+        if (!result || renderedWav !== source) return;
+        for (const [id, url] of [['studio-signed-wav', result.url], ['studio-signed-report', result.report_url]]) {
+            const link = el(id);
+            link.href = url;
+            link.hidden = false;
+        }
+        tell(`Signed WAV verified · ${result.interval_count} declared generated interval(s).`);
+    }
+
     async function exportFile(kind) {
         const delivery_policy = kind === 'render' ? el('studio-delivery-policy').value : '';
         const result = await runJob(kind, null, el('studio-format').value || 'wav',
@@ -963,6 +992,11 @@
         if (kind === 'consolidate') link.click();
         link.textContent = kind === 'render' ? `Download audio · r${result.revision}` : `Download project · r${result.revision}`;
         if (kind === 'render' && el('studio-render-report')) {
+            clearStudioSignature();
+            if (result.extension === 'wav' && result.revision === project.revision) {
+                renderedWav = {job:result.job_id, revision:result.revision};
+                el('studio-sign-render').hidden = false;
+            }
             el('studio-render-report').href = result.report_url;
             el('studio-render-report').hidden = false;
         }
@@ -1346,6 +1380,7 @@
     }
     on('studio-delivery-preflight', checkDeliveryPolicy);
     on('studio-export', () => exportFile('render'));
+    on('studio-sign-render', signStudioWav);
     on('studio-redact', exportRedactedDelivery);
     on('studio-consolidate', () => exportFile('consolidate'));
     on('studio-undo', () => undoOrRedo(true));
