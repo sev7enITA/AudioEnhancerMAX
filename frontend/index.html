@@ -1123,11 +1123,17 @@
                                 <div class="studio-inline studio-timeline-options">
                                     <label class="studio-inline">BPM <input id="studio-bpm" type="number" min="30" max="300" step="1"></label>
                                     <label class="studio-inline"><input id="studio-snap" type="checkbox" checked> Snap</label>
-                                    <label class="studio-inline">Zoom <input id="studio-zoom" type="range" min="0.25" max="4" step="0.05" value="1"></label>
+                                    <div class="studio-zoom-controls" role="group" aria-label="Timeline zoom">
+                                        <button type="button" class="studio-button" id="studio-zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+                                        <input id="studio-zoom" type="range" min="0.25" max="4" step="0.01" value="1" aria-label="Timeline zoom">
+                                        <button type="button" class="studio-button" id="studio-zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+                                        <button type="button" class="studio-button" id="studio-zoom-fit" title="Fit project (0)">Fit</button>
+                                        <span id="studio-zoom-percent" aria-hidden="true">100%</span>
+                                    </div>
                                 </div>
                             </div>
                         </header>
-                        <div id="studio-timeline" aria-label="Project timeline" tabindex="0"></div>
+                        <div id="studio-timeline" aria-label="Project timeline" aria-keyshortcuts="Plus - 0" tabindex="0"></div>
                         <div id="studio-caption-audio-preview"></div>
                     </section>
 

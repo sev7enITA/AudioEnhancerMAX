@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import math
 import os
 import sys
 import threading
@@ -25,6 +27,12 @@ from AppKit import (
     NSBackingStoreBuffered,
     NSButton,
     NSColor,
+    NSEvent,
+    NSEventMaskMagnify,
+    NSEventMaskPressure,
+    NSEventMaskSmartMagnify,
+    NSEventTypePressure,
+    NSEventTypeSmartMagnify,
     NSFont,
     NSFontWeightSemibold,
     NSLayoutAttributeBottom,
@@ -305,6 +313,8 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         self._terminating = False
         self._open_panel = None
         self._workstation_buttons = []
+        self._studio_gesture_monitor = None
+        self._studio_force_pressed = False
         return self
 
     def applicationDidFinishLaunching_(self, _notification):
@@ -334,10 +344,19 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
             WORKSPACE_PICKER_SCRIPT, WKUserScriptInjectionTimeAtDocumentStart, True, world
         )
         configuration.userContentController().addUserScript_(picker_script)
+        gesture_script = WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
+            "window.aemNativeTimelineGestures = true;", WKUserScriptInjectionTimeAtDocumentStart, True
+        )
+        configuration.userContentController().addUserScript_(gesture_script)
         self.web_view = WKWebView.alloc().initWithFrame_configuration_(frame, configuration)
         self.web_view.setNavigationDelegate_(self)
         self.web_view.setUIDelegate_(self)
         self.window.setContentView_(self.web_view)
+        self.web_view.setAllowsMagnification_(False)
+        self._studio_gesture_monitor = NSEvent.addLocalMonitorForEventsMatchingMask_handler_(
+            NSEventMaskMagnify | NSEventMaskSmartMagnify | NSEventMaskPressure,
+            self._forward_studio_gesture,
+        )
         self._install_workstation_controls()
         self._show_loading_screen()
 
@@ -422,6 +441,39 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         return (current.scheme, current.netloc, current.path) == (
             expected.scheme, expected.netloc, expected.path,
         )
+
+    @objc.python_method
+    def _forward_studio_gesture(self, event):
+        event_type = event.type()
+        force_click = event_type == NSEventTypePressure
+        if force_click:
+            pressed = event.stage() >= 2
+            began = pressed and not self._studio_force_pressed
+            self._studio_force_pressed = pressed
+            if not began:
+                return event
+
+        view = self.web_view
+        if event.window() != self.window or not self._is_workstation_page(view):
+            return event
+
+        point = view.convertPoint_fromView_(event.locationInWindow(), None)
+        bounds = view.bounds()
+        x = point.x - bounds.origin.x
+        y = point.y - bounds.origin.y
+        if not view.isFlipped():
+            y = bounds.size.height - y
+        if not (0 <= x < bounds.size.width and 0 <= y < bounds.size.height):
+            return event
+
+        kind = "inspect" if force_click else "smart" if event_type == NSEventTypeSmartMagnify else "magnify"
+        delta = event.magnification() if kind == "magnify" else 0
+        if kind != "magnify" or (math.isfinite(delta) and delta != 0):
+            arguments = json.dumps([kind, x, y, delta])
+            view.evaluateJavaScript_completionHandler_(
+                f"window.aemStudioTimeline?.nativeGesture(...{arguments})", None
+            )
+        return event
 
     def openWorkstation_(self, sender):
         if not self._is_workstation_page(self.web_view):
@@ -616,6 +668,9 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
 
     def applicationWillTerminate_(self, _notification):
         self._terminating = True
+        if self._studio_gesture_monitor is not None:
+            NSEvent.removeMonitor_(self._studio_gesture_monitor)
+            self._studio_gesture_monitor = None
         if self.server is not None:
             self.server.should_exit = True
         if self.server_thread is not None and self.server_thread.is_alive():

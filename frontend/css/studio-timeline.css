@@ -478,6 +478,22 @@
 #project-studio .studio-timeline-options #studio-bpm { width: 3.8rem; min-height: 27px; padding: 3px 4px; }
 #project-studio .studio-timeline-options #studio-zoom { width: clamp(50px, 7vw, 78px); }
 
+.studio-zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#project-studio .studio-zoom-controls .studio-button { min-width: 29px; }
+
+#studio-zoom-percent {
+    min-width: 4ch;
+    color: #d3dad6;
+    font: .72rem/1.2 'SF Mono', Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
 #project-studio .studio-timeline-panel #studio-timeline {
     --studio-ruler-height: 48px;
     --studio-precision-needle: #dbeeaa;

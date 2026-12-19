@@ -56,6 +56,8 @@
     const clipLength = clip => clip.out_point - clip.in_point;
     const clipEnd = clip => clip.start + clipLength(clip);
     const px = value => `${value}px`;
+    const timeWidth = seconds => `calc(${seconds} * var(--studio-scale))`;
+    const timeLeft = seconds => `calc(${LABEL_WIDTH}px + ${timeWidth(seconds)})`;
 
     const surface = make('div', 'studio-waveform-layer');
     const stage = make('div', 'studio-timeline-stage');
@@ -83,6 +85,8 @@
     let drawFrame = 0;
     let rulerFrame = 0;
     let rulerKey = '';
+    let zoomLevel = Number(zoom.value);
+    let gestureZoom = null;
     let shuttleRate = 0;
     let shortcuts = loadShortcuts();
     let renderedView;
@@ -125,7 +129,7 @@
         if (exactPlayhead && document.activeElement !== exactPlayhead) {
             exactPlayhead.value = project ? (pendingPlacement ?? playheadTime).toFixed(4) : '';
         }
-        playhead.style.left = px(LABEL_WIDTH + playheadTime * pixelsPerSecond);
+        playhead.style.left = timeLeft(playheadTime);
         const display = byId('studio-time');
         if (display) display.textContent = `${timeLabel(playheadTime, true)} / ${timeLabel(duration, true)}`;
     }
@@ -154,6 +158,7 @@
         const changedProject = next?.id !== project?.id;
         const previousDuration = duration;
         if (changedProject) {
+            gestureZoom = null;
             playheadTime = 0;
             selectedId = null;
             viewport.scrollLeft = 0;
@@ -181,17 +186,22 @@
     }
 
     function updateScale() {
-        const available = Math.max(280, viewport.clientWidth - LABEL_WIDTH);
+        const available = Math.max(1, viewport.clientWidth - LABEL_WIDTH - 28);
         const fit = available / Math.max(duration * 1.06, 5);
-        pixelsPerSecond = clamp(Math.min(100, fit) * Number(zoom.value || 1), 0.002, 1500);
+        pixelsPerSecond = clamp(Math.min(100, fit) * zoomLevel, 0.002, 1500);
         pixelsPerSecond = Math.min(pixelsPerSecond, (MAX_STAGE_WIDTH - LABEL_WIDTH) / Math.max(duration, 5));
+        stage.style.setProperty('--studio-scale', px(pixelsPerSecond));
+    }
+
+    function sizeStage() {
+        const width = Math.max(viewport.clientWidth, LABEL_WIDTH + duration * pixelsPerSecond + 28, 300);
+        stage.style.width = px(Math.min(MAX_STAGE_WIDTH, width));
     }
 
     function drawLayout() {
         const focusId = document.activeElement?.closest('.studio-clip')?.dataset.clipId;
         const focusedTrack = document.activeElement?.closest('.studio-track-mute')?.dataset.muteTrackId;
-        const width = Math.max(viewport.clientWidth, LABEL_WIDTH + duration * pixelsPerSecond + 28, 300);
-        stage.style.width = px(Math.min(MAX_STAGE_WIDTH, width));
+        sizeStage();
         rowById = new Map();
         clipNodes = new Map();
         tracks.replaceChildren();
@@ -266,8 +276,8 @@
             ends[row] = cue.end;
             const button = make('button', 'studio-caption-block', cue.text);
             button.type = 'button';
-            button.style.left = px(LABEL_WIDTH + cue.start * pixelsPerSecond);
-            button.style.width = px(Math.max(6, (cue.end - cue.start) * pixelsPerSecond));
+            button.style.left = timeLeft(cue.start);
+            button.style.width = `max(6px, ${timeWidth(cue.end - cue.start)})`;
             button.style.top = px(4 + row * 26);
             button.classList.toggle('is-reviewed', cue.reviewed);
             button.title = `${timeLabel(cue.start, true)} to ${timeLabel(cue.end, true)} · ${cue.reviewed ? 'Reviewed' : 'Needs review'} · ${cue.text}`;
@@ -282,8 +292,8 @@
 
     function positionClip(node, clip) {
         const length = Math.max(MIN_CLIP_SECONDS, clipLength(clip));
-        node.style.left = px(LABEL_WIDTH + clip.start * pixelsPerSecond);
-        node.style.width = px(Math.max(8, length * pixelsPerSecond));
+        node.style.left = timeLeft(clip.start);
+        node.style.width = `max(8px, ${timeWidth(length)})`;
         node.style.setProperty('--fade-in', `${100 * clamp(clip.fade_in || 0, 0, length) / length}%`);
         node.style.setProperty('--fade-out', `${100 * clamp(clip.fade_out || 0, 0, length) / length}%`);
     }
@@ -395,7 +405,7 @@
             const node = make('button', 'studio-marker', marker.label || 'Marker');
             node.type = 'button';
             node.dataset.markerIndex = index;
-            node.style.left = px(LABEL_WIDTH + marker.time * pixelsPerSecond);
+            node.style.left = timeLeft(marker.time);
             node.setAttribute('aria-label', `${marker.label || 'Marker'} at ${timeLabel(marker.time, true)}${marker.note ? ', has a note' : ''}`);
             node.setAttribute('aria-haspopup', 'menu');
             node.title = marker.note ? `${marker.label} · ${marker.note}` : marker.label;
@@ -597,8 +607,8 @@
         const lane = clip && rowById.get(clip.track_id);
         rangeOverlay.hidden = !lane || range.whole;
         if (!rangeOverlay.hidden) {
-            rangeOverlay.style.left = px(LABEL_WIDTH + range.start * pixelsPerSecond);
-            rangeOverlay.style.width = px((range.end - range.start) * pixelsPerSecond);
+            rangeOverlay.style.left = timeLeft(range.start);
+            rangeOverlay.style.width = timeWidth(range.end - range.start);
             rangeOverlay.style.top = px(lane.getBoundingClientRect().top - stage.getBoundingClientRect().top);
             rangeOverlay.style.height = px(lane.offsetHeight);
         }
@@ -797,7 +807,7 @@
 
     viewport.addEventListener('pointerdown', event => {
         const button = event.target.closest('.studio-clip');
-        if (!button || event.button !== 0 || !project || drag) return;
+        if (!button || event.button !== 0 || event.ctrlKey || !project || drag) return;
         const original = project.clips.find(clip => clip.id === button.dataset.clipId);
         if (!original) return;
         button.focus({preventScroll: true});
@@ -849,6 +859,7 @@
     viewport.addEventListener('lostpointercapture', event => endDrag(event, true));
 
     viewport.addEventListener('click', event => {
+        if (event.ctrlKey) return;
         const clip = event.target.closest('.studio-clip');
         if (clip) select(clip.dataset.clipId);
         else if (event.target.closest('.studio-ruler, .studio-track-lane') && !event.target.closest('.studio-track-label, .studio-caption-block')) seek(viewTime(event.clientX));
@@ -862,11 +873,148 @@
         requestWaves();
     }, {passive: true});
 
-    zoom.addEventListener('input', () => {
-        const center = Math.max(0, (viewport.scrollLeft + viewport.clientWidth / 2 - LABEL_WIDTH) / pixelsPerSecond);
+    const zoomPercent = byId('studio-zoom-percent');
+    const minZoom = Number(zoom.min);
+    const maxZoom = Number(zoom.max);
+    const centerOffset = () => (viewport.clientWidth + LABEL_WIDTH) / 2;
+
+    function gestureAvailable() {
+        return project && activeStudio() && contextMenu.hidden
+            && !byId('studio-active-project')?.inert
+            && !document.querySelector('dialog[open], #preflight-overlay.visible');
+    }
+
+    const zoomAvailable = () => !drag && gestureAvailable();
+
+    function gestureOffset(x, y) {
+        const left = viewport.getBoundingClientRect().left + viewport.clientLeft;
+        const offset = x - left;
+        return offset >= LABEL_WIDTH && offset < viewport.clientWidth
+            && viewport.contains(document.elementFromPoint(x, y)) ? offset : null;
+    }
+
+    function applyZoom(value, offset = centerOffset(), fit = false) {
+        const time = Math.max(0, (viewport.scrollLeft + offset - LABEL_WIDTH) / pixelsPerSecond);
+        zoomLevel = clamp(value, minZoom, maxZoom);
+        zoom.value = String(zoomLevel);
+        const percent = `${Math.round(zoomLevel * 100)}%`;
+        zoom.setAttribute('aria-valuetext', percent);
+        zoomPercent.textContent = percent;
         updateScale();
-        drawLayout();
-        viewport.scrollLeft = Math.max(0, center * pixelsPerSecond + LABEL_WIDTH - viewport.clientWidth / 2);
+        sizeStage();
+        viewport.scrollLeft = fit ? 0 : time * pixelsPerSecond + LABEL_WIDTH - offset;
+        for (const clip of project?.clips || []) {
+            const node = clipNodes.get(clip.id);
+            if (!node || !clip.automation?.length) continue;
+            node.querySelector('.studio-automation')?.remove();
+            drawAutomation(node, clip);
+        }
+        drawRuler();
+        requestWaves();
+    }
+
+    function fitZoom() {
+        gestureZoom = null;
+        applyZoom(1, centerOffset(), true);
+    }
+
+    function stepZoom(factor) {
+        gestureZoom = null;
+        applyZoom(zoomLevel * factor);
+    }
+
+    function queueGestureZoom(factor, offset) {
+        if (gestureZoom) {
+            gestureZoom.level = clamp(gestureZoom.level * factor, minZoom, maxZoom);
+            gestureZoom.offset = offset;
+            return;
+        }
+        const queued = {level: clamp(zoomLevel * factor, minZoom, maxZoom), offset};
+        gestureZoom = queued;
+        requestAnimationFrame(() => {
+            if (gestureZoom !== queued) return;
+            gestureZoom = null;
+            if (zoomAvailable() && queued.level !== zoomLevel) applyZoom(queued.level, queued.offset);
+        });
+    }
+
+    function nativeGesture(kind, x, y, delta) {
+        if (!gestureAvailable()) return;
+        if (kind === 'inspect') {
+            const clip = document.elementFromPoint(x, y)?.closest('.studio-clip');
+            if (!clip || !viewport.contains(clip) || (drag && (drag.edited || drag.button !== clip))) return;
+            if (drag) {
+                const {pointerId} = drag;
+                endDrag({pointerId}, true);
+                if (viewport.hasPointerCapture(pointerId)) viewport.releasePointerCapture(pointerId);
+            }
+            select(clip.dataset.clipId);
+            window.aemStudioLayout.openPanel('inspector', true);
+            return;
+        }
+        if (drag) return;
+        const offset = gestureOffset(x, y);
+        if (offset === null) return;
+        if (kind === 'magnify' && Number.isFinite(delta)) {
+            queueGestureZoom(clamp(1 + delta, 0.5, 2), offset);
+        } else if (kind === 'smart') {
+            gestureZoom = null;
+            if (zoomLevel > 1.01) fitZoom();
+            else applyZoom(2, offset);
+        }
+    }
+
+    function wheelPixels(event) {
+        return event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1);
+    }
+
+    viewport.addEventListener('wheel', event => {
+        const wantsZoom = !event.metaKey && (event.altKey || (event.ctrlKey && !window.aemNativeTimelineGestures));
+        if (wantsZoom && event.deltaY && zoomAvailable()) {
+            const offset = gestureOffset(event.clientX, event.clientY);
+            if (offset === null) return;
+            event.preventDefault();
+            queueGestureZoom(Math.exp(clamp(-wheelPixels(event) * 0.005, -0.55, 0.55)), offset);
+        } else if (event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
+                && event.deltaX === 0 && viewport.scrollWidth > viewport.clientWidth) {
+            event.preventDefault();
+            viewport.scrollLeft += wheelPixels(event);
+        }
+    }, {passive: false});
+
+    // Safari can host the frontend without the AppKit shell.
+    if (!window.aemNativeTimelineGestures) {
+        let scale = null;
+        viewport.addEventListener('gesturestart', event => {
+            if (!zoomAvailable() || gestureOffset(event.clientX, event.clientY) === null) return;
+            event.preventDefault();
+            scale = 1;
+        }, {passive: false});
+        viewport.addEventListener('gesturechange', event => {
+            if (scale === null || !zoomAvailable() || !(event.scale > 0)) return;
+            event.preventDefault();
+            const offset = gestureOffset(event.clientX, event.clientY);
+            if (offset !== null) queueGestureZoom(event.scale / scale, offset);
+            scale = event.scale;
+        }, {passive: false});
+        viewport.addEventListener('gestureend', () => { scale = null; });
+    }
+
+    zoom.addEventListener('input', () => {
+        gestureZoom = null;
+        applyZoom(Number(zoom.value));
+    });
+    byId('studio-zoom-out').addEventListener('click', () => stepZoom(0.8));
+    byId('studio-zoom-in').addEventListener('click', () => stepZoom(1.25));
+    byId('studio-zoom-fit').addEventListener('click', fitZoom);
+    viewport.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.isComposing || event.metaKey || event.altKey || event.ctrlKey
+                || !zoomAvailable() || Object.values(shortcuts).includes(keyFor(event))) return;
+        if (event.key === '+') stepZoom(1.25);
+        else if (event.key === '-') stepZoom(0.8);
+        else if (event.key === '0') fitZoom();
+        else return;
+        event.preventDefault();
     });
     byId('studio-split')?.addEventListener('click', split);
     byId('studio-stop')?.addEventListener('click', () => { shuttleRate = 0; });
@@ -1201,12 +1349,13 @@
     }
 
     window.aemStudioTimeline = {
-        setProject, setPlayhead, setSelection, split, commands,
+        setProject, setPlayhead, setSelection, split, commands, nativeGesture,
         matchesPaletteShortcut: event => keyFor(event) === shortcuts.palette,
         duration: () => duration,
         inspect: () => ({clipId: selectedId, time: playheadTime}),
         renderer: () => surface.dataset.renderer,
     };
     updateShortcutHints();
+    applyZoom(zoomLevel, 0, true);
     drawLayout();
 })();
