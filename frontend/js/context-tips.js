@@ -129,7 +129,7 @@
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         const toolsOpen = !document.getElementById('desktop-tool-tray')?.hidden;
-        if (active && !toolsOpen) {
+        if (active?.trigger.contains(event.target) && !toolsOpen) {
             event.preventDefault();
             event.stopPropagation();
         }
