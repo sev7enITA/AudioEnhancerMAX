@@ -173,20 +173,56 @@
     <!-- --- AUDIO WORKSPACE --- -->
     <div class="panel active" id="upload-panel">
         <section class="studio-welcome" id="studio-welcome" aria-labelledby="studio-welcome-title">
-            <section class="studio-home-import" aria-labelledby="studio-welcome-title">
-                <div class="studio-home-import-content">
-                    <h1 id="studio-welcome-title" tabindex="-1">Open a recording</h1>
-                    <p id="studio-home-import-hint">Drop one audio or video file here.</p>
-                    <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">
-                        <img src="/static/img/icons/workspace-import.svg" alt="">
-                        <strong>Import media</strong>
-                        <span class="studio-home-chevron" aria-hidden="true"></span>
+            <section class="studio-home-import" aria-labelledby="studio-home-signal-title">
+                <header class="studio-home-signal-head">
+                    <div class="studio-home-signal-label">
+                        <img src="/static/img/icons/workspace-clean.svg" alt="">
+                        <h1 id="studio-home-signal-title" tabindex="-1">Signal monitor</h1>
+                    </div>
+                    <span class="studio-home-source-tag">Sample · 24 kHz mono</span>
+                </header>
+                <figure class="studio-home-signal">
+                    <div class="studio-home-spectrum">
+                        <div class="studio-home-signal-image">
+                            <img src="/static/img/studio-sample-signal.webp" alt="Waveform and frequency spectrum of the bundled audio sample over 11 seconds.">
+                            <span class="studio-home-playhead" aria-hidden="true"></span>
+                        </div>
+                        <div class="studio-home-frequency" aria-hidden="true">
+                            <span>12 kHz</span><span>2 kHz</span><span>300 Hz</span><span>40 Hz</span>
+                        </div>
+                    </div>
+                    <figcaption class="studio-home-scale">
+                        <span>00:00</span><span>00:03</span><span>00:06</span><span>00:09</span><span>00:11</span>
+                    </figcaption>
+                </figure>
+                <div class="studio-home-transport" aria-label="Sample playback" role="group">
+                    <audio id="studio-home-preview" preload="none" src="/static/media/studio-sample.wav" hidden></audio>
+                    <button class="studio-home-play" id="studio-home-play" type="button" aria-label="Play sample">
+                        <span class="studio-play-glyph" aria-hidden="true"></span>
+                        <span id="studio-home-play-label">Play sample</span>
                     </button>
-                    <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
-                    <button class="studio-home-transcribe" id="studio-home-transcribe" type="button">
-                        <img src="/static/img/icons/file-report.svg" alt=""> Transcribe speech
-                    </button>
+                    <label class="sr-only" for="studio-home-position">Sample playback position</label>
+                    <input type="range" id="studio-home-position" min="0" max="11" step="0.05" value="0" disabled>
+                    <output id="studio-home-time" aria-label="Sample elapsed time" aria-live="off">00:00 / 00:11</output>
                 </div>
+                <p id="studio-home-preview-status" role="status" hidden></p>
+                <footer class="studio-home-import-content">
+                    <div>
+                        <h2 id="studio-welcome-title" tabindex="-1">Open a recording</h2>
+                        <p id="studio-home-import-hint">Drop audio or video here.</p>
+                    </div>
+                    <div class="studio-home-import-actions">
+                        <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">
+                            <img src="/static/img/icons/workspace-import.svg" alt="">
+                            <strong>Import media</strong>
+                            <span class="studio-home-chevron" aria-hidden="true"></span>
+                        </button>
+                        <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
+                        <button class="studio-home-transcribe" id="studio-home-transcribe" type="button">
+                            <img src="/static/img/icons/file-report.svg" alt=""> Transcribe
+                        </button>
+                    </div>
+                </footer>
             </section>
             <section class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
                 <h2 id="studio-home-workflows-heading">Workflows</h2>
@@ -200,7 +236,7 @@
                     </button>
                     <button class="studio-home-action" id="studio-home-edit" data-usage-action="studio" type="button">
                         <span class="studio-home-graphic studio-home-graphic-edit" aria-hidden="true">
-                            <span></span><span></span><span></span><i></i>
+                            <img src="/static/img/icons/workspace-compare.svg" alt="">
                         </span>
                         <span class="studio-home-action-content"><strong>Edit</strong><small>Arrange and mix in Studio.</small><span class="studio-home-chevron" aria-hidden="true"></span></span>
                     </button>
