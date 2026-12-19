@@ -20,7 +20,14 @@ from AppKit import (
     NSAlertFirstButtonReturn,
     NSApplication,
     NSApplicationActivationPolicyRegular,
+    NSAppearance,
+    NSAppearanceNameDarkAqua,
     NSBackingStoreBuffered,
+    NSButton,
+    NSColor,
+    NSFont,
+    NSFontWeightSemibold,
+    NSLayoutAttributeBottom,
     NSMakeRect,
     NSMenu,
     NSMenuItem,
@@ -28,6 +35,10 @@ from AppKit import (
     NSOpenPanel,
     NSSavePanel,
     NSTextField,
+    NSTitlebarAccessoryViewController,
+    NSView,
+    NSViewMaxXMargin,
+    NSViewMinXMargin,
     NSWindow,
     NSWindowStyleMaskClosable,
     NSWindowStyleMaskMiniaturizable,
@@ -58,6 +69,37 @@ WINDOW_STYLE = (
     | NSWindowStyleMaskMiniaturizable
     | NSWindowStyleMaskResizable
 )
+
+# Commands route into the same local views as the web controls.
+WORKSTATION_ACTIONS = (
+    (
+        "Clean",
+        "Open the recording workspace",
+        """switchPanel('upload-panel');
+        const inspector = document.getElementById('credentials-inspector');
+        if (inspector?.open) inspector.open = false;
+        window.aemWorkspace?.selectStage('clean', true);
+        const upload = document.getElementById('upload-zone');
+        if (upload?.getClientRects().length) upload.focus();""",
+    ),
+    (
+        "Studio",
+        "Open the multitrack editor",
+        """switchPanel('project-studio-panel');
+        const heading = document.getElementById('project-studio-title');
+        if (heading) { heading.tabIndex = -1; heading.focus(); }""",
+    ),
+    (
+        "Verify",
+        "Open local content verification",
+        """switchPanel('upload-panel');
+        ['studio-verify-credentials', 'home-verify-content']
+            .map(id => document.getElementById(id))
+            .find(button => button?.getClientRects().length && !button.disabled)
+            ?.click();""",
+    ),
+)
+
 
 WORKSPACE_PICKER_WORLD = "AudioEnhancerMAXWorkspaceFilePicker"
 WORKSPACE_PICKER_SCRIPT = """
@@ -262,6 +304,7 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         self._ready_thread = None
         self._terminating = False
         self._open_panel = None
+        self._workstation_buttons = []
         return self
 
     def applicationDidFinishLaunching_(self, _notification):
@@ -277,6 +320,9 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
             False,
         )
         self.window.setTitle_(self.app_name)
+        self.window.setAppearance_(NSAppearance.appearanceNamed_(NSAppearanceNameDarkAqua))
+        self.window.setBackgroundColor_(NSColor.colorWithSRGBRed_green_blue_alpha_(0.065, 0.095, 0.13, 1))
+        self.window.setTitlebarAppearsTransparent_(True)
         self.window.setMinSize_((1024.0, 700.0))
         self.window.setFrameAutosaveName_("AudioEnhancerMAXMainWindow")
         self.window.setRestorable_(False)
@@ -292,6 +338,7 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         self.web_view.setNavigationDelegate_(self)
         self.web_view.setUIDelegate_(self)
         self.window.setContentView_(self.web_view)
+        self._install_workstation_controls()
         self._show_loading_screen()
 
         self.window.center()
@@ -304,6 +351,95 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
             daemon=True,
         )
         self._ready_thread.start()
+
+    def _install_workstation_controls(self):
+        # The container lets AppKit share the compositor work across nearby
+        # glass controls. Keep the canvas and document content in WebKit.
+        try:
+            glass_class = objc.lookUpClass("NSGlassEffectView")
+            container_class = objc.lookUpClass("NSGlassEffectContainerView")
+        except objc.nosuchclass_error:
+            glass_class = container_class = None
+
+        button_width, button_height, gap = 86.0, 27.0, 9.0
+        group_width = (button_width + gap) * len(WORKSTATION_ACTIONS) - gap
+        accessory_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, group_width, 38))
+        group_frame = NSMakeRect(0, 5, group_width, button_height)
+        group_content = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, group_width, button_height))
+        if container_class is None:
+            group = group_content
+            group.setFrame_(group_frame)
+        else:
+            group = container_class.alloc().initWithFrame_(group_frame)
+            group.setSpacing_(gap - 2)
+            group.setContentView_(group_content)
+        group.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxXMargin)
+        accessory_view.addSubview_(group)
+
+        interactive = False
+        for index, (title, help_text, _) in enumerate(WORKSTATION_ACTIONS):
+            frame = NSMakeRect(index * (button_width + gap), 0, button_width, button_height)
+            button = NSButton.buttonWithTitle_target_action_(title, self, "openWorkstation:")
+            button.setTag_(index)
+            button.setToolTip_(help_text)
+            button.setFont_(NSFont.systemFontOfSize_weight_(13, NSFontWeightSemibold))
+            button.setEnabled_(False)
+            self._workstation_buttons.append(button)
+            if glass_class is None:
+                button.setFrame_(frame)
+                group_content.addSubview_(button)
+                continue
+            glass = glass_class.alloc().initWithFrame_(frame)
+            glass.setCornerRadius_(button_height / 2)
+            glass.setTintColor_(NSColor.systemTealColor().colorWithAlphaComponent_(0.16))
+            if glass.respondsToSelector_("setEffectIsInteractive:"):
+                glass.setEffectIsInteractive_(True)
+                interactive = True
+            button.setBordered_(False)
+            button.setFrame_(NSMakeRect(0, 0, button_width, button_height))
+            glass.setContentView_(button)
+            group_content.addSubview_(glass)
+
+        accessory = NSTitlebarAccessoryViewController.alloc().init()
+        accessory.setLayoutAttribute_(NSLayoutAttributeBottom)
+        accessory.setView_(accessory_view)
+        self.window.addTitlebarAccessoryViewController_(accessory)
+        LOGGER.info(
+            "Workstation title bar: %s",
+            "AppKit Liquid Glass (batched, interactive)" if interactive
+            else "AppKit Liquid Glass (batched)" if glass_class is not None
+            else "standard AppKit buttons",
+        )
+
+    def _is_workstation_page(self, view):
+        if view is None or view != self.web_view or not self.frontend_url:
+            return False
+        url = view.URL()
+        if url is None:
+            return False
+        current = urlparse(str(url.absoluteString()))
+        expected = urlparse(self.frontend_url)
+        return (current.scheme, current.netloc, current.path) == (
+            expected.scheme, expected.netloc, expected.path,
+        )
+
+    def openWorkstation_(self, sender):
+        if not self._is_workstation_page(self.web_view):
+            return
+        script = WORKSTATION_ACTIONS[sender.tag()][2]
+        self.window.makeFirstResponder_(self.web_view)
+        self.web_view.evaluateJavaScript_completionHandler_(
+            "(() => { if (typeof switchPanel !== 'function' || "
+            "document.querySelector('#preflight-overlay.visible')) return; "
+            f"{script} }})()",
+            None,
+        )
+
+    def webView_didFinishNavigation_(self, view, _navigation):
+        if view == self.web_view:
+            enabled = self._is_workstation_page(view)
+            for button in self._workstation_buttons:
+                button.setEnabled_(enabled)
 
     def _build_menu(self, application):
         main_menu = NSMenu.alloc().init()
