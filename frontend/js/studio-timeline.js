@@ -12,6 +12,9 @@
         pause: 'K',
         forward: 'L',
         split: 'S',
+        cut: 'Mod+X',
+        copy: 'Mod+C',
+        paste: 'Mod+V',
         undo: 'Mod+Z',
         redo: 'Mod+Shift+Z',
         marker: 'M',
@@ -19,7 +22,8 @@
     });
     const SHORTCUT_LABELS = {
         toggle: 'Play or pause', backward: 'Shuttle backward', pause: 'Pause',
-        forward: 'Shuttle forward', split: 'Split clip', undo: 'Undo',
+        forward: 'Shuttle forward', split: 'Split clip', cut: 'Cut clip or range',
+        copy: 'Copy clip or range', paste: 'Paste at playhead', undo: 'Undo',
         redo: 'Redo', marker: 'Add marker', palette: 'Find a tool or action',
     };
     const SHORTCUTS_KEY = 'aemax.studio.shortcuts.v1';
@@ -29,6 +33,16 @@
     const zoom = byId('studio-zoom');
     const snapping = byId('studio-snap');
     if (!viewport || !zoom || !snapping) return;
+
+    const rangeIn = byId('studio-edit-in');
+    const rangeOut = byId('studio-edit-out');
+    const exactPlayhead = byId('studio-edit-playhead');
+    const pasteTrack = byId('studio-edit-track');
+    const cutButton = byId('studio-clip-cut');
+    const copyButton = byId('studio-clip-copy');
+    const pasteButton = byId('studio-clip-paste');
+    const clearRange = byId('studio-range-clear');
+    const editStatus = byId('studio-edit-status');
 
     const make = (tag, className, label) => {
         const node = document.createElement(tag);
@@ -54,7 +68,10 @@
     const guide = make('div', 'studio-snap-guide');
     guide.hidden = true;
     [surface, playhead, guide].forEach(node => node.setAttribute('aria-hidden', 'true'));
-    stage.append(ruler, tracks, playhead, guide);
+    const rangeOverlay = make('div', 'studio-edit-range');
+    rangeOverlay.hidden = true;
+    rangeOverlay.setAttribute('aria-hidden', 'true');
+    stage.append(ruler, tracks, rangeOverlay, playhead, guide);
     viewport.append(surface, stage);
 
     let project = null;
@@ -72,6 +89,10 @@
     let assetById = new Map();
     let rowById = new Map();
     let clipNodes = new Map();
+    let clipboard = null;
+    let pendingPlacement = null;
+    let chosenTrack = null;
+    let trackOptionsKey = '';
 
     const waves = makeWavePainter(surface);
 
@@ -101,12 +122,16 @@
     function setPlayhead(seconds) {
         if (!Number.isFinite(seconds)) return;
         playheadTime = clamp(seconds, 0, duration);
+        if (exactPlayhead && document.activeElement !== exactPlayhead) {
+            exactPlayhead.value = project ? (pendingPlacement ?? playheadTime).toFixed(4) : '';
+        }
         playhead.style.left = px(LABEL_WIDTH + playheadTime * pixelsPerSecond);
         const display = byId('studio-time');
         if (display) display.textContent = `${timeLabel(playheadTime, true)} / ${timeLabel(duration, true)}`;
     }
 
     function seek(seconds) {
+        pendingPlacement = null;
         setPlayhead(seconds);
         emit('seek', {time: playheadTime});
     }
@@ -117,6 +142,7 @@
         clipNodes.get(selectedId)?.setAttribute('aria-pressed', 'false');
         selectedId = next;
         clipNodes.get(selectedId)?.setAttribute('aria-pressed', 'true');
+        resetRange();
     }
 
     function select(id) {
@@ -126,11 +152,16 @@
 
     function setProject(next) {
         const changedProject = next?.id !== project?.id;
-        const wasEmpty = !duration;
+        const previousDuration = duration;
         if (changedProject) {
             playheadTime = 0;
             selectedId = null;
             viewport.scrollLeft = 0;
+            clipboard = null;
+            pendingPlacement = null;
+            chosenTrack = null;
+            resetRange();
+
         }
         project = next;
         const assets = project?.assets || [];
@@ -142,9 +173,10 @@
         renderedView = {clips: project?.clips, tracks: project?.tracks, markers: project?.markers,
             bpm: project?.bpm, captions: project?.caption_timeline, captionSyncPending: project?.caption_sync_pending, assets: [...assets]};
         duration = Math.max(0, ...(project?.clips || []).map(clipEnd),
-            ...(project?.caption_sync_pending ? [] : project?.caption_timeline || []).map(cue => cue.end));
+            ...(project?.caption_sync_pending ? [] : project?.caption_timeline || []).map(cue => cue.end),
+            ...(project?.markers || []).map(marker => marker.time));
         assetById = new Map(assets.map(asset => [asset.id, asset]));
-        if (changedProject || (wasEmpty && duration)) updateScale();
+        if (changedProject || (!previousDuration && duration)) updateScale();
         drawLayout();
     }
 
@@ -215,6 +247,7 @@
         setPlayhead(playheadTime);
         drawRuler();
         drawMarkers();
+        refreshEditControls();
         requestWaves();
         if (focusId) clipNodes.get(focusId)?.focus({preventScroll: true});
         if (focusedTrack) rowById.get(focusedTrack)?.querySelector('.studio-track-mute')?.focus({preventScroll: true});
@@ -363,10 +396,16 @@
             node.type = 'button';
             node.dataset.markerIndex = index;
             node.style.left = px(LABEL_WIDTH + marker.time * pixelsPerSecond);
-            node.setAttribute('aria-label', `${marker.label || 'Marker'} at ${timeLabel(marker.time, true)}`);
+            node.setAttribute('aria-label', `${marker.label || 'Marker'} at ${timeLabel(marker.time, true)}${marker.note ? ', has a note' : ''}`);
+            node.setAttribute('aria-haspopup', 'menu');
+            node.title = marker.note ? `${marker.label} · ${marker.note}` : marker.label;
             node.addEventListener('click', event => {
                 event.stopPropagation();
                 seek(marker.time);
+            });
+            node.addEventListener('dblclick', event => {
+                event.stopPropagation();
+                emit('marker-edit', {index});
             });
             fragment.append(node);
         }
@@ -465,10 +504,13 @@
     }
 
     function commit(clips, label, clipId = selectedId) {
-        selectedId = clipId;
+        if (selectedId !== clipId) {
+            selectedId = clipId;
+            resetRange();
+        }
         setProject({...project, clips});
         emit('change', {project, label});
-        emit('select', {clipId: selectedId});
+        emit('select', {clipId});
     }
 
     function split() {
@@ -486,6 +528,176 @@
         shortenFades(right);
         commit(project.clips.flatMap(item => item.id === clip.id ? [left, right] : [item]), 'Split clip', right.id);
     }
+
+    function resetRange() {
+        if (rangeIn && rangeOut) rangeIn.value = rangeOut.value = '';
+        refreshEditControls();
+    }
+
+    function selectedRange() {
+        const clip = project?.clips.find(item => item.id === selectedId);
+        if (!clip) return null;
+        if (!rangeIn?.value && !rangeOut?.value && !rangeIn?.validity.badInput && !rangeOut?.validity.badInput) {
+            return {clip, start:clip.start, end:clipEnd(clip), whole:true};
+        }
+        if (!rangeIn?.value || !rangeOut?.value || !rangeIn.validity.valid || !rangeOut.validity.valid) {
+            return {error:'Enter both In and Out in seconds.'};
+        }
+        const start = roundTime(rangeIn.valueAsNumber);
+        const end = roundTime(rangeOut.valueAsNumber);
+        const limit = clipEnd(clip);
+        if (start < clip.start - 1e-8 || end > limit + 1e-8 || end - start < 0.01 - 1e-8) {
+            return {error:'Set an In and Out range of at least 0.0100 s inside the selected clip.'};
+        }
+        const first = Math.max(start, clip.start);
+        const last = Math.min(end, limit);
+        return {clip, start:first, end:last, whole:first <= clip.start + 1e-8 && last >= limit - 1e-8};
+    }
+
+    function clipSection(clip, start, end, id = clip.id) {
+        const keepsStart = Math.abs(start - clip.start) < 1e-8;
+        const keepsEnd = Math.abs(end - clipEnd(clip)) < 1e-8;
+        const inPoint = keepsStart ? clip.in_point : clip.in_point + (start - clip.start);
+        const outPoint = keepsEnd ? clip.out_point : clip.in_point + (end - clip.start);
+        const length = outPoint - inPoint;
+        const automation = keepsStart && keepsEnd ? clip.automation : adjustedAutomation(clip, inPoint, outPoint);
+        return {
+            ...clip, id, start, in_point:inPoint, out_point:outPoint,
+            fade_in:keepsStart ? Math.min(clip.fade_in || 0, length) : 0,
+            fade_out:keepsEnd ? Math.min(clip.fade_out || 0, length) : 0,
+            automation:automation?.map(point => ({...point, time:clamp(point.time, 0, length)})) || [],
+            dialogue_review:null, effect_review:null,
+        };
+    }
+
+    function refreshEditControls() {
+        const range = selectedRange();
+        const clip = range?.clip;
+        const selected = project?.clips.some(item => item.id === selectedId) ?? false;
+        if (rangeIn) rangeIn.disabled = !selected;
+        if (rangeOut) rangeOut.disabled = !selected;
+        if (clearRange) clearRange.disabled = !selected || !(rangeIn?.value || rangeOut?.value ||
+            rangeIn?.validity.badInput || rangeOut?.validity.badInput);
+        if (copyButton) copyButton.disabled = !clip;
+        if (cutButton) cutButton.disabled = !clip;
+        if (pasteButton) pasteButton.disabled = !clipboard || !project?.tracks.length;
+        if (exactPlayhead) exactPlayhead.disabled = !project;
+        if (pasteTrack) {
+            const available = project?.tracks || [];
+            const key = JSON.stringify(available.map(track => [track.id, track.name]));
+            if (key !== trackOptionsKey) {
+                trackOptionsKey = key;
+                pasteTrack.replaceChildren(...available.map(track => new Option(track.name, track.id)));
+            }
+            if (!available.some(track => track.id === chosenTrack)) chosenTrack = null;
+            const selectedTrack = project?.clips.find(item => item.id === selectedId)?.track_id;
+            pasteTrack.value = chosenTrack || selectedTrack || available[0]?.id || '';
+            pasteTrack.disabled = !available.length;
+        }
+        const lane = clip && rowById.get(clip.track_id);
+        rangeOverlay.hidden = !lane || range.whole;
+        if (!rangeOverlay.hidden) {
+            rangeOverlay.style.left = px(LABEL_WIDTH + range.start * pixelsPerSecond);
+            rangeOverlay.style.width = px((range.end - range.start) * pixelsPerSecond);
+            rangeOverlay.style.top = px(lane.getBoundingClientRect().top - stage.getBoundingClientRect().top);
+            rangeOverlay.style.height = px(lane.offsetHeight);
+        }
+        if (editStatus) {
+            const scope = range?.error || (range ? (range.whole ? 'Whole clip'
+                : `${range.start.toFixed(4)}–${range.end.toFixed(4)} s`) : 'Select a clip');
+            const buffer = clipboard ? ` · Clipboard ${clipLength(clipboard).toFixed(4)} s` : '';
+            const placement = pendingPlacement === null ? '' : ` · Paste target ${pendingPlacement.toFixed(4)} s`;
+            const status = scope + buffer + placement;
+            if (editStatus.textContent !== status) editStatus.textContent = status;
+        }
+    }
+
+    function copyOrCut(cut) {
+        const range = selectedRange();
+        const notice = message => emit('notice', {message});
+        if (!range?.clip) {
+            notice(range?.error || 'Select a clip to cut or copy.');
+            return;
+        }
+        const {clip, start, end, whole} = range;
+        const copied = clipSection(clip, start, end);
+        if (clipLength(copied) < 0.01) {
+            notice('The selected part must be at least 0.0100 s.');
+            return;
+        }
+        if (!cut) {
+            clipboard = copied;
+            refreshEditControls();
+            notice(whole ? 'Copied clip to Studio clipboard.' : 'Copied range to Studio clipboard.');
+            return;
+        }
+        const pieces = [];
+        if (start > clip.start + 1e-8) pieces.push(clipSection(clip, clip.start, start));
+        if (end < clipEnd(clip) - 1e-8) {
+            pieces.push(clipSection(clip, end, clipEnd(clip), pieces.length ? crypto.randomUUID() : clip.id));
+        }
+        if (pieces.some(piece => clipLength(piece) < 0.01)) {
+            notice('Adjust In or Out so each remaining piece is at least 0.0100 s.');
+            return;
+        }
+        if (project.clips.length - 1 + pieces.length > 256) {
+            notice('This cut would exceed the 256-clip project limit.');
+            return;
+        }
+        const focused = document.activeElement?.closest('.studio-clip, #studio-clip-cut');
+        clipboard = copied;
+        resetRange();
+        const nextId = pieces[0]?.id || null;
+        commit(project.clips.flatMap(item => item.id === clip.id ? pieces : item), whole ? 'Cut clip' : 'Cut range', nextId);
+        if (focused && (!focused.isConnected || focused.disabled)) (clipNodes.get(nextId) || viewport).focus({preventScroll:true});
+    }
+
+    function pasteClip() {
+        if (!clipboard) {
+            emit('notice', {message:'Copy or cut audio into the Studio clipboard first.'});
+            return;
+        }
+        if (!exactPlayhead?.value || !exactPlayhead.validity.valid) {
+            emit('notice', {message:'Enter a valid paste position in seconds.'});
+            return;
+        }
+        const start = roundTime(exactPlayhead.valueAsNumber);
+        const trackId = pasteTrack?.value || project?.tracks[0]?.id;
+        if (!trackId || !project?.tracks.some(track => track.id === trackId)
+                || !assetById.has(clipboard.asset_id)) return;
+        if (start + clipLength(clipboard) > MAX_PROJECT_SECONDS || project.clips.length >= 256) {
+            emit('notice', {message:'Paste would exceed the two-hour or 256-clip project limit.'});
+            return;
+        }
+        const pasted = {...clipboard, id:crypto.randomUUID(), track_id:trackId, start};
+        commit([...project.clips, pasted], 'Paste clip', pasted.id);
+        seek(start);
+        refreshEditControls();
+    }
+
+    [rangeIn, rangeOut].forEach(field => field?.addEventListener('input', refreshEditControls));
+    clearRange?.addEventListener('click', resetRange);
+    copyButton?.addEventListener('click', () => copyOrCut(false));
+    cutButton?.addEventListener('click', () => copyOrCut(true));
+    pasteButton?.addEventListener('click', pasteClip);
+    pasteTrack?.addEventListener('change', () => { chosenTrack = pasteTrack.value; });
+    exactPlayhead?.addEventListener('change', () => {
+        if (!exactPlayhead.reportValidity() || !exactPlayhead.value) return;
+        const requested = roundTime(exactPlayhead.valueAsNumber);
+        if (requested > duration) {
+            pendingPlacement = requested;
+        } else {
+            seek(requested);
+        }
+        exactPlayhead.value = requested.toFixed(4);
+        refreshEditControls();
+    });
+    exactPlayhead?.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            exactPlayhead.blur();
+        }
+    });
 
     function restorePreview() {
         if (!drag) return;
@@ -511,8 +723,10 @@
     function openContextMenu(event, anchor, keyboard = false) {
         if (!project || drag || !anchor) return;
         const cueKey = anchor.dataset.cueKey;
+        const markerIndex = Number(anchor.dataset.markerIndex);
+        const marker = project.markers?.[markerIndex];
         const clip = project.clips.find(item => item.id === anchor.dataset.clipId);
-        if (!cueKey && !clip) return;
+        if (!cueKey && !clip && !marker) return;
         event.preventDefault();
         event.stopPropagation();
         menuAnchor = anchor;
@@ -520,12 +734,18 @@
             ['Go to subtitle', () => emit('caption', {key:cueKey})],
             ['Edit subtitle', () => emit('caption', {key:cueKey, edit:true}), true],
             ['Open export', () => window.aemStudioLayout.openPanel('export', true), true],
+        ] : marker ? [
+            ['Go to marker', () => seek(marker.time)],
+            ['Edit marker or note', () => emit('marker-edit', {index:markerIndex}), true],
         ] : [
             ['Go to clip start', () => { select(clip.id); seek(clip.start); }],
+            ['Cut clip or range', () => { select(clip.id); copyOrCut(true); }],
+            ['Copy clip or range', () => { select(clip.id); copyOrCut(false); }],
+            ['Paste at playhead', pasteClip],
             ['Split at playhead', () => { select(clip.id); split(); }],
             ['Open clip inspector', () => { select(clip.id); window.aemStudioLayout.openPanel('inspector', true); }, true],
         ];
-        contextMenu.setAttribute('aria-label', cueKey ? 'Subtitle actions' : 'Clip actions');
+        contextMenu.setAttribute('aria-label', cueKey ? 'Subtitle actions' : marker ? 'Marker actions' : 'Clip actions');
         contextMenu.replaceChildren(...actions.map(([label, run, focusMoves]) => {
             const item = make('button', 'studio-button', label);
             item.type = 'button';
@@ -543,7 +763,7 @@
         contextMenu.firstElementChild.focus({preventScroll:true});
     }
 
-    const contextTarget = target => target.closest('.studio-clip, .studio-caption-block');
+    const contextTarget = target => target.closest('.studio-clip, .studio-caption-block, .studio-marker');
     viewport.addEventListener('contextmenu', event => openContextMenu(event, contextTarget(event.target)));
     viewport.addEventListener('keydown', event => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
@@ -838,6 +1058,9 @@
         pause: () => runTransport('pause'),
         forward: () => runTransport('forward'),
         split,
+        cut: () => copyOrCut(true),
+        copy: () => copyOrCut(false),
+        paste: pasteClip,
         undo: () => emit('command', {action: 'undo'}),
         redo: () => emit('command', {action: 'redo'}),
         marker: () => emit('command', {action: 'marker'}),
@@ -851,7 +1074,8 @@
             if (viewport.hasPointerCapture(pointerId)) viewport.releasePointerCapture(pointerId);
             return;
         }
-        if (event.target.closest?.('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+        if (event.target.isContentEditable || event.target.closest?.('input, textarea, select, dialog[open]')) return;
+        if (drag || document.querySelector('dialog[open]') || byId('studio-active-project')?.inert) return;
         if (event.key === ' ' && event.target.closest?.('button:not(.studio-clip), a, summary')) return;
         const focused = event.target.closest?.('.studio-clip');
         if (focused && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
@@ -887,6 +1111,7 @@
         const targets = {
             palette: 'command-search-button', toggle: 'studio-play', split: 'studio-split',
             undo: 'studio-undo', redo: 'studio-redo', marker: 'studio-add-marker',
+            cut: 'studio-clip-cut', copy: 'studio-clip-copy', paste: 'studio-clip-paste',
         };
         for (const [action, id] of Object.entries(targets)) {
             const key = shortcuts[action];

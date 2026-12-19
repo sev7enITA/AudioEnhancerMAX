@@ -371,3 +371,37 @@ def test_studio_approved_revisions_survive_offline_branches_and_merge(tmp_path, 
     monkeypatch.setattr(studio, "DATA_DIR", second_store)
     imported_derived = transfer(second, derived_package)
     assert imported_derived["sha256"] == derived["sha256"]
+
+
+def test_studio_marker_notes_keep_individual_undo_steps(tmp_path, monkeypatch):
+    monkeypatch.setattr(studio, "DATA_DIR", tmp_path)
+    assert studio.StudioMarker(time=0, label="Existing").model_dump() == {"time": 0.0, "label": "Existing"}
+    project = studio.create_project("Precision notes")
+    project_id = project["id"]
+
+    def save_note(project, number):
+        document = {key: project[key] for key in studio.StudioDocument.model_fields}
+        document["markers"] = [{"time": 0.1234, "label": "Edit point", "note": f"Note {number}"}]
+        return studio.save_project(project_id, project["revision"], studio.StudioDocument.model_validate(document),
+                                   "Edited marker")
+
+    for number in range(1, studio.MAX_HISTORY + 2):
+        project = save_note(project, number)
+
+    for number in range(studio.MAX_HISTORY, 1, -1):
+        assert studio.get_project(project_id)["can_undo"]
+        project = studio.navigate_project(project_id, project["revision"], "undo")
+        assert project["markers"] == [{"time": 0.1234, "label": "Edit point", "note": f"Note {number}"}]
+    assert not project["can_undo"]
+
+    for number in range(3, studio.MAX_HISTORY + 2):
+        assert studio.get_project(project_id)["can_redo"]
+        project = studio.navigate_project(project_id, project["revision"], "redo")
+        assert project["markers"][0]["note"] == f"Note {number}"
+    assert not project["can_redo"]
+
+    project = studio.navigate_project(project_id, project["revision"], "undo")
+    assert project["can_redo"]
+    project = save_note(project, 1000)
+    assert not project["can_redo"]
+    assert project["markers"][0]["note"] == "Note 1000"

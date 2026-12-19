@@ -38,6 +38,8 @@
     let lastVideo;
     let projectTransition = 0;
     let sceneTarget = null;
+    let markerProject = null;
+    let markerIndex = null;
     let microphonePending = false;
     let welcomePending = false;
     let playbackFrame = 0;
@@ -616,7 +618,7 @@
         if (!clip) return;
         for (const [id,key] of Object.entries(fields)) {
             const input = el(`studio-clip-${id}`);
-            input.value = Number(clip[key] ?? {eq_hz:2200,ratio:1,threshold_db:-18}[key] ?? 0).toFixed(['start','in','out','fade-in','fade-out'].includes(id) ? 3 : 1);
+            input.value = Number(clip[key] ?? {eq_hz:2200,ratio:1,threshold_db:-18}[key] ?? 0).toFixed(['start','in','out','fade-in','fade-out'].includes(id) ? 4 : 1);
         }
         el('studio-clip-bypass').checked = Boolean(clip.effects_bypass);
         const track = el('studio-clip-track');
@@ -1282,9 +1284,10 @@
     async function saveSceneMarker(time, name) {
         if (!name.trim()) throw new Error('Enter a scene name.');
         const atStart = marker => marker.label.startsWith('Scene · ') && marker.time === time;
+        const previous = project.markers.find(atStart);
         const markers = project.markers.filter(marker => !atStart(marker));
         if (markers.length >= 128) throw new Error('This project already has 128 markers.');
-        change({...project, markers:[...markers, {time, label:`Scene · ${name.trim()}`}]}, 'Set scene start', false);
+        change({...project, markers:[...markers, {...previous, time, label:`Scene · ${name.trim()}`}]}, 'Set scene start', false);
         await flush();
     }
 
@@ -1359,14 +1362,15 @@
     function refreshNavigation() {
         const noUndo = navigating || conflict || !(project.can_undo || pending.length || saving);
         const noRedo = navigating || conflict || !project.can_redo || Boolean(pending.length || saving);
-        el('studio-undo').disabled = el('studio-caption-undo').disabled = noUndo;
-        el('studio-redo').disabled = el('studio-caption-redo').disabled = noRedo;
+        el('studio-timeline-undo').disabled = el('studio-undo').disabled = el('studio-caption-undo').disabled = noUndo;
+        el('studio-timeline-redo').disabled = el('studio-redo').disabled = el('studio-caption-redo').disabled = noRedo;
     }
 
     async function restoreState(endpoint, parameters) {
         if (!project || navigating) return;
         if (captions.hasDraft()) throw new Error('Save the current subtitle before navigating history.');
         const current = project.id;
+        const historyTrigger = document.activeElement?.closest('#studio-timeline-undo, #studio-timeline-redo');
         navigating = true;
         stage.inert = true;
         refreshNavigation();
@@ -1390,6 +1394,9 @@
             navigating = false;
             stage.inert = false;
             refreshNavigation();
+            if (historyTrigger && document.activeElement === document.body) {
+                (historyTrigger.disabled ? el('studio-timeline') : historyTrigger).focus({preventScroll:true});
+            }
         }
     }
 
@@ -1402,9 +1409,85 @@
         change({...project, tracks:[...project.tracks, {id:token(),name:`Audio ${project.tracks.length + 1}`,muted:false}]}, 'Added track');
     }
 
+    function selectMarker(index) {
+        markerIndex = index;
+        const marker = index === null ? null : project.markers[index];
+        el('studio-marker-label').value = marker?.label ?? `Marker ${project.markers.length + 1}`;
+        el('studio-marker-time').value = (marker?.time ?? playhead).toFixed(4);
+        el('studio-marker-note').value = marker?.note ?? '';
+        el('studio-marker-delete').hidden = !marker;
+        el('studio-marker-save').disabled = !marker && project.markers.length >= 128;
+        for (const button of el('studio-marker-list').querySelectorAll('[data-marker-index]')) {
+            button.setAttribute('aria-pressed', String(Number(button.dataset.markerIndex) === index));
+        }
+    }
+
+    function openMarkers(index = null) {
+        if (!project || conflict || navigating || (index !== null && !project.markers[index])) return;
+        const dialog = el('studio-marker-dialog');
+        markerProject = project.id;
+        const list = el('studio-marker-list');
+        const ordered = project.markers.map((marker, index) => ({marker, index}))
+            .sort((a, b) => a.marker.time - b.marker.time);
+        list.replaceChildren(...ordered.map(({marker, index}) => {
+            const row = document.createElement('li');
+            const edit = action(`${marker.label} · ${marker.time.toFixed(4)} s`, () => selectMarker(index));
+            edit.dataset.markerIndex = String(index);
+            const jump = action('Go to', () => {
+                seek(marker.time);
+                dialog.close();
+                el('studio-timeline').focus({preventScroll:true});
+            }, `Go to ${marker.label} at ${marker.time.toFixed(4)} seconds`);
+            row.append(edit, jump);
+            return row;
+        }));
+        if (!ordered.length) {
+            const empty = document.createElement('li');
+            empty.textContent = 'No markers yet.';
+            list.append(empty);
+        }
+        el('studio-marker-new').disabled = project.markers.length >= 128;
+        selectMarker(index);
+        if (!dialog.open) dialog.showModal();
+        el('studio-marker-label').select();
+    }
+
     function addMarker() {
-        if (project.markers.length >= 128) return;
-        change({...project, markers:[...project.markers,{time:playhead,label:`Marker ${project.markers.length + 1}`}]}, 'Added marker');
+        if (project?.markers.length < 128) openMarkers();
+    }
+
+    function commitMarker(remove = false) {
+        if (!project || project.id !== markerProject || conflict || navigating) return;
+        const markers = [...project.markers];
+        const editing = markerIndex !== null;
+        if (editing && !markers[markerIndex]) return;
+        const dialog = el('studio-marker-dialog');
+        if (remove) {
+            if (!editing) return;
+            markers.splice(markerIndex, 1);
+            change({...project, markers}, 'Deleted marker', false);
+        } else {
+            const label = el('studio-marker-label');
+            const name = label.value.trim();
+            if (!name) {
+                label.setCustomValidity('Enter a marker label.');
+                label.reportValidity();
+                return;
+            }
+            const time = el('studio-marker-time').valueAsNumber;
+            const note = el('studio-marker-note').value.trim();
+            if (!Number.isFinite(time) || time < 0 || time > 7200 || (!editing && markers.length >= 128)) return;
+            const next = {time, label:name, ...(note ? {note} : {})};
+            const before = markers[markerIndex];
+            if (editing && before.time === time && before.label === name && (before.note || '') === note) {
+                dialog.close();
+                return;
+            }
+            if (editing) markers[markerIndex] = next;
+            else markers.push(next);
+            change({...project, markers}, editing ? 'Edited marker' : 'Added marker', false);
+        }
+        dialog.close();
     }
 
     async function contextAction(kind) {
@@ -1601,6 +1684,19 @@
     on('studio-generate-effect', effects.open);
     on('studio-dub-open', dubbing.open);
     on('studio-add-marker', addMarker);
+    on('studio-markers-open', () => openMarkers(project?.markers.length ? 0 : null));
+    on('studio-marker-new', () => {
+        selectMarker(null);
+        el('studio-marker-label').select();
+    });
+    on('studio-marker-cancel', () => el('studio-marker-dialog').close());
+    on('studio-marker-delete', () => commitMarker(true));
+    el('studio-marker-label')?.addEventListener('input', event => event.target.setCustomValidity(''));
+    el('studio-marker-form')?.addEventListener('submit', event => {
+        event.preventDefault();
+        commitMarker();
+    });
+    document.addEventListener('aem-studio-marker-edit', event => openMarkers(event.detail.index));
     on('studio-add-scene', () => {
         if (!project) return;
         sceneTarget = {id:project.id, time:Math.round(playhead * 48000) / 48000};
@@ -1667,6 +1763,8 @@
         event.preventDefault();
         perform(() => reviewReturnedFcpxml(false));
     });
+    on('studio-timeline-undo', () => undoOrRedo(true));
+    on('studio-timeline-redo', () => undoOrRedo(false));
     on('studio-undo', () => undoOrRedo(true));
     on('studio-redo', () => undoOrRedo(false));
     on('studio-caption-undo', () => undoOrRedo(true));

@@ -17,7 +17,7 @@ import zipfile
 import av
 import numpy as np
 import soundfile as sf
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_serializer
 from scipy.signal import butter, lfilter, sosfilt
 
 from app.config import DATA_DIR, MAX_FILE_SIZE_MB, STUDIO_MEDIA_EXTENSIONS
@@ -81,6 +81,15 @@ class StudioClip(StudioModel):
 class StudioMarker(StudioModel):
     time: SECONDS
     label: str = Field(min_length=1, max_length=80)
+    note: str = Field(default="", max_length=1000)
+
+    @model_serializer(mode="wrap")
+    def serialize_marker(self, serialize):
+        data = serialize(self)
+        # Keep the canonical shape of existing timelines without marker notes.
+        if not self.note:
+            data.pop("note", None)
+        return data
 
 
 class StudioDocument(StudioModel):
@@ -221,7 +230,8 @@ def get_project(project_id: str, revision: int | None = None) -> dict:
             raise FileNotFoundError("Project revision not found.")
         assets = read_assets(database, project_id)
         history = [dict(item) for item in database.execute(
-            "SELECT revision,label,time FROM revisions WHERE project=? ORDER BY revision DESC", (project_id,)
+            "SELECT revision,label,time FROM revisions WHERE project=? ORDER BY revision DESC LIMIT ?",
+            (project_id, MAX_HISTORY)
         )]
         steps = navigation_steps(database, project_id)
     for item in assets:
@@ -312,16 +322,20 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
         studio_captions.project_captions(document.model_dump())
         if not navigate:
             steps["undo"].append(base_revision)
+            steps["undo"] = steps["undo"][-(MAX_HISTORY - 1):]
             steps["redo"].clear()
         floor = next_revision - MAX_HISTORY
-        steps = {key: [revision for revision in value if revision > floor] for key, value in steps.items()}
         database.execute("INSERT OR REPLACE INTO navigation VALUES (?, ?)", (project_id, json.dumps(steps)))
         database.execute("INSERT INTO revisions VALUES (?, ?, ?, ?, ?)",
                          (project_id, next_revision, serialized, label, stamp))
         database.execute("UPDATE projects SET name=?, revision=?, updated=? WHERE id=?",
                          (document.name, next_revision, stamp, project_id))
-        database.execute("DELETE FROM revisions WHERE project=? AND revision<=?",
-                         (project_id, floor))
+        # Undo and redo create audit revisions without consuming editable history.
+        # Keep any older snapshot that either stack can still reach.
+        keep = (*steps["undo"], *steps["redo"], next_revision)
+        placeholders = ",".join("?" for _ in keep)
+        database.execute(f"DELETE FROM revisions WHERE project=? AND revision<=? AND revision NOT IN ({placeholders})",
+                         (project_id, floor, *keep))
         record_revision_activity(database, assets, previous_document, document, project_id, next_revision, label, stamp)
     return get_project(project_id)
 
