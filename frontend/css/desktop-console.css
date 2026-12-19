@@ -25,7 +25,13 @@
 
     #app-header .app-logo { gap: 9px; }
     #app-header .app-logo-icon { width: 32px; height: 32px; }
-    #app-header .app-logo-text { color: var(--console-ink); font-size: 1.04rem; }
+    #app-header .app-logo-text {
+        flex: 0 0 auto;
+        max-width: none;
+        color: var(--console-ink);
+        font-size: 1.04rem;
+        white-space: nowrap;
+    }
     #app-header .header-status,
     #app-header .desktop-build {
         border-color: #494a45;
