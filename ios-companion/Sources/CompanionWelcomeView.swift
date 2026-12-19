@@ -31,10 +31,8 @@ struct CompanionWelcomeView: View {
                         dismiss()
                     } label: {
                         Label("Continue", systemImage: "arrow.right")
-                            .frame(maxWidth: .infinity, minHeight: 36)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(WorkspaceColor.background)
+                    .buttonStyle(InstrumentAction(accent: WorkspaceColor.amber))
                     .accessibilityIdentifier("dismiss-companion-welcome")
                     resources
                 }
@@ -52,12 +50,13 @@ struct CompanionWelcomeView: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
             Image("BrandMark").resizable().scaledToFit().frame(width: 76, height: 76).accessibilityHidden(true)
-            Text("AudioEnhancerMAX").font(.title.weight(.bold))
+            Text("AudioEnhancerMAX").font(.system(.title, design: .rounded, weight: .heavy))
             Text("iOS Companion · \(identity.version) (\(identity.build))")
-                .font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(WorkspaceColor.mint)
+                .font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(WorkspaceColor.amber)
                 .accessibilityIdentifier("welcome-build-identity")
             Text("Edit recordings on your phone, inspect media and C2PA credentials, and continue on your Mac.")
                 .font(.subheadline).foregroundStyle(WorkspaceColor.muted)
+            InstrumentSignal(accent: WorkspaceColor.amber).frame(height: 52)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)

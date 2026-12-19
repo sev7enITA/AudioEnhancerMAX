@@ -1,12 +1,74 @@
 import SwiftUI
 
 enum WorkspaceColor {
-    static let background = Color(red: 0.035, green: 0.055, blue: 0.08)
-    static let surface = Color(red: 0.065, green: 0.096, blue: 0.135)
+    static let background = Color(red: 0.052, green: 0.057, blue: 0.076)
+    static let surface = Color(red: 0.096, green: 0.106, blue: 0.142)
     static let line = Color.white.opacity(0.13)
     static let mint = Color(red: 0.30, green: 0.94, blue: 0.77)
-    static let blue = Color(red: 0.44, green: 0.73, blue: 1)
+    static let blue = Color(red: 0.72, green: 0.78, blue: 1)
+    static let amber = Color(red: 1, green: 0.76, blue: 0.44)
     static let muted = Color(red: 0.66, green: 0.72, blue: 0.81)
+}
+
+struct InstrumentAction: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let accent: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .foregroundStyle(WorkspaceColor.background)
+            .background(accent, in: RoundedRectangle(cornerRadius: 13))
+            .overlay {
+                RoundedRectangle(cornerRadius: 13)
+                    .strokeBorder(Color.white.opacity(0.25))
+                    .allowsHitTesting(false)
+            }
+            .opacity(enabled ? (configuration.isPressed ? 0.77 : 1) : 0.48)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
+    }
+}
+
+/// An engraved signal motif for idle screens. Actual samples use EditableWaveform.
+struct InstrumentSignal: View {
+    let accent: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let middle = size.height / 2
+            var grid = Path()
+            for step in 0...12 {
+                let x = size.width * Double(step) / 12
+                grid.move(to: CGPoint(x: x, y: 0))
+                grid.addLine(to: CGPoint(x: x, y: size.height))
+            }
+            for step in 0...4 {
+                let y = size.height * Double(step) / 4
+                grid.move(to: CGPoint(x: 0, y: y))
+                grid.addLine(to: CGPoint(x: size.width, y: y))
+            }
+            context.stroke(grid, with: .color(accent.opacity(0.14)), lineWidth: 0.75)
+            for step in 1..<84 {
+                let progress = Double(step) / 84
+                let x = size.width * progress
+                let envelope = pow(sin(.pi * progress), 0.8)
+                let pulse = 0.11 + 0.46 * abs(sin(progress * 21)) + 0.39 * abs(sin(progress * 121))
+                let amplitude = middle * envelope * pulse * 0.9
+                var bar = Path()
+                bar.move(to: CGPoint(x: x, y: middle - amplitude))
+                bar.addLine(to: CGPoint(x: x, y: middle + amplitude))
+                context.stroke(bar, with: .color(accent.opacity(0.20 + pulse * 0.75)), lineWidth: 1.6)
+            }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
 }
 
 extension View {
@@ -29,23 +91,28 @@ struct StudioView: View {
         ScrollView {
             VStack(spacing: 16) {
                 if let source = model.source {
-                    recording(source)
-                    edits(source.duration)
-                    deliver
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 16) {
+                            VStack(spacing: 16) {
+                                recording(source)
+                                deliver
+                            }.frame(minWidth: 440)
+                            edits(source.duration).frame(minWidth: 315)
+                        }
+                        VStack(spacing: 16) {
+                            recording(source)
+                            edits(source.duration)
+                            deliver
+                        }
+                    }
                 } else {
                     importHero
+                    homeRoutes
                 }
-                Button(action: openVerification) {
-                    Label("Verify metadata and credentials", systemImage: "checkmark.shield")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(WorkspaceColor.mint)
-                .workspaceCard()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(maxWidth: 740)
+            .frame(maxWidth: 1050)
             .frame(maxWidth: .infinity)
         }
         .background(WorkspaceColor.background)
@@ -53,10 +120,14 @@ struct StudioView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if model.source != nil {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Verify", systemImage: "checkmark.shield", action: openVerification)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Picker("Format", selection: $model.importFilter) { formatOptions }
                         Button("Choose a file", systemImage: "folder") { importing = true }
+                            .keyboardShortcut("o", modifiers: .command)
                         Button("Import format guide", systemImage: "questionmark.circle") { showingFormatHelp = true }
                     } label: {
                         Label("Import", systemImage: "folder.badge.plus")
@@ -78,37 +149,115 @@ struct StudioView: View {
     }
 
     private var importHero: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Image("BrandMark").resizable().scaledToFit().frame(width: 62, height: 62).accessibilityHidden(true)
-            Text("Your next edit").font(.largeTitle.bold())
-            Text("Trim, shape and compare an audio or video recording. Your source stays intact.")
-                .foregroundStyle(WorkspaceColor.muted)
+        VStack(alignment: .leading, spacing: 16) {
             ViewThatFits(in: .horizontal) {
-                HStack {
-                    Picker("Import format", selection: $model.importFilter) { formatOptions }
-                        .pickerStyle(.menu)
-                    Spacer()
-                    formatHelpButton
+                HStack(spacing: 24) {
+                    importHeading.frame(minWidth: 295, alignment: .leading)
+                    InstrumentSignal(accent: WorkspaceColor.amber)
+                        .frame(minWidth: 240, minHeight: 156)
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    Picker("Import format", selection: $model.importFilter) { formatOptions }
-                        .pickerStyle(.menu)
-                    formatHelpButton
+                VStack(alignment: .leading, spacing: 16) {
+                    importHeading
+                    InstrumentSignal(accent: WorkspaceColor.amber).frame(height: 110)
                 }
             }
-            Text(model.importFilter.help).font(.caption).foregroundStyle(WorkspaceColor.muted)
             Button {
                 importing = true
             } label: {
-                Label("Open recording", systemImage: "folder")
-                    .frame(maxWidth: .infinity, minHeight: 30)
+                Label("Open recording", systemImage: "waveform.badge.plus")
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(WorkspaceColor.background)
+            .buttonStyle(InstrumentAction(accent: WorkspaceColor.amber))
             .disabled(model.busy)
+            .keyboardShortcut("o", modifiers: .command)
+            .accessibilityIdentifier("studio-open-recording")
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    formatPicker
+                    Spacer(minLength: 10)
+                    formatHelpButton
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    formatPicker
+                    formatHelpButton
+                }
+            }
+            if model.importFilter != .all {
+                Text(model.importFilter.help).font(.caption).foregroundStyle(WorkspaceColor.muted)
+            }
             if model.busy { ProgressView("Opening…") }
         }
         .workspaceCard(padding: 21)
+    }
+
+    private var importHeading: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label {
+                Text("AudioEnhancerMAX").font(.footnote.weight(.semibold))
+            } icon: {
+                Image("BrandMark").resizable().scaledToFit()
+                    .frame(width: 30, height: 30).accessibilityHidden(true)
+            }
+            .foregroundStyle(WorkspaceColor.amber)
+            Text("Edit a recording")
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .accessibilityAddTraits(.isHeader)
+            Text("Trim, shape and compare audio on this device.")
+                .foregroundStyle(WorkspaceColor.muted)
+        }
+    }
+
+    private var formatPicker: some View {
+        Picker("Import format", selection: $model.importFilter) { formatOptions }
+            .pickerStyle(.menu)
+    }
+
+    private var homeRoutes: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                verifyRoute.frame(minWidth: 245)
+                connectRoute.frame(minWidth: 245)
+            }
+            VStack(spacing: 10) {
+                verifyRoute
+                connectRoute
+            }
+        }
+    }
+
+    private var verifyRoute: some View {
+        route("Verify a file", "Fingerprint and credentials", icon: "checkmark.shield",
+              accent: WorkspaceColor.mint, action: openVerification)
+            .accessibilityIdentifier("studio-verify-route")
+    }
+
+    private var connectRoute: some View {
+        route("Connect to Mac", model.connected ? "Connected" : "Pair over Wi-Fi", icon: "desktopcomputer",
+              accent: WorkspaceColor.blue, action: openConnection)
+            .accessibilityIdentifier("studio-connect-route")
+    }
+
+    private func route(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, icon: String,
+                       accent: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 44, height: 44)
+                    .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(WorkspaceColor.muted)
+                }
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.right").foregroundStyle(accent).accessibilityHidden(true)
+            }
+            .workspaceCard(padding: 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     private var formatHelpButton: some View {
@@ -130,20 +279,26 @@ struct StudioView: View {
                              onMoveIn: { model.start = $0 }, onMoveOut: { model.end = $0 })
                 .frame(height: 138)
             HStack(spacing: 12) {
-                Text(timecode(model.playhead))
-                    .font(.system(.title3, design: .monospaced, weight: .semibold))
-                    .foregroundStyle(WorkspaceColor.mint)
-                    .accessibilityLabel("Playhead, \(model.playhead.formatted(.number.precision(.fractionLength(2)))) seconds")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(timecode(model.playhead))
+                        .font(.system(.title3, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(WorkspaceColor.mint)
+                        .accessibilityLabel("Playhead, \(model.playhead.formatted(.number.precision(.fractionLength(2)))) seconds")
+                    Text(model.playbackState)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(WorkspaceColor.muted)
+                }
                 Spacer(minLength: 0)
                 toggleLoop
                 Button(action: model.togglePlayback) {
                     Image(systemName: model.playbackState == "Stopped" || model.playbackState == "Playback error" ? "play.fill" : "pause.fill")
-                        .frame(width: 42, height: 42)
+                        .frame(width: 52, height: 52)
                         .background(WorkspaceColor.mint, in: Circle())
                         .foregroundStyle(WorkspaceColor.background)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(model.playbackState == "Stopped" || model.playbackState == "Playback error" ? "Play" : "Pause")
+                .accessibilityValue(model.playbackState)
                 .disabled(model.busy)
             }
             Picker("Listen to", selection: Binding(get: { model.playbackIsOriginal }, set: { model.selectPlayback(original: $0) })) {
@@ -167,7 +322,7 @@ struct StudioView: View {
             model.loopSelection.toggle()
         } label: {
             Image(systemName: "repeat")
-                .frame(width: 42, height: 42)
+                .frame(width: 48, height: 48)
                 .foregroundStyle(model.loopSelection ? WorkspaceColor.mint : WorkspaceColor.muted)
                 .background(model.loopSelection ? WorkspaceColor.mint.opacity(0.14) : .clear, in: Circle())
         }
@@ -183,10 +338,10 @@ struct StudioView: View {
                 Text("Edit selection").font(.headline)
                 Spacer()
                 Button(action: model.undoEdit) {
-                    Image(systemName: "arrow.uturn.backward").frame(width: 35, height: 35)
+                    Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
                 }.disabled(!model.editHistory.canUndo).accessibilityLabel("Undo edit")
                 Button(action: model.redoEdit) {
-                    Image(systemName: "arrow.uturn.forward").frame(width: 35, height: 35)
+                    Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44)
                 }.disabled(!model.editHistory.canRedo).accessibilityLabel("Redo edit")
             }.buttonStyle(.plain)
             HStack(spacing: 10) {
@@ -223,10 +378,8 @@ struct StudioView: View {
                 Task { await model.edit() }
             } label: {
                 Label("Render revision", systemImage: "slider.horizontal.3")
-                    .frame(maxWidth: .infinity, minHeight: 30)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(WorkspaceColor.background)
+            .buttonStyle(InstrumentAction(accent: WorkspaceColor.blue))
             if model.busy { ProgressView() }
         }
         .disabled(model.busy)
@@ -249,8 +402,9 @@ struct StudioView: View {
                 Text("s").font(.caption).foregroundStyle(WorkspaceColor.muted)
             }
             Button(action: onPlayhead) {
-                Label("Set at playhead", systemImage: "timeline.selection")
-                    .font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                Label("Use playhead", systemImage: "timeline.selection")
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44, alignment: .leading)
             }.accessibilityLabel("Set \(label) at playhead")
         }
         .padding(10)

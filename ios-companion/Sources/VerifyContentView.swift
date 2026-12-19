@@ -7,13 +7,22 @@ final class VerificationWorkspace: ObservableObject {
     @Published private(set) var fileName = ""
     @Published private(set) var working = false
     @Published private(set) var error: String?
+    @Published var expectedFingerprint = "" {
+        didSet { updateExport() }
+    }
     private var operation: Task<Void, Never>?
     private var revision = UUID()
+
+    var fingerprintCheck: MediaFingerprintComparison.Check {
+        guard let report else { return .empty }
+        return MediaFingerprintComparison.check(expected: expectedFingerprint, actual: report.asset.sha256)
+    }
 
     func verify(_ url: URL) {
         cancel()
         report = nil
-        export = nil
+        expectedFingerprint = ""
+        fileName = ""
         error = nil
         guard MobileMediaVerification.accepts(url) else {
             error = "Choose a local \(VerificationFormat.inputFormats) file."
@@ -29,8 +38,7 @@ final class VerificationWorkspace: ObservableObject {
                 try Task.checkCancellation()
                 guard revision == current else { return }
                 report = result
-                let data = try result.json()
-                export = VerificationJSON(contents: data, fileName: "verification-\(result.asset.sha256.prefix(12)).json")
+                updateExport()
             } catch {
                 guard !Task.isCancelled, revision == current else { return }
                 self.error = (error as? CompanionError)?.localizedDescription ?? "Could not read the selected file. Try opening a local copy in Files."
@@ -39,6 +47,19 @@ final class VerificationWorkspace: ObservableObject {
                 working = false
                 operation = nil
             }
+        }
+    }
+
+    private func updateExport() {
+        export = nil
+        guard let report else { return }
+        let comparison: MediaFingerprintComparison?
+        if case .compared(let record) = fingerprintCheck { comparison = record } else { comparison = nil }
+        do {
+            let data = try report.json(comparison: comparison)
+            export = VerificationJSON(contents: data, fileName: "verification-\(report.asset.sha256.prefix(12)).json")
+        } catch {
+            self.error = "Could not prepare the JSON report."
         }
     }
 
@@ -61,25 +82,33 @@ struct VerifyContentView: View {
             VStack(spacing: 14) {
                 introduction
                 if let report = workspace.report {
-                    fingerprint(report.asset)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: 16) {
+                            fingerprint(report.asset).frame(minWidth: 350)
+                            credentials(report.credentials).frame(minWidth: 290)
+                        }
+                        VStack(spacing: 14) {
+                            fingerprint(report.asset)
+                            credentials(report.credentials)
+                        }
+                    }
                     if let metadata = report.metadata { MediaMetadataCard(metadata: metadata) }
-                    credentials(report.credentials)
                     audio(report.audio)
                     if let export = workspace.export {
                         ShareLink(item: export, preview: SharePreview("Media verification report", image: Image("BrandMark"))) {
                             Label("Export JSON report", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity, minHeight: 30)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(WorkspaceColor.background)
+                        .buttonStyle(InstrumentAction(accent: WorkspaceColor.mint))
                         .accessibilityIdentifier("export-verification-report")
                     }
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(maxWidth: 740).frame(maxWidth: .infinity)
+            .frame(maxWidth: 920).frame(maxWidth: .infinity)
         }
         .background(WorkspaceColor.background)
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Verify Content")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $picking, allowedContentTypes: VerificationFormat.contentTypes) { result in
@@ -92,14 +121,20 @@ struct VerifyContentView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("On-device verification", systemImage: "checkmark.shield").font(.title2.bold())
-            Text("Read a file’s metadata, fingerprint, C2PA Content Credentials and decoded audio levels on this device.")
-                .font(.subheadline).foregroundStyle(WorkspaceColor.muted)
-            Button { picking = true } label: {
-                Label("Choose a file", systemImage: "folder").frame(maxWidth: .infinity, minHeight: 30)
+            Label("On-device verification", systemImage: "checkmark.shield")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(WorkspaceColor.mint)
+            Text("Inspect a file")
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .accessibilityAddTraits(.isHeader)
+            Text("Read its fingerprint, metadata, audio levels and C2PA credentials.")
+                .foregroundStyle(WorkspaceColor.muted)
+            if workspace.report == nil && !workspace.working && workspace.error == nil {
+                InstrumentSignal(accent: WorkspaceColor.mint).frame(height: 76)
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(WorkspaceColor.background)
+            Button { picking = true } label: {
+                Label(workspace.report == nil ? "Choose a file" : "Choose another file", systemImage: "folder")
+            }
+            .buttonStyle(InstrumentAction(accent: WorkspaceColor.mint))
             .disabled(workspace.working)
             .accessibilityIdentifier("choose-verification-file")
             Text("\(VerificationFormat.inputFormats) · up to 500 MiB")
@@ -123,19 +158,61 @@ struct VerifyContentView: View {
             Text("SHA-256").font(.caption.weight(.semibold)).foregroundStyle(WorkspaceColor.muted)
             Text(asset.sha256).font(.footnote.monospaced()).textSelection(.enabled)
                 .accessibilityIdentifier("verification-sha256")
+            Divider()
+            Text("Compare SHA-256").font(.subheadline.weight(.semibold))
+            Text("Paste the expected SHA-256 from a trusted source. The comparison checks the file bytes. C2PA signer trust is reported separately.")
+                .font(.caption).foregroundStyle(WorkspaceColor.muted)
+            TextField("Expected SHA-256", text: $workspace.expectedFingerprint,
+                      prompt: Text("Expected SHA-256").foregroundStyle(WorkspaceColor.muted))
+                .font(.footnote.monospaced())
+                .textFieldStyle(.plain)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(WorkspaceColor.background, in: RoundedRectangle(cornerRadius: 8))
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(WorkspaceColor.line) }
+                .accessibilityIdentifier("expected-sha256")
+            switch workspace.fingerprintCheck {
+            case .empty:
+                Text("No fingerprint comparison yet.")
+                    .font(.caption).foregroundStyle(WorkspaceColor.muted)
+            case .invalid:
+                Label("Enter exactly 64 hexadecimal characters.", systemImage: "exclamationmark.circle")
+                    .font(.subheadline).foregroundStyle(.orange)
+                    .accessibilityIdentifier("fingerprint-comparison-result")
+            case .compared(let comparison):
+                let matches = comparison.result == .match
+                Label(matches ? "SHA-256 matches the expected fingerprint." : "SHA-256 differs from the expected fingerprint.",
+                      systemImage: matches ? "checkmark.circle" : "exclamationmark.circle")
+                    .font(.subheadline).foregroundStyle(matches ? WorkspaceColor.mint : .orange)
+                    .accessibilityIdentifier("fingerprint-comparison-result")
+            }
         }.workspaceCard()
     }
 
     private func credentials(_ credentials: CredentialSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("C2PA Content Credentials", systemImage: "checkmark.shield").font(.headline)
-            Text(credentials.outcome).font(.title3.weight(.semibold))
-                .foregroundStyle(credentials.status == "invalid" ? .orange : WorkspaceColor.mint)
-                .accessibilityIdentifier("verification-credentials-status")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Validation").font(.caption.weight(.semibold)).foregroundStyle(WorkspaceColor.muted)
+                Text(credentials.outcome).font(.title3.weight(.semibold))
+                    .foregroundStyle(credentials.status == "invalid" ? WorkspaceColor.amber : .primary)
+                    .accessibilityIdentifier("verification-credentials-status")
+                if let trust = credentials.signerTrustLabel {
+                    Divider().padding(.vertical, 4)
+                    Text("Signer trust").font(.caption.weight(.semibold))
+                        .foregroundStyle(WorkspaceColor.muted)
+                    Text(trust).font(.subheadline.weight(.semibold))
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WorkspaceColor.background, in: RoundedRectangle(cornerRadius: 12))
             Text(credentials.detail).font(.subheadline).foregroundStyle(WorkspaceColor.muted)
             if let signer = credentials.signer { LabeledContent("Signer", value: signer) }
             if let issuer = credentials.issuer { LabeledContent("Issuer", value: issuer) }
-            if let trust = credentials.signerTrustLabel { LabeledContent("Signer trust", value: trust) }
             if let timestamp = credentials.timestampLabel { LabeledContent("Timestamp trust", value: timestamp) }
             if !credentials.actionTimeline.isEmpty {
                 Divider()

@@ -50,6 +50,7 @@
 		89E31FD9381BD3DAC6792879 /* MediaImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56374D9A7461186EE115A23E /* MediaImport.swift */; };
 		8D62922725EB346895C96DB7 /* pairing-fixture.json in Resources */ = {isa = PBXBuildFile; fileRef = 7A6C9C7A5111EF8E9F60F18B /* pairing-fixture.json */; };
 		8F4396146A7BE320957A01E2 /* C2PA-TSA-TRUST-LIST.pem in Resources */ = {isa = PBXBuildFile; fileRef = FAA426A2FFD7B908930013A6 /* C2PA-TSA-TRUST-LIST.pem */; };
+		91B37839592A81AB2FE19D7F /* CompanionNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A4BF26C2940A22DAA8EE9D /* CompanionNavigationUITests.swift */; };
 		938FCFCF83675AF2A2991DAB /* PairingQrTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10B8928560FA5C1FB7C5CCD /* PairingQrTests.swift */; };
 		9C87EC4CED7B3301BCF61108 /* fixture-nb.amr in Resources */ = {isa = PBXBuildFile; fileRef = 48E5DE32024352FF67EEA8D3 /* fixture-nb.amr */; };
 		9DB142DCB056DA42DC7F9B5A /* MediaVerificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77CF011950FEF3D9FA4DF367 /* MediaVerificationTests.swift */; };
@@ -77,6 +78,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		01104C21330C3EF0A753F355 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 10BEDA85B3F65333D6604CBF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5B398844A37B5126F3C5C76B;
+			remoteInfo = AudioEnhancerCompanion;
+		};
 		1CBC2021B6EB7C669C62B15A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 10BEDA85B3F65333D6604CBF /* Project object */;
@@ -99,6 +107,7 @@
 		1C58DC10F764378E771E9985 /* fixture-pcm24-bwf.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "fixture-pcm24-bwf.wav"; sourceTree = "<group>"; };
 		1FC2179EFAFDA421331924E8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		216022439BDC1218BB519D85 /* fixture-wb.awb */ = {isa = PBXFileReference; path = "fixture-wb.awb"; sourceTree = "<group>"; };
+		225661C58134752158547E51 /* CompanionUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CompanionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B5FD65B97C9BE43C7B26057 /* fixture-avc-aac.3gp */ = {isa = PBXFileReference; path = "fixture-avc-aac.3gp"; sourceTree = "<group>"; };
 		2C15F752527FE168B5214431 /* AudioAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioAnalysis.swift; sourceTree = "<group>"; };
 		3924E6F19BB9AB9F4D6DDD58 /* ContentCredentialsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentCredentialsCard.swift; sourceTree = "<group>"; };
@@ -129,6 +138,7 @@
 		96D8C1BB261A63310FF6BDFC /* MusicBriefView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBriefView.swift; sourceTree = "<group>"; };
 		9889FFD4652F202820E85FB5 /* PROVENANCE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = PROVENANCE.txt; sourceTree = "<group>"; };
 		9F972AE04208CC13032963C0 /* fixture-aac-cover-exif.m4a */ = {isa = PBXFileReference; path = "fixture-aac-cover-exif.m4a"; sourceTree = "<group>"; };
+		A8A4BF26C2940A22DAA8EE9D /* CompanionNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionNavigationUITests.swift; sourceTree = "<group>"; };
 		AB7D6438A2C6CCD05EA1C36D /* short.mp4 */ = {isa = PBXFileReference; path = short.mp4; sourceTree = "<group>"; };
 		B10B8928560FA5C1FB7C5CCD /* PairingQrTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingQrTests.swift; sourceTree = "<group>"; };
 		B1AD0823A1A8CFB8F98C7676 /* phone.flac */ = {isa = PBXFileReference; path = phone.flac; sourceTree = "<group>"; };
@@ -218,6 +228,7 @@
 				8E8DC4A3EB75F277A09DEC34 /* Resources */,
 				AA484BB7E13F4C205E8C47A5 /* Sources */,
 				BD8A779EB3309E255CC29743 /* Tests */,
+				DB76A23D4A9C3A70BA513DE7 /* UITests */,
 				9C7D9C0D9116638A22F60972 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -246,6 +257,7 @@
 			children = (
 				F07F1CC04330495C0DF4D81E /* AudioEnhancerCompanion.app */,
 				9184BFFDB98E8F38DE3BFADD /* CompanionTests.xctest */,
+				225661C58134752158547E51 /* CompanionUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -318,9 +330,35 @@
 			path = Fixtures;
 			sourceTree = "<group>";
 		};
+		DB76A23D4A9C3A70BA513DE7 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				A8A4BF26C2940A22DAA8EE9D /* CompanionNavigationUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2E84D06DDCB2F19796853655 /* CompanionUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B108216C8FDD39AFC1499C4 /* Build configuration list for PBXNativeTarget "CompanionUITests" */;
+			buildPhases = (
+				671F664B579135CF05DA39DF /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				729274409C2F977E344D5B73 /* PBXTargetDependency */,
+			);
+			name = CompanionUITests;
+			packageProductDependencies = (
+			);
+			productName = CompanionUITests;
+			productReference = 225661C58134752158547E51 /* CompanionUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		5B398844A37B5126F3C5C76B /* AudioEnhancerCompanion */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 26C54689F7317BA9D447C1B6 /* Build configuration list for PBXNativeTarget "AudioEnhancerCompanion" */;
@@ -369,6 +407,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					2E84D06DDCB2F19796853655 = {
+						TestTargetID = 5B398844A37B5126F3C5C76B;
+					};
 				};
 			};
 			buildConfigurationList = 7806EF86615A0090F9B0CA7B /* Build configuration list for PBXProject "AudioEnhancerCompanion" */;
@@ -390,6 +431,7 @@
 			targets = (
 				5B398844A37B5126F3C5C76B /* AudioEnhancerCompanion */,
 				D0DAA80B7454383A3DA1A430 /* CompanionTests */,
+				2E84D06DDCB2F19796853655 /* CompanionUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -475,6 +517,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		671F664B579135CF05DA39DF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				91B37839592A81AB2FE19D7F /* CompanionNavigationUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		679A0AB446B565FE190DD82E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -495,6 +545,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		729274409C2F977E344D5B73 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5B398844A37B5126F3C5C76B /* AudioEnhancerCompanion */;
+			targetProxy = 01104C21330C3EF0A753F355 /* PBXContainerItemProxy */;
+		};
 		7834019D4B6668AA184EFC42 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5B398844A37B5126F3C5C76B /* AudioEnhancerCompanion */;
@@ -519,6 +574,22 @@
 			};
 			name = Debug;
 		};
+		0CE35348824209972B80189E /* Store */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fabriziodegni.audioenhancermax.CompanionUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AudioEnhancerCompanion;
+			};
+			name = Store;
+		};
 		40F2B5256A717B140FB9F904 /* Store */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -536,6 +607,22 @@
 			};
 			name = Store;
 		};
+		429240E7A170F567A3A09DA7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fabriziodegni.audioenhancermax.CompanionUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AudioEnhancerCompanion;
+			};
+			name = Release;
+		};
 		4A9A77CD8876F41D2F74B99C /* Store */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -551,6 +638,22 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AudioEnhancerCompanion.app/AudioEnhancerCompanion";
 			};
 			name = Store;
+		};
+		70C07E98F648CA66780822E1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fabriziodegni.audioenhancermax.CompanionUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AudioEnhancerCompanion;
+			};
+			name = Debug;
 		};
 		7EAB296DF7E71DAF2DFFA923 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -606,7 +709,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 18;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -624,7 +727,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 4.1.2;
+				MARKETING_VERSION = 4.1.7;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -689,7 +792,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 18;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -713,7 +816,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 4.1.2;
+				MARKETING_VERSION = 4.1.7;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -763,7 +866,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 18;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -781,7 +884,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 4.1.2;
+				MARKETING_VERSION = 4.1.7;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -830,6 +933,16 @@
 				F34D5B473BAF4DBC9326A861 /* Debug */,
 				7EAB296DF7E71DAF2DFFA923 /* Release */,
 				40F2B5256A717B140FB9F904 /* Store */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2B108216C8FDD39AFC1499C4 /* Build configuration list for PBXNativeTarget "CompanionUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				70C07E98F648CA66780822E1 /* Debug */,
+				429240E7A170F567A3A09DA7 /* Release */,
+				0CE35348824209972B80189E /* Store */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

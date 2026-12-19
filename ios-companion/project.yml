@@ -14,8 +14,8 @@ settings:
   base:
     AEMAX_IOS_APP_STORE_ID: ''
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: '4.1.2'
-    CURRENT_PROJECT_VERSION: '14'
+    MARKETING_VERSION: '4.1.7'
+    CURRENT_PROJECT_VERSION: '18'
     TARGETED_DEVICE_FAMILY: '1,2'
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_NSCameraUsageDescription: 'Scan the private pairing QR code displayed by AudioEnhancerMAX on your Mac. Images stay on this device and are not saved.'
@@ -67,6 +67,16 @@ targets:
         buildPhase: resources
     dependencies:
       - target: AudioEnhancerCompanion
+  CompanionUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: AudioEnhancerCompanion
+    settings:
+      base:
+        TEST_TARGET_NAME: AudioEnhancerCompanion
 schemes:
   AudioEnhancerCompanion:
     build:
@@ -74,6 +84,12 @@ schemes:
         AudioEnhancerCompanion: all
     test:
       targets: [CompanionTests]
+  AudioEnhancerCompanionUI:
+    build:
+      targets:
+        AudioEnhancerCompanion: all
+    test:
+      targets: [CompanionUITests]
   AudioEnhancerCompanionStore:
     build:
       targets:
