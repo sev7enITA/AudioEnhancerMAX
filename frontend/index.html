@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/static/css/glass-workspace.css">
     <link rel="stylesheet" href="/static/css/workspace-dock.css">
     <link rel="stylesheet" href="/static/css/studio-home.css">
+    <link rel="stylesheet" href="/static/css/desktop-console.css">
     <link rel="icon" href="/static/img/audioenhancermax-logo.png" type="image/png">
 </head>
 <body>
@@ -174,6 +175,23 @@
     <div class="panel active" id="upload-panel">
         <section class="studio-welcome" id="studio-welcome" aria-labelledby="studio-welcome-title">
             <section class="studio-home-import" aria-labelledby="studio-home-signal-title">
+                <div class="studio-home-import-content">
+                    <div>
+                        <h2 id="studio-welcome-title" tabindex="-1">Open a recording</h2>
+                        <p id="studio-home-import-hint">Drop audio or video here.</p>
+                    </div>
+                    <div class="studio-home-import-actions">
+                        <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">
+                            <img src="/static/img/icons/workspace-import.svg" alt="">
+                            <strong>Import media</strong>
+                            <span class="studio-home-chevron" aria-hidden="true"></span>
+                        </button>
+                        <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
+                        <button class="studio-home-transcribe" id="studio-home-transcribe" type="button">
+                            <img src="/static/img/icons/file-report.svg" alt=""> Transcribe
+                        </button>
+                    </div>
+                </div>
                 <header class="studio-home-signal-head">
                     <div class="studio-home-signal-label">
                         <img src="/static/img/icons/workspace-clean.svg" alt="">
@@ -206,23 +224,6 @@
                     <output id="studio-home-time" aria-label="Sample elapsed time" aria-live="off">00:00 / 00:11</output>
                 </div>
                 <p id="studio-home-preview-status" role="status" hidden></p>
-                <footer class="studio-home-import-content">
-                    <div>
-                        <h2 id="studio-welcome-title" tabindex="-1">Open a recording</h2>
-                        <p id="studio-home-import-hint">Drop audio or video here.</p>
-                    </div>
-                    <div class="studio-home-import-actions">
-                        <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">
-                            <img src="/static/img/icons/workspace-import.svg" alt="">
-                            <strong>Import media</strong>
-                            <span class="studio-home-chevron" aria-hidden="true"></span>
-                        </button>
-                        <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
-                        <button class="studio-home-transcribe" id="studio-home-transcribe" type="button">
-                            <img src="/static/img/icons/file-report.svg" alt=""> Transcribe
-                        </button>
-                    </div>
-                </footer>
             </section>
             <section class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
                 <h2 id="studio-home-workflows-heading">Workflows</h2>

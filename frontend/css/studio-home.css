@@ -178,9 +178,9 @@ body:has(#project-studio-panel.active) .workspace-dock {
     justify-content: space-between;
     gap: 9px;
     padding: 11px 12px;
-    border-top: 1px solid var(--home-line);
+    border-bottom: 1px solid var(--home-line);
     background: #152335;
-    border-radius: 0 0 10px 10px;
+    border-radius: 10px 10px 0 0;
 }
 .studio-home-import[data-drag-over] {
     border-color: var(--home-accent);
