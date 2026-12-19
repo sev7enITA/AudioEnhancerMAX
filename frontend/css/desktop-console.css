@@ -1,7 +1,7 @@
 /* A fixed navigation rail and an independently scrolling work area. */
 @media (min-width: 1024px) {
     body {
-        --console-rail: clamp(132px, 11vw, 174px);
+        --console-rail: clamp(148px, 11vw, 174px);
         --console-ink: #f0eee8;
         --console-muted: #b4b1a9;
         --console-line: #393a3b;
