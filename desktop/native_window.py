@@ -103,7 +103,13 @@ WORKSTATION_ACTIONS = (
         "Verify",
         "Open local content verification",
         """switchPanel('upload-panel');
-        window.aemWorkspace?.openVerifier();""",
+        if (window.aemWorkspace?.openVerifier()) return;
+        window.aemCredentialsReady?.then(() => {
+            if (!document.getElementById('upload-panel')?.classList.contains('active')) return;
+            if (!window.aemWorkspace?.openVerifier()) {
+                showToast('error', 'Local verification is unavailable.');
+            }
+        });""",
     ),
 )
 

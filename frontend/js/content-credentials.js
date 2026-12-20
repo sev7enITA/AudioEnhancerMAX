@@ -564,5 +564,5 @@
         }
     });
 
-    refreshAvailability().catch(() => {});
+    window.aemCredentialsReady = refreshAvailability().catch(() => {});
 })();
