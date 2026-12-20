@@ -1,8 +1,8 @@
 """Identity of the release."""
 
 APP_NAME = "AudioEnhancerMAX"
-APP_VERSION = "4.2.71"
-APP_BUILD = "4.2.72"
+APP_VERSION = "4.2.72"
+APP_BUILD = "4.2.73"
 RELEASE_CHANNEL = "development"
 RELEASE_LABEL = "Development"
 RELEASE_TAG = f"v{APP_VERSION}"

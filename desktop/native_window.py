@@ -40,6 +40,7 @@ from AppKit import (
     NSMenuItem,
     NSModalResponseOK,
     NSOpenPanel,
+    NSPopUpButton,
     NSSavePanel,
     NSTextField,
     NSToolbar,
@@ -55,7 +56,7 @@ from AppKit import (
     NSWorkspace,
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 )
-from Foundation import NSURL, NSURLRequest
+from Foundation import NSArray, NSDictionary, NSURL, NSURLRequest
 from WebKit import (
     WKContentWorld,
     WKNavigationActionPolicyAllow,
@@ -79,6 +80,34 @@ WINDOW_STYLE = (
     | NSWindowStyleMaskResizable
 )
 WORKSTATION_TOOLBAR_ITEM = "AudioEnhancerMAX.Workstation"
+STUDIO_TOOLBAR_HANDLER = "studioToolbar"
+STUDIO_PHASES = {"record": "Record", "edit": "Edit", "mix": "Mix", "export": "Export"}
+STUDIO_ACTIONS = {
+    "new-project": ("New Project…", "Start a new empty Studio project"),
+    "reset-view": ("Reset View", "Restore the Studio layout and timeline navigation"),
+    "reset-timeline": ("Reset Timeline…", "Review and clear this project's timeline"),
+    "import": ("Import Media…", "Import media into Studio"),
+    "add-track": ("Add Track", "Add an audio track to the timeline"),
+    "add-marker": ("Add Marker", "Add a marker at the playhead"),
+    "split": ("Split Clip", "Split the selected clip at the playhead"),
+    "undo": ("Undo", "Undo the last timeline edit"),
+    "redo": ("Redo", "Redo the last timeline edit"),
+    "play": ("Play", "Start timeline playback"),
+    "pause": ("Pause", "Pause timeline playback"),
+    "stop": ("Stop", "Stop timeline playback"),
+    "record-start": ("Record", "Start recording"),
+    "record-stop": ("Stop Recording", "Stop recording"),
+    "stream-preview": ("Mix Preview", "Preview the Studio mix"),
+    "export": ("Export…", "Open Studio export options"),
+    "panels": ("Panels", "Show the Studio panels menu"),
+}
+STUDIO_CONTEXT_ACTIONS = {
+    "record": {"import", "record-start", "record-stop", "add-track"},
+    "edit": {"split", "add-track", "add-marker", "undo", "redo"},
+    "mix": {"play", "pause", "stop", "stream-preview"},
+    "export": {"export", "stream-preview", "panels"},
+}
+TOOLBAR_DELEGATE = objc.protocolNamed("NSToolbarDelegate")
 
 # Commands route into the same local views as the web controls.
 WORKSTATION_ACTIONS = (
@@ -114,7 +143,37 @@ WORKSTATION_ACTIONS = (
 )
 
 
-def _toolbar_bootstrap(material):
+def _studio_toolbar_snapshot(body):
+    keys = {"active", "phase", "actions", "canResetTimeline"}
+    if not isinstance(body, (dict, NSDictionary)) or set(body) != keys:
+        raise ValueError("Invalid Studio toolbar message")
+    active, phase, actions = body["active"], body["phase"], body["actions"]
+    can_reset = body["canResetTimeline"]
+    if (
+        type(active) is not bool or type(can_reset) is not bool
+        or not isinstance(phase, str) or phase not in STUDIO_PHASES
+        or not isinstance(actions, (tuple, list, NSArray)) or len(actions) > 3
+        or (not active and (len(actions) or can_reset))
+    ):
+        raise ValueError("Invalid Studio toolbar context")
+    if not active:
+        return None
+
+    checked = {}
+    for action in actions:
+        if not isinstance(action, (dict, NSDictionary)) or set(action) != {"id", "enabled"}:
+            raise ValueError("Invalid Studio toolbar action")
+        action_id, enabled = action["id"], action["enabled"]
+        if (
+            not isinstance(action_id, str) or action_id not in STUDIO_CONTEXT_ACTIONS[phase]
+            or action_id in checked or type(enabled) is not bool
+        ):
+            raise ValueError("Invalid Studio toolbar action")
+        checked[str(action_id)] = enabled
+    return str(phase), tuple(checked.items()), can_reset
+
+
+def _toolbar_bootstrap(material, studio_toolbar=False):
     return rf"""
 (() => {{
     const host = window.location.hostname.replace(/^\[|\]$/g, "");
@@ -124,6 +183,7 @@ def _toolbar_bootstrap(material):
         if (!root) return false;
         root.dataset.aemNativeToolbar = "true";
         root.dataset.aemToolbarMaterial = {json.dumps(material)};
+        root.dataset.aemNativeStudioToolbar = {json.dumps(str(studio_toolbar).lower())};
         return true;
     }};
     if (!apply()) {{
@@ -315,7 +375,10 @@ def _about_html(*, version: str, build_number: str, distribution: str) -> str:
 
 
 class NativeAppDelegate(
-    objc.lookUpClass("NSObject"), protocols=[objc.protocolNamed("NSToolbarDelegate")]
+    objc.lookUpClass("NSObject"), protocols=[
+        TOOLBAR_DELEGATE, objc.protocolNamed("WKScriptMessageHandler"),
+        objc.protocolNamed("NSMenuItemValidation"),
+    ]
 ):
     """Own the native window and coordinate it with the embedded server."""
 
@@ -339,13 +402,15 @@ class NativeAppDelegate(
         self._ready_thread = None
         self._terminating = False
         self._open_panel = None
-        self._workstation_buttons = []
+        self._workstation_controls = {}
         self._workstation_toolbar = None
         self._workstation_item = None
         self._workstation_rendering = None
         self._workspace_notification_center = None
         self._studio_gesture_monitor = None
         self._studio_force_pressed = False
+        self._studio_toolbar_state = None
+        self._studio_toolbar_controller = None
         return self
 
     def applicationDidFinishLaunching_(self, _notification):
@@ -374,16 +439,19 @@ class NativeAppDelegate(
         picker_script = WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_inContentWorld_(
             WORKSPACE_PICKER_SCRIPT, WKUserScriptInjectionTimeAtDocumentStart, True, world
         )
-        configuration.userContentController().addUserScript_(picker_script)
+        controller = configuration.userContentController()
+        controller.addUserScript_(picker_script)
         gesture_script = WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
             "window.aemNativeTimelineGestures = true;", WKUserScriptInjectionTimeAtDocumentStart, True
         )
-        configuration.userContentController().addUserScript_(gesture_script)
+        controller.addUserScript_(gesture_script)
         material, _interactive, _glass, _container = self._workstation_appearance()
         toolbar_script = WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
             _toolbar_bootstrap(material), WKUserScriptInjectionTimeAtDocumentStart, True
         )
-        configuration.userContentController().addUserScript_(toolbar_script)
+        controller.addUserScript_(toolbar_script)
+        controller.addScriptMessageHandler_name_(self, STUDIO_TOOLBAR_HANDLER)
+        self._studio_toolbar_controller = controller
         self.web_view = WKWebView.alloc().initWithFrame_configuration_(frame, configuration)
         self.web_view.setNavigationDelegate_(self)
         self.web_view.setUIDelegate_(self)
@@ -448,6 +516,9 @@ class NativeAppDelegate(
     def toolbarDefaultItemIdentifiers_(self, _toolbar):
         return [WORKSTATION_TOOLBAR_ITEM]
 
+    @objc.typedSelector(TOOLBAR_DELEGATE.descriptionForInstanceMethod_(
+        b"toolbar:itemForItemIdentifier:willBeInsertedIntoToolbar:"
+    )[1])
     def toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar_(self, _toolbar, identifier, inserting):
         if identifier != WORKSTATION_TOOLBAR_ITEM:
             return None
@@ -459,53 +530,103 @@ class NativeAppDelegate(
         # borderless so AppKit does not add a second glass background.
         item.setBordered_(False)
         appearance = self._workstation_appearance()
-        view, buttons = self._make_workstation_view(appearance)
+        view, controls = self._make_workstation_view(appearance)
         item.setView_(view)
         if inserting:
             self._workstation_item = item
-            self._workstation_buttons = buttons
+            self._workstation_controls = controls
             self._record_workstation_appearance(appearance)
         return item
 
     @objc.python_method
+    def _workstation_navigation(self):
+        enabled = self._is_workstation_page(self.web_view)
+        controls = {}
+        for index, (title, help_text, _) in enumerate(WORKSTATION_ACTIONS):
+            button = NSButton.buttonWithTitle_target_action_(title, self, "openWorkstation:")
+            button.setTag_(index)
+            button.setToolTip_(help_text)
+            button.setFont_(NSFont.systemFontOfSize_weight_(13, NSFontWeightSemibold))
+            button.setEnabled_(enabled)
+            controls[title] = button
+        return controls, [86.0] * len(controls)
+
+    @objc.python_method
+    def _studio_toolbar_controls(self):
+        phase, actions, _can_reset = self._studio_toolbar_state
+        controls = {}
+        font = NSFont.systemFontOfSize_weight_(13, NSFontWeightSemibold)
+        for action_id, enabled in (("new-project", True), *actions):
+            title, help_text = STUDIO_ACTIONS[action_id]
+            button = NSButton.buttonWithTitle_target_action_(title, self, "runStudioToolbarAction:")
+            button.setToolTip_(help_text)
+            button.setFont_(font)
+            button.setEnabled_(enabled)
+            controls[action_id] = button
+            if action_id == "new-project":
+                popup = NSPopUpButton.alloc().initWithFrame_pullsDown_(NSMakeRect(0, 0, 96, 30), False)
+                popup.addItemsWithTitles_(list(STUDIO_PHASES.values()))
+                popup.selectItemWithTitle_(STUDIO_PHASES[phase])
+                popup.setToolTip_("Choose the Studio mode")
+                popup.setAccessibilityLabel_("Studio mode")
+                popup.setFont_(font)
+                popup.setTarget_(self)
+                popup.setAction_("selectStudioToolbarPhase:")
+                controls["phase"] = popup
+        return controls, [max(78.0, control.fittingSize().width + 12.0) for control in controls.values()]
+
+    @objc.python_method
     def _make_workstation_view(self, appearance):
         _material, interactive, glass_class, container_class = appearance
-        button_width, button_height, gap = 86.0, 30.0, 6.0
-        group_width = (button_width + gap) * len(WORKSTATION_ACTIONS) - gap
+        if self._studio_toolbar_state is None:
+            controls, widths = self._workstation_navigation()
+        else:
+            controls, widths = self._studio_toolbar_controls()
+        button_height, gap = 30.0, 6.0
+        group_width = sum(widths) + gap * (len(widths) - 1)
         group_frame = NSMakeRect(0, 0, group_width, button_height)
         group_content = NSView.alloc().initWithFrame_(group_frame)
-        if container_class is None:
-            group = group_content
-        else:
+        group = group_content
+        if container_class is not None:
             group = container_class.alloc().initWithFrame_(group_frame)
             group.setSpacing_(gap)
             group.setContentView_(group_content)
         group.widthAnchor().constraintEqualToConstant_(group_width).setActive_(True)
         group.heightAnchor().constraintEqualToConstant_(button_height).setActive_(True)
 
-        buttons = []
-        enabled = self._is_workstation_page(self.web_view)
-        for index, (title, help_text, _) in enumerate(WORKSTATION_ACTIONS):
-            frame = NSMakeRect(index * (button_width + gap), 0, button_width, button_height)
-            button = NSButton.buttonWithTitle_target_action_(title, self, "openWorkstation:")
-            button.setTag_(index)
-            button.setToolTip_(help_text)
-            button.setFont_(NSFont.systemFontOfSize_weight_(13, NSFontWeightSemibold))
-            button.setEnabled_(enabled)
-            buttons.append(button)
+        x = 0.0
+        for control, width in zip(controls.values(), widths):
+            frame = NSMakeRect(x, 0, width, button_height)
+            x += width + gap
             if glass_class is None:
-                button.setFrame_(frame)
-                group_content.addSubview_(button)
+                control.setFrame_(frame)
+                group_content.addSubview_(control)
                 continue
             glass = glass_class.alloc().initWithFrame_(frame)
             glass.setCornerRadius_(button_height / 2)
             if interactive:
                 glass.setEffectIsInteractive_(True)
-            button.setBordered_(False)
-            button.setFrame_(NSMakeRect(0, 0, button_width, button_height))
-            glass.setContentView_(button)
+            control.setBordered_(False)
+            control.setFrame_(NSMakeRect(0, 0, width, button_height))
+            glass.setContentView_(control)
             group_content.addSubview_(glass)
-        return group, buttons
+        return group, controls
+
+    @objc.python_method
+    def _rebuild_workstation_controls(self, appearance):
+        if self._workstation_item is None:
+            return
+        responder = self.window.firstResponder()
+        focused = next((name for name, old in self._workstation_controls.items() if old == responder), None)
+        view, controls = self._make_workstation_view(appearance)
+        self._workstation_item.setView_(view)
+        self._workstation_controls = controls
+        if focused is not None:
+            next_control = controls.get(focused)
+            if next_control is None or not next_control.isEnabled():
+                next_control = controls.get("phase", controls.get("Studio"))
+            if next_control is not None and next_control.isEnabled():
+                self.window.makeFirstResponder_(next_control)
 
     @objc.python_method
     def _record_workstation_appearance(self, appearance):
@@ -528,35 +649,68 @@ class NativeAppDelegate(
         appearance = self._workstation_appearance()
         if appearance[:2] == self._workstation_rendering:
             return
-        responder = self.window.firstResponder()
-        focused = next((index for index, old in enumerate(self._workstation_buttons)
-                        if old == responder), None)
-        view, buttons = self._make_workstation_view(appearance)
-        self._workstation_item.setView_(view)
-        self._workstation_buttons = buttons
+        self._rebuild_workstation_controls(appearance)
         self._record_workstation_appearance(appearance)
-        if focused is not None:
-            self.window.makeFirstResponder_(buttons[focused])
         self._update_workstation_bridge()
 
     @objc.python_method
     def _update_workstation_bridge(self):
         if self._workstation_rendering and self._is_workstation_page(self.web_view):
             self.web_view.evaluateJavaScript_completionHandler_(
-                _toolbar_bootstrap(self._workstation_rendering[0]), None
+                _toolbar_bootstrap(self._workstation_rendering[0], self._studio_toolbar_state is not None), None
             )
 
-    def _is_workstation_page(self, view):
-        if view is None or view != self.web_view or not self.frontend_url:
+    @objc.python_method
+    def _matches_workstation_url(self, url):
+        if url is None or not self.frontend_url:
             return False
-        url = view.URL()
-        if url is None:
+        value = str(url.absoluteString())
+        if not _is_local_url(value):
             return False
-        current = urlparse(str(url.absoluteString()))
+        current = urlparse(value)
         expected = urlparse(self.frontend_url)
         return (current.scheme, current.netloc, current.path) == (
             expected.scheme, expected.netloc, expected.path,
         )
+
+    @objc.python_method
+    def _is_workstation_page(self, view):
+        return view is not None and view == self.web_view and self._matches_workstation_url(view.URL())
+
+    @objc.python_method
+    def _set_studio_toolbar_state(self, state):
+        previous = self._studio_toolbar_state
+        if state == previous:
+            return
+        self._studio_toolbar_state = state
+        switched_workspace = state is None or previous is None
+        if not switched_workspace and tuple(dict(state[1])) == tuple(dict(previous[1])):
+            self._workstation_controls["phase"].selectItemWithTitle_(STUDIO_PHASES[state[0]])
+            for action_id, enabled in state[1]:
+                control = self._workstation_controls[action_id]
+                if not enabled and control == self.window.firstResponder():
+                    self.window.makeFirstResponder_(self._workstation_controls["phase"])
+                control.setEnabled_(enabled)
+        else:
+            self._rebuild_workstation_controls(self._workstation_appearance())
+        if switched_workspace:
+            self._update_workstation_bridge()
+
+    def userContentController_didReceiveScriptMessage_(self, controller, message):
+        if (
+            self._terminating or controller != self._studio_toolbar_controller
+            or message.name() != STUDIO_TOOLBAR_HANDLER or not self._is_workstation_page(message.webView())
+        ):
+            return
+        frame = message.frameInfo()
+        if not frame.isMainFrame() or not self._matches_workstation_url(frame.request().URL()):
+            return
+        try:
+            state = _studio_toolbar_snapshot(message.body())
+        except ValueError:
+            LOGGER.debug("Ignored malformed Studio toolbar snapshot")
+            return
+        self._set_studio_toolbar_state(state)
 
     @objc.python_method
     def _forward_studio_gesture(self, event):
@@ -603,11 +757,69 @@ class NativeAppDelegate(
             None,
         )
 
+    @objc.python_method
+    def _run_studio_toolbar_action(self, action_id):
+        if action_id not in STUDIO_ACTIONS or not self._is_workstation_page(self.web_view):
+            return
+        # Return focus to the document when the command opens an editor or dialog.
+        if action_id in {"new-project", "add-marker", "reset-timeline", "panels"}:
+            self.window.makeFirstResponder_(self.web_view)
+        self.web_view.evaluateJavaScript_completionHandler_(
+            f"window.aemStudioToolbar?.run({json.dumps(action_id)})", None
+        )
+
+    def runStudioToolbarAction_(self, sender):
+        if not sender.isEnabled():
+            return
+        action_id = next((name for name, control in self._workstation_controls.items() if control == sender), None)
+        self._run_studio_toolbar_action(action_id)
+
+    def selectStudioToolbarPhase_(self, sender):
+        if (
+            self._studio_toolbar_state is None or sender != self._workstation_controls.get("phase")
+            or not self._is_workstation_page(self.web_view)
+        ):
+            return
+        phase = next((phase for phase, title in STUDIO_PHASES.items() if title == sender.titleOfSelectedItem()), None)
+        if phase is not None:
+            self.web_view.evaluateJavaScript_completionHandler_(
+                f"window.aemStudioToolbar?.setPhase({json.dumps(phase)})", None
+            )
+
+    def newStudioProject_(self, _sender):
+        self._run_studio_toolbar_action("new-project")
+
+    def resetStudioView_(self, _sender):
+        if self._studio_toolbar_state is not None:
+            self._run_studio_toolbar_action("reset-view")
+
+    def resetStudioTimeline_(self, _sender):
+        if self._studio_toolbar_state is not None and self._studio_toolbar_state[2]:
+            self._run_studio_toolbar_action("reset-timeline")
+
+    def validateMenuItem_(self, item):
+        action = item.action()
+        if action == "resetStudioTimeline:":
+            return bool(self._studio_toolbar_state and self._studio_toolbar_state[2]
+                        and self._is_workstation_page(self.web_view))
+        if action == "resetStudioView:":
+            return self._studio_toolbar_state is not None and self._is_workstation_page(self.web_view)
+        if action in ("newStudioProject:", "openWorkstation:"):
+            return self._is_workstation_page(self.web_view)
+        return True
+
+    def webView_didStartProvisionalNavigation_(self, view, _navigation):
+        if view == self.web_view:
+            self._set_studio_toolbar_state(None)
+            for control in self._workstation_controls.values():
+                control.setEnabled_(False)
+
     def webView_didFinishNavigation_(self, view, _navigation):
         if view == self.web_view:
             enabled = self._is_workstation_page(view)
-            for button in self._workstation_buttons:
-                button.setEnabled_(enabled)
+            if self._studio_toolbar_state is None:
+                for control in self._workstation_controls.values():
+                    control.setEnabled_(enabled)
             if enabled:
                 self._update_workstation_bridge()
 
@@ -635,6 +847,12 @@ class NativeAppDelegate(
         )
         app_menu_item.setSubmenu_(app_menu)
 
+        file_menu_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("File", None, "")
+        main_menu.addItem_(file_menu_item)
+        file_menu = NSMenu.alloc().initWithTitle_("File")
+        file_menu.addItemWithTitle_action_keyEquivalent_("New Project…", "newStudioProject:", "n").setTarget_(self)
+        file_menu_item.setSubmenu_(file_menu)
+
         edit_menu_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "Edit", None, ""
         )
@@ -647,6 +865,8 @@ class NativeAppDelegate(
         edit_menu.addItemWithTitle_action_keyEquivalent_("Copy", "copy:", "c")
         edit_menu.addItemWithTitle_action_keyEquivalent_("Paste", "paste:", "v")
         edit_menu.addItemWithTitle_action_keyEquivalent_("Select All", "selectAll:", "a")
+        edit_menu.addItem_(NSMenuItem.separatorItem())
+        edit_menu.addItemWithTitle_action_keyEquivalent_("Reset Timeline…", "resetStudioTimeline:", "").setTarget_(self)
         edit_menu_item.setSubmenu_(edit_menu)
 
         view_menu_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
@@ -664,6 +884,7 @@ class NativeAppDelegate(
             item.setTarget_(self)
             item.setTag_(index)
         view_menu.addItem_(NSMenuItem.separatorItem())
+        view_menu.addItemWithTitle_action_keyEquivalent_("Reset View", "resetStudioView:", "").setTarget_(self)
         view_menu.addItemWithTitle_action_keyEquivalent_(
             "Enter Full Screen", "toggleFullScreen:", "f"
         )
@@ -793,6 +1014,9 @@ class NativeAppDelegate(
 
     def applicationWillTerminate_(self, _notification):
         self._terminating = True
+        if self._studio_toolbar_controller is not None:
+            self._studio_toolbar_controller.removeScriptMessageHandlerForName_(STUDIO_TOOLBAR_HANDLER)
+            self._studio_toolbar_controller = None
         if self._workspace_notification_center is not None:
             self._workspace_notification_center.removeObserver_(self)
             self._workspace_notification_center = None

@@ -1,0 +1,131 @@
+/* Studio's command strip is the browser fallback for the native toolbar. */
+#project-studio .project-studio-header {
+    min-height: 0;
+    padding-block: 0 7px;
+    gap: 7px 12px;
+}
+#project-studio :is(.studio-mode-bar, .studio-project-picker, .studio-view-tools) {
+    gap: 6px;
+}
+#project-studio .studio-phases {
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: #1b2530;
+}
+#project-studio :is(.project-studio-header, .studio-context-bar) .studio-button,
+#project-studio .studio-project-picker select {
+    min-height: 32px;
+    font-size: .83rem;
+    white-space: nowrap;
+}
+#project-studio .studio-phases .studio-button {
+    padding: 3px 8px;
+    min-height: 28px;
+    border-radius: 6px;
+}
+#project-studio .studio-phases img { width: 15px; height: 15px; }
+#project-studio .studio-project-picker select {
+    width: clamp(7rem, 17vw, 14rem);
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+#project-studio .studio-new-primary {
+    background: #d3c4ff;
+    border-color: #e0d6ff;
+    color: #281e3d;
+    font-weight: 720;
+}
+#project-studio .studio-new-primary:hover:enabled { background: #e2d7ff; border-color: #f0eaff; }
+#project-studio .studio-new-plus { font-size: 1.2em; line-height: 1; }
+
+#project-studio .studio-context-bar {
+    gap: 5px 12px;
+    min-height: 32px;
+    margin-block: 0 8px;
+}
+#project-studio :is(.studio-project-actions, .studio-context-commands) {
+    align-items: center;
+    gap: 5px;
+}
+#project-studio .studio-context-commands { display: none; flex-wrap: wrap; }
+#project-studio[data-phase="record"] [data-studio-toolbar-phase="record"],
+#project-studio[data-phase="edit"] [data-studio-toolbar-phase="edit"],
+#project-studio[data-phase="mix"] [data-studio-toolbar-phase="mix"],
+#project-studio[data-phase="export"] [data-studio-toolbar-phase="export"] {
+    display: flex;
+}
+#project-studio .studio-context-commands .studio-button:first-child:not(:disabled) {
+    border-color: #7a8c9c;
+    color: #e2f5fc;
+}
+#project-studio .studio-context-bar .studio-footer {
+    min-height: 0;
+    margin-inline-start: auto;
+    font-size: .8rem;
+}
+#project-studio .studio-live-meter {
+    min-width: 125px;
+    gap: 6px;
+    padding: 2px 0 2px 9px;
+}
+#project-studio .studio-meter-track { height: 4px; }
+
+#project-studio .studio-command-menu { position: relative; }
+#project-studio .studio-command-menu summary { list-style: none; }
+#project-studio .studio-command-menu summary::-webkit-details-marker { display: none; }
+#project-studio .studio-command-menu summary::after { content: "▾"; margin-inline-start: 3px; }
+#project-studio :is(.studio-view-menu, .studio-command-menu)[open] > summary {
+    background: #303e4d;
+    border-color: #7c91a3;
+}
+#project-studio .studio-command-sheet {
+    position: absolute;
+    z-index: 25;
+    inset-block-start: calc(100% + 5px);
+    inset-inline-end: 0;
+    display: grid;
+    gap: 3px;
+    width: max-content;
+    min-width: 100%;
+    padding: 5px;
+    border: 1px solid #536576;
+    border-radius: 8px;
+    background: #222b35;
+    box-shadow: 0 12px 30px #080f18b8;
+}
+#project-studio .studio-command-sheet .studio-button {
+    justify-content: flex-start;
+    border-color: transparent;
+    background: transparent;
+    text-align: start;
+}
+#project-studio .studio-command-sheet .studio-button:hover:enabled,
+#project-studio .studio-command-sheet .studio-button[href]:hover {
+    border-color: #688199;
+    background: #33475b;
+}
+#project-studio .studio-command-sheet .studio-action-list { display: grid; gap: 3px; margin: 0; }
+#project-studio #studio-reset-view { justify-content: flex-start; }
+#project-studio :is(#studio-new-dialog, #studio-reset-dialog) { margin: auto; }
+#project-studio .studio-reset-summary:not(:empty) { margin-top: 10px; color: var(--studio-subtle); }
+#project-studio .studio-reset-status:not(:empty) { margin-top: 10px; color: #ffb6ac; }
+#project-studio #studio-reset-confirm { border-color: #9c625e; color: #ffcec8; background: #4a2d32; }
+#project-studio #studio-reset-confirm:hover:enabled { border-color: #e2a39b; background: #5e373d; }
+
+#project-studio[data-calm="true"] #studio-view-menu { display: revert; }
+#project-studio .studio-stream-feedback:has(> [hidden]) { display: none; }
+html[data-aem-native-studio-toolbar="true"] #project-studio :is(.studio-phases, .studio-new-primary, .studio-context-commands) {
+    display: none;
+}
+
+@media (max-width: 1100px) {
+    #project-studio .studio-project-picker select { width: 7rem; }
+}
+@media (max-width: 760px) {
+    #project-studio .studio-project-picker { justify-content: flex-end; }
+}
+@media (max-width: 550px) {
+    #project-studio .studio-context-bar .studio-footer { order: 1; width: 100%; }
+    #project-studio .studio-live-meter { margin-inline-start: auto; }
+}

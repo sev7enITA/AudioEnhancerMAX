@@ -27,14 +27,14 @@
       "topic": "start",
       "title": "Start a Studio session",
       "panel": "project-studio-panel",
-      "summary": "Open a two-track sample or start a project from your own media.",
+      "summary": "Start a blank project, find commands for each phase, or reset an existing timeline.",
       "steps": [
-        "Open Studio and choose Try sample to learn with bundled media, Import media to start from a file, or New project for an empty session.",
-        "In Edit, use the timeline or the Index to select a clip. Play from the top bar and check the stereo meter.",
-        "Use Export to render a listening copy or prepare a project ZIP for continued editing."
+        "Choose New Project or press Command+N in the macOS app to create an empty project. You can reopen your previous project from the project picker.",
+        "Choose Record, Edit, Mix or Export to see the relevant toolbar commands. In Edit, select a clip and position the playhead inside it to reveal Split Clip.",
+        "Choose Panels → Reset View to restore the default layout and timeline zoom while keeping your edits and playhead. Use Project Actions → Reset Timeline to clear the montage after confirmation. Source files and tracks stay available, and Undo restores the previous edit."
       ],
-      "control": "studio-welcome-sample",
-      "terms": "timeline multitrack audio video"
+      "control": "studio-project-new",
+      "terms": "timeline multitrack audio video empty project reset toolbar phase undo"
     },
     {
       "id": "workspaces",

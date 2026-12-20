@@ -26,6 +26,7 @@
     const layoutNote = document.getElementById('studio-layout-note');
     const mixControls = document.getElementById('studio-mix-controls');
     const view = document.getElementById('studio-view-menu');
+    const menus = [view, ...studio.querySelectorAll('.studio-command-menu')];
     const openCaptions = document.getElementById('studio-open-captions');
     let visible = new Set(phases.edit);
     let floatingCount = 0;
@@ -268,20 +269,38 @@
         enlargePreview.focus();
     });
     dockWidth.addEventListener('input', () => setDockWidth(dockWidth.value));
-    document.getElementById('studio-restore-layout').addEventListener('click', () => {
+    function restorePanelPreset() {
         for (const data of panels.values()) setFloating(data, false, false);
         setDockWidth(310);
         setPhase(studio.dataset.phase);
-    });
+    }
+
+    function reset() {
+        setCalm(false, false);
+        setPreviewEnlarged(false);
+        restorePanelPreset();
+    }
+
+    document.getElementById('studio-restore-layout').addEventListener('click', restorePanelPreset);
     document.addEventListener('pointerdown', event => {
-        if (view.open && !view.contains(event.target)) view.open = false;
+        for (const menu of menus) {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        }
     });
-    view.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !view.open) return;
-        event.preventDefault();
-        view.open = false;
-        view.querySelector('summary').focus();
-    });
+    for (const menu of menus) {
+        menu.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !menu.open) return;
+            event.preventDefault();
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        });
+        menu.addEventListener('toggle', () => {
+            if (!menu.open) return;
+            for (const other of menus) {
+                if (menu !== other) other.open = false;
+            }
+        });
+    }
     window.addEventListener('resize', () => {
         for (const data of panels.values()) {
             if (!data.floating || data.panel.hidden) continue;
@@ -309,7 +328,10 @@
         document.getElementById('studio-project-name').focus();
     });
     document.getElementById('studio-new-cancel').addEventListener('click', () => modal.close());
-    modal.addEventListener('close', () => newProject.focus());
+    modal.addEventListener('close', () => {
+        const returnTarget = newProject.getClientRects().length ? newProject : document.querySelector('#studio-project-menu > summary');
+        returnTarget?.focus();
+    });
 
     function updateProjectState() {
         projectEmpty.hidden = !project.disabled;
@@ -319,5 +341,35 @@
     setDockWidth(preference('dockWidth'));
     setPhase(preference('phase') || 'edit', false);
     setCalm(preference('calm') === 'true', false);
-    window.aemStudioLayout = {setAspect, setPhase, openPanel};
+    const toolbarButtons = [...studio.querySelectorAll('[data-studio-toolbar-target]')].map(button => {
+        const source = studio.querySelector('#' + button.dataset.studioToolbarTarget);
+        const alternate = document.getElementById(button.dataset.studioToolbarUnless);
+        const playLabel = button.hasAttribute('data-studio-toolbar-play-label') ? source.querySelector('[data-studio-play-label]') : null;
+        return {button, source, alternate, playLabel};
+    });
+
+    function unavailable(control) {
+        return control.hidden || control.matches(':disabled') || Boolean(control.closest('[inert]'));
+    }
+
+    function refreshToolbar() {
+        for (const {button, source, alternate, playLabel} of toolbarButtons) {
+            button.disabled = unavailable(source);
+            button.hidden = source.hidden || Boolean(alternate && !unavailable(alternate)) ||
+                (button.disabled && button.hasAttribute('data-studio-toolbar-hide-disabled'));
+            if (playLabel) button.textContent = playLabel.textContent;
+        }
+    }
+
+    const toolbarObserver = new MutationObserver(refreshToolbar);
+    for (const {button, source, alternate, playLabel} of toolbarButtons) {
+        button.addEventListener('click', () => source.click());
+        const options = {attributes: true, attributeFilter: ['disabled', 'hidden', 'inert']};
+        toolbarObserver.observe(source, options);
+        if (alternate) toolbarObserver.observe(alternate, options);
+        if (playLabel) toolbarObserver.observe(playLabel, {childList: true, characterData: true, subtree: true});
+    }
+    toolbarObserver.observe(project, {attributes: true, attributeFilter: ['disabled', 'inert']});
+    refreshToolbar();
+    window.aemStudioLayout = {setAspect, setPhase, openPanel, reset};
 })();

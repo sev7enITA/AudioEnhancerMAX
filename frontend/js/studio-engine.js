@@ -38,6 +38,9 @@
     let playToken = 0;
     let recorder = null;
     let relinkId;
+    let resetTarget = null;
+    let resetSubmitting = false;
+    let newProjectPending = false;
     let reverseTimer;
     let isolationAvailable = false;
     let lastVideo;
@@ -279,6 +282,7 @@
                 if (conflict) {
                     tellsConflict();
                     captions.refresh();
+                    refreshNavigation();
                 }
                 throw error;
             }
@@ -297,6 +301,7 @@
 
     async function showProject(id, discard = false) {
         if (recorder || microphonePending) throw new Error('Stop the recording before switching projects.');
+        if (resetSubmitting) throw new Error('Wait for the timeline reset before switching projects.');
         const transition = ++projectTransition;
         if (!discard) await flush();
         else if (saving) await saving.catch(() => {});
@@ -387,6 +392,15 @@
         renderVideo();
         captions.refresh();
         loadTranscript();
+    }
+
+    function hasTimelineContent() {
+        return Boolean(project && (project.clips.length || project.markers.length || project.captions.length));
+    }
+
+    function refreshResetAction() {
+        const button = el('studio-reset-timeline');
+        if (button) button.disabled = !hasTimelineContent() || conflict || navigating || Boolean(recorder || microphonePending);
     }
 
     function renderAssets() {
@@ -1337,18 +1351,19 @@
         await flush();
     }
 
-    async function changeSavedProject(url, body, selectedAfter) {
+    async function changeSavedProject(url, body, selectedAfter, method = 'POST') {
         if (navigating || recorder || microphonePending) throw new Error('Finish the current Studio operation first.');
         if (captions.hasDraft()) throw new Error('Save or discard the current subtitle edit first.');
         const id = project.id;
         navigating = true;
         stage.inert = true;
+        refreshNavigation();
         try {
             await flush();
             if (project.id !== id) throw new Error('The active project changed. Open the intended project again.');
             const payload = body instanceof FormData ? body : {revision:project.revision, ...body};
             if (payload instanceof FormData) payload.set('revision', project.revision);
-            const revised = await request(url, payload);
+            const revised = await request(url, payload, method);
             if (project.id !== id) return revised;
             project = revised;
             selected = selectedAfter(revised);
@@ -1410,6 +1425,81 @@
         const noRedo = navigating || conflict || !project.can_redo || Boolean(pending.length || saving);
         el('studio-timeline-undo').disabled = el('studio-undo').disabled = el('studio-caption-undo').disabled = noUndo;
         el('studio-timeline-redo').disabled = el('studio-redo').disabled = el('studio-caption-redo').disabled = noRedo;
+        refreshResetAction();
+    }
+
+    function requireTimelineResetReady() {
+        if (recorder || microphonePending) throw new Error('Stop the recording before resetting the timeline.');
+        if (captions.hasDraft()) throw new Error('Save or discard the current subtitle edit before resetting the timeline.');
+        if (conflict) throw new Error('Reload the latest project before resetting the timeline.');
+        if (navigating || activeJob || welcomePending || newProjectPending) {
+            throw new Error('Wait for the current Studio operation to finish, then reset the timeline.');
+        }
+    }
+
+    async function openTimelineReset() {
+        const dialog = el('studio-reset-dialog');
+        if (dialog.open || !hasTimelineContent()) return;
+        const current = project;
+        const transition = projectTransition;
+        requireTimelineResetReady();
+        await flush();
+        if (dialog.open) return;
+        if (current !== project || transition !== projectTransition) {
+            throw new Error('The active project changed. Review the timeline before resetting it.');
+        }
+        requireTimelineResetReady();
+        if (!hasTimelineContent()) return;
+        resetTarget = {project, transition, revision: project.revision, trigger:document.activeElement};
+        const {name, revision, clips, markers, captions:subtitles} = project;
+        const count = (items, label) => `${items.length} ${label}${items.length === 1 ? '' : 's'}`;
+        el('studio-reset-summary').textContent = `${name} · r${revision} · ${count(clips, 'clip')} · ${count(markers, 'marker')} · ${count(subtitles, 'subtitle')}`;
+        el('studio-reset-status').textContent = '';
+        el('studio-reset-confirm').disabled = false;
+        dialog.showModal();
+        el('studio-reset-cancel').focus();
+    }
+
+    async function resetTimeline() {
+        const dialog = el('studio-reset-dialog');
+        if (!dialog.open || !resetTarget || resetSubmitting) return;
+        const confirm = el('studio-reset-confirm');
+        const cancel = el('studio-reset-cancel');
+        const resetStatus = el('studio-reset-status');
+        const target = resetTarget;
+        const targetIsCurrent = () => target.project === project && target.revision === project.revision &&
+            target.transition === projectTransition && !pending.length && !saving;
+        resetStatus.textContent = '';
+        if (!targetIsCurrent()) {
+            confirm.disabled = true;
+            resetStatus.textContent = 'The project changed. Cancel and open Reset Timeline again to review the current revision.';
+            return;
+        }
+        try {
+            requireTimelineResetReady();
+            resetSubmitting = confirm.disabled = cancel.disabled = true;
+            resetStatus.textContent = 'Saving the reset…';
+            await changeSavedProject(location(), {revision:target.revision, label:'Reset timeline',
+                document:asDocument({...project, clips:[], markers:[], captions:[]})}, () => null, 'PUT');
+            seek(0);
+            dialog.close();
+        } catch (error) {
+            resetStatus.textContent = error.status === 409
+                ? 'The project changed in another window. Cancel, reload the project and review the current timeline.'
+                : error.message;
+        } finally {
+            resetSubmitting = cancel.disabled = false;
+            confirm.disabled = conflict || !targetIsCurrent();
+            if (dialog.open) (confirm.disabled ? cancel : confirm).focus();
+        }
+    }
+
+    function resetView() {
+        if (navigating) return;
+        window.aemStudioLayout.reset();
+        el('studio-view-timeline').click();
+        studioTimeline().resetView();
+        tell('Studio view restored.');
     }
 
     async function restoreState(endpoint, parameters) {
@@ -1594,9 +1684,13 @@
         if (recorder || microphonePending) return;
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Microphone recording is unavailable in this runtime.');
         microphonePending = true;
+        refreshResetAction();
         let stream;
         try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
-        finally { microphonePending = false; }
+        finally {
+            microphonePending = false;
+            refreshResetAction();
+        }
         const candidates = ['audio/mp4','audio/webm;codecs=opus','audio/webm'];
         const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
         const chunks = [];
@@ -1613,6 +1707,7 @@
             session.addEventListener('stop', () => {
                 stream.getTracks().forEach(track => track.stop());
                 recorder = null;
+                refreshResetAction();
                 studio.dataset.recording = 'false';
                 el('studio-record-start').disabled = false;
                 el('studio-record-stop').disabled = el('studio-record-stop').hidden = true;
@@ -1627,6 +1722,7 @@
             throw error;
         }
         recorder = session;
+        refreshResetAction();
         studio.dataset.recording = 'true';
         el('studio-record-start').disabled = true;
         el('studio-record-stop').disabled = el('studio-record-stop').hidden = false;
@@ -1636,10 +1732,26 @@
 
     el('studio-project-form').addEventListener('submit', event => {
         event.preventDefault();
+        const submit = event.currentTarget.querySelector('[type=submit]');
         perform(async () => {
-            await flush();
-            const created = await request(path,{name:el('studio-project-name').value.trim()});
-            await addOptionAndOpen(created);
+            if (newProjectPending) return;
+            const message = el('studio-new-status');
+            if (message) message.textContent = '';
+            const name = el('studio-project-name').value.trim();
+            try {
+                if (!name) throw new Error('Enter a project name.');
+                if (recorder || microphonePending) throw new Error('Stop the recording before creating a new project.');
+                if (captions.hasDraft()) throw new Error('Save or discard the current subtitle edit before creating a new project.');
+                newProjectPending = submit.disabled = true;
+                await flush();
+                const created = await request(path, {name});
+                await addOptionAndOpen(created);
+            } catch (error) {
+                if (message) message.textContent = error.message;
+                throw error;
+            } finally {
+                newProjectPending = submit.disabled = false;
+            }
         });
     });
     async function addOptionAndOpen(created) {
@@ -1653,6 +1765,23 @@
         perform(() => showProject(requested));
     });
     const on = (id, handler) => el(id)?.addEventListener('click', () => perform(handler));
+    on('studio-reset-view', resetView);
+    on('studio-reset-timeline', openTimelineReset);
+    on('studio-reset-confirm', resetTimeline);
+    on('studio-reset-cancel', () => { if (!resetSubmitting) el('studio-reset-dialog').close(); });
+    el('studio-reset-dialog')?.addEventListener('cancel', event => {
+        if (resetSubmitting) event.preventDefault();
+    });
+    el('studio-reset-dialog')?.addEventListener('close', () => {
+        const trigger = resetTarget?.trigger;
+        resetTarget = null;
+        const summary = el('studio-project-menu').querySelector('summary');
+        for (const destination of [trigger, summary, el('studio-timeline')]) {
+            if (!destination?.matches(':enabled, [tabindex="0"], summary')) continue;
+            destination.focus({preventScroll:true});
+            if (document.activeElement === destination) break;
+        }
+    });
     on('studio-import', () => el('studio-file-input').click());
     el('studio-welcome-import')?.addEventListener('click', () => el('studio-file-input').click());
     on('studio-welcome-sample', () => startWithFile());

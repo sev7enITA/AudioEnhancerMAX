@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/static/css/workspace-dock.css">
     <link rel="stylesheet" href="/static/css/studio-home.css">
     <link rel="stylesheet" href="/static/css/desktop-console.css">
+    <link rel="stylesheet" href="/static/css/studio-context-toolbar.css">
     <link rel="icon" href="/static/img/audioenhancermax-logo.png" type="image/png">
 </head>
 <body>
@@ -1078,8 +1079,9 @@
                                 </fieldset>
                                 <label class="studio-range">Dock width <input type="range" id="studio-dock-width" min="260" max="480" step="10" value="310"></label>
                                 <label class="studio-inline"><input type="checkbox" id="studio-context-tips" checked> Contextual tips</label>
-                                <button type="button" class="studio-button" id="studio-restore-layout">Restore preset</button>
-                                <button type="button" class="studio-button" id="studio-shortcuts-action">Keyboard shortcuts</button>
+                                <button type="button" class="studio-button" id="studio-reset-view">Reset View</button>
+                                <button type="button" class="studio-button" id="studio-restore-layout">Restore Panel Preset</button>
+                                <button type="button" class="studio-button" id="studio-shortcuts-action">Keyboard Shortcuts</button>
                             </div>
                         </details>
                     </div>
@@ -1088,24 +1090,60 @@
                 <div class="studio-project-picker">
                     <label for="studio-project-select" class="sr-only">Open a project</label>
                     <select id="studio-project-select"><option value="">Open a project</option></select>
-                    <button id="studio-project-new" type="button" class="studio-button">New project</button>
-                    <button id="studio-project-bundle" type="button" class="studio-button">Open project ZIP</button>
+                    <button id="studio-project-new" type="button" class="studio-button studio-new-primary" aria-haspopup="dialog" aria-controls="studio-new-dialog">
+                        <span class="studio-new-plus" aria-hidden="true">+</span> New Project
+                    </button>
+                    <details class="studio-command-menu" id="studio-project-menu">
+                        <summary class="studio-button">Project Actions</summary>
+                        <div class="studio-command-sheet">
+                            <button id="studio-project-bundle" type="button" class="studio-button">Open Project ZIP</button>
+                            <button type="button" class="studio-button" id="studio-reset-timeline" aria-haspopup="dialog" aria-controls="studio-reset-dialog" disabled>Reset Timeline…</button>
+                        </div>
+                    </details>
                     <input id="studio-bundle-input" type="file" accept=".zip,application/zip" aria-label="Choose a Studio project package" hidden>
                 </div>
             </header>
 
             <div class="studio-context-bar">
                 <div class="studio-project-actions">
-                    <button type="button" class="studio-button" id="studio-import">Import media</button>
-                    <button type="button" class="studio-button" id="studio-use-current">Use open file</button>
-                    <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
-                    <button type="button" class="studio-button" id="studio-dub-open" disabled>Dub scene</button>
-                    <button type="button" class="studio-button" id="studio-generate-effect">Generate effect</button>
-                    <button type="button" class="studio-button" id="studio-compare-revisions" disabled>Compare revisions</button>
-                    <div id="studio-mix-stream-controls" class="studio-action-list">
-                        <button type="button" class="studio-button" id="studio-mix-stream" disabled>Stream mix preview</button>
-                        <button type="button" class="studio-button" data-preview-stop hidden>Stop mix preview</button>
-                        <a class="studio-button" data-preview-evidence hidden>Mix streaming report</a>
+                    <div class="studio-context-commands" data-studio-toolbar-phase="record" role="group" aria-label="Recording commands">
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-import">Import Media</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-record-start">Record Mic</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-record-stop">Stop Recording</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-add-track">Add Track</button>
+                    </div>
+                    <div class="studio-context-commands" data-studio-toolbar-phase="edit" role="group" aria-label="Editing commands">
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-split" data-studio-toolbar-hide-disabled>Split Clip</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-add-track" data-studio-toolbar-unless="studio-split">Add Track</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-add-marker">Add Marker</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-timeline-undo">Undo</button>
+                    </div>
+                    <div class="studio-context-commands" data-studio-toolbar-phase="mix" role="group" aria-label="Mixing commands">
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-play" data-studio-toolbar-play-label>Play</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-stop">Stop</button>
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-mix-stream">Stream Mix Preview</button>
+                    </div>
+                    <div class="studio-context-commands" data-studio-toolbar-phase="export" role="group" aria-label="Export commands">
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-export">Render Audio</button>
+                    </div>
+                    <details class="studio-command-menu" id="studio-tools-menu">
+                        <summary class="studio-button">Studio Tools</summary>
+                        <div class="studio-command-sheet">
+                            <button type="button" class="studio-button" id="studio-import">Import media</button>
+                            <button type="button" class="studio-button" id="studio-use-current">Use open file</button>
+                            <button type="button" class="studio-button" id="studio-compose-dialogue">Compose dialogue</button>
+                            <button type="button" class="studio-button" id="studio-dub-open" disabled>Dub scene</button>
+                            <button type="button" class="studio-button" id="studio-generate-effect">Generate effect</button>
+                            <button type="button" class="studio-button" id="studio-compare-revisions" disabled>Compare revisions</button>
+                            <div id="studio-mix-stream-controls" class="studio-action-list">
+                                <button type="button" class="studio-button" id="studio-mix-stream" disabled>Stream mix preview</button>
+                                <button type="button" class="studio-button" data-preview-stop hidden>Stop mix preview</button>
+                                <a class="studio-button" data-preview-evidence hidden>Mix streaming report</a>
+                            </div>
+                        </div>
+                    </details>
+                    <div class="studio-stream-feedback" aria-live="polite">
+                        <button type="button" class="studio-button" data-studio-toolbar-target="studio-mix-stream-controls [data-preview-stop]" hidden>Stop Mix Preview</button>
                     </div>
                 </div>
                 <div class="studio-footer">
@@ -1195,7 +1233,7 @@
                             <header class="studio-surface-head studio-timeline-toolbar">
                                 <div class="studio-timeline-heading">
                                     <div class="studio-edit-command-group studio-edit-primary" role="group" aria-label="Clip editing">
-                                        <button type="button" class="studio-button" id="studio-split" aria-keyshortcuts="S B">Split</button>
+                                        <button type="button" class="studio-button" id="studio-split" aria-keyshortcuts="S B" disabled>Split</button>
                                         <button type="button" class="studio-button" id="studio-clip-cut" aria-keyshortcuts="Meta+X Control+X" disabled>Cut</button>
                                         <button type="button" class="studio-button" id="studio-clip-copy" aria-keyshortcuts="Meta+C Control+C" disabled>Copy</button>
                                         <button type="button" class="studio-button" id="studio-clip-paste" aria-keyshortcuts="Meta+V Control+V" disabled>Paste</button>
@@ -1962,13 +2000,25 @@
 
             <dialog id="studio-new-dialog" class="studio-dialog" aria-labelledby="studio-new-title">
                 <form id="studio-project-form">
-                    <h2 id="studio-new-title">New project</h2>
+                    <h2 id="studio-new-title">New Project</h2>
                     <label class="studio-range">Project name <input type="text" id="studio-project-name" required maxlength="80" autocomplete="off"></label>
+                    <p id="studio-new-status" class="studio-reset-status" role="status"></p>
                     <div class="studio-inline">
                         <button type="button" class="studio-button" id="studio-new-cancel">Cancel</button>
                         <button type="submit" class="studio-button studio-primary">Create project</button>
                     </div>
                 </form>
+            </dialog>
+
+            <dialog id="studio-reset-dialog" class="studio-dialog" aria-labelledby="studio-reset-title" aria-describedby="studio-reset-description studio-reset-summary">
+                <h2 id="studio-reset-title">Reset Timeline?</h2>
+                <p id="studio-reset-description">Remove the current clips, markers and subtitles. Source media, tracks and earlier revisions stay available. You can undo this reset.</p>
+                <p id="studio-reset-summary" class="studio-reset-summary"></p>
+                <p id="studio-reset-status" class="studio-reset-status" role="status"></p>
+                <div class="studio-inline">
+                    <button type="button" class="studio-button" id="studio-reset-cancel" autofocus>Cancel</button>
+                    <button type="button" class="studio-button" id="studio-reset-confirm">Reset Timeline</button>
+                </div>
             </dialog>
 
             <dialog id="studio-shortcuts" class="studio-dialog" aria-labelledby="studio-shortcuts-title">
@@ -3144,6 +3194,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-comparison.js"></script>
 <script src="/static/js/studio-timeline-values.js"></script>
 <script src="/static/js/studio-engine.js"></script>
+<script src="/static/js/studio-context-toolbar.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/studio-home-evidence.js"></script>
 <script src="/static/js/usage-profile.js"></script>

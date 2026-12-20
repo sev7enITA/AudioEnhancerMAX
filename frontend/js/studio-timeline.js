@@ -38,6 +38,7 @@
     const rangeOut = byId('studio-edit-out');
     const exactPlayhead = byId('studio-edit-playhead');
     const pasteTrack = byId('studio-edit-track');
+    const splitButton = byId('studio-split');
     const cutButton = byId('studio-clip-cut');
     const copyButton = byId('studio-clip-copy');
     const pasteButton = byId('studio-clip-paste');
@@ -126,6 +127,7 @@
     function setPlayhead(seconds) {
         if (!Number.isFinite(seconds)) return;
         playheadTime = clamp(seconds, 0, duration);
+        updateSplitButton();
         if (exactPlayhead && document.activeElement !== exactPlayhead) {
             exactPlayhead.value = project ? (pendingPlacement ?? playheadTime).toFixed(4) : '';
         }
@@ -545,9 +547,18 @@
         emit('select', {clipId});
     }
 
+    function canSplit(clip) {
+        return Boolean(clip && playheadTime >= clip.start + MIN_CLIP_SECONDS && playheadTime <= clipEnd(clip) - MIN_CLIP_SECONDS);
+    }
+
+    function updateSplitButton(clip = project?.clips.find(item => item.id === selectedId)) {
+        const disabled = !canSplit(clip);
+        if (splitButton && splitButton.disabled !== disabled) splitButton.disabled = disabled;
+    }
+
     function split() {
         const clip = project?.clips.find(item => item.id === selectedId);
-        if (!clip || playheadTime < clip.start + MIN_CLIP_SECONDS || playheadTime > clipEnd(clip) - MIN_CLIP_SECONDS) {
+        if (!canSplit(clip)) {
             emit('notice', {message: 'Place the playhead inside a selected clip to split it.'});
             return;
         }
@@ -605,7 +616,9 @@
     function refreshEditControls() {
         const range = selectedRange();
         const clip = range?.clip;
-        const selected = project?.clips.some(item => item.id === selectedId) ?? false;
+        const selectedClip = project?.clips.find(item => item.id === selectedId);
+        const selected = Boolean(selectedClip);
+        updateSplitButton(selectedClip);
         if (rangeIn) rangeIn.disabled = !selected;
         if (rangeOut) rangeOut.disabled = !selected;
         if (clearRange) clearRange.disabled = !selected || !(rangeIn?.value || rangeOut?.value ||
@@ -938,6 +951,22 @@
     function fitZoom() {
         gestureZoom = null;
         applyZoom(1, centerOffset(), true);
+    }
+
+    function resetView() {
+        if (drag) {
+            const {pointerId} = drag;
+            endDrag({pointerId}, true);
+            if (viewport.hasPointerCapture(pointerId)) viewport.releasePointerCapture(pointerId);
+        }
+        dismissContextMenu();
+        pendingPlacement = null;
+        chosenTrack = null;
+        select(null);
+        resetRange();
+        if (exactPlayhead) exactPlayhead.value = project ? playheadTime.toFixed(4) : '';
+        fitZoom();
+        viewport.scrollTop = 0;
     }
 
     function stepZoom(factor) {
@@ -1372,7 +1401,7 @@
     }
 
     window.aemStudioTimeline = {
-        setProject, setPlayhead, setSelection, split, commands, nativeGesture, reveal,
+        setProject, setPlayhead, setSelection, split, commands, nativeGesture, reveal, resetView,
         matchesPaletteShortcut: event => keyFor(event) === shortcuts.palette,
         duration: () => duration,
         inspect: () => ({clipId: selectedId, time: playheadTime}),
