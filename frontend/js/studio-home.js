@@ -8,67 +8,8 @@
     const transcribeButton = document.getElementById('studio-home-transcribe');
     const dateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'});
     const welcome = document.getElementById('studio-welcome');
-    const inspector = document.getElementById('credentials-inspector');
-    const preview = document.getElementById('studio-home-preview');
-    const signal = home.querySelector('.studio-home-signal');
-    const previewPlay = document.getElementById('studio-home-play');
-    const previewLabel = document.getElementById('studio-home-play-label');
-    const previewPosition = document.getElementById('studio-home-position');
-    const previewTime = document.getElementById('studio-home-time');
-    const previewStatus = document.getElementById('studio-home-preview-status');
-    const sampleDuration = Number(previewPosition.max);
     let requestId = 0;
     let opening = false;
-
-    function previewUnavailable() {
-        previewStatus.textContent = 'The sample could not be played.';
-        previewStatus.hidden = false;
-    }
-
-    function syncPreview() {
-        const duration = Number.isFinite(preview.duration) && preview.duration > 0
-            ? preview.duration : sampleDuration;
-        const elapsed = Math.floor(preview.currentTime);
-        const total = Math.floor(duration);
-        const clock = seconds => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-        previewPosition.max = duration;
-        previewPosition.value = preview.currentTime;
-        previewPosition.disabled = preview.readyState < 1;
-        previewTime.textContent = `${clock(elapsed)} / ${clock(total)}`;
-        signal.style.setProperty('--sample-position', `${100 * preview.currentTime / duration}%`);
-        const playing = !preview.paused && !preview.ended;
-        const label = playing ? 'Pause sample' : 'Play sample';
-        previewLabel.textContent = label;
-        previewPlay.setAttribute('aria-label', label);
-        previewPlay.toggleAttribute('data-playing', playing);
-    }
-
-    previewPlay.addEventListener('click', async () => {
-        if (!preview.paused) {
-            preview.pause();
-            return;
-        }
-        try {
-            previewStatus.hidden = true;
-            if (preview.ended) preview.currentTime = 0;
-            await preview.play();
-            signal.setAttribute('data-started', '');
-        } catch (error) {
-            if (error.name !== 'AbortError') previewUnavailable();
-        }
-    });
-    previewPosition.addEventListener('input', () => { preview.currentTime = Number(previewPosition.value); });
-    ['loadedmetadata', 'timeupdate', 'play', 'pause', 'ended'].forEach(event =>
-        preview.addEventListener(event, syncPreview));
-    preview.addEventListener('error', previewUnavailable);
-
-    function pauseHiddenPreview() {
-        if (!home.classList.contains('active') || welcome.hidden || inspector.open) preview.pause();
-    }
-
-    const visibility = new MutationObserver(pauseHiddenPreview);
-    visibility.observe(welcome, {attributes: true, attributeFilter: ['hidden']});
-    inspector.addEventListener('toggle', pauseHiddenPreview);
 
     function showStatus(message) {
         status.textContent = message;
@@ -115,7 +56,6 @@
     async function refresh() {
         if (opening) return;
         const request = ++requestId;
-        sample.hidden = true;
         retry.hidden = true;
         showStatus('Loading projects…');
         try {
@@ -125,7 +65,6 @@
             if (!Array.isArray(projects)) throw new Error('Projects could not be loaded.');
             if (request !== requestId || opening) return;
             list.replaceChildren(...projects.slice(0, 6).map(projectRow));
-            sample.hidden = projects.length > 0;
             showStatus(projects.length ? '' : 'No projects yet.');
         } catch {
             if (request !== requestId || opening) return;
@@ -158,7 +97,6 @@
     });
     syncTranscribeAvailability();
     document.addEventListener('aem:panel', ({detail}) => {
-        pauseHiddenPreview();
         if (detail.panel === home.id && !welcome.hidden) void refresh();
     });
     document.getElementById('close-studio-source').addEventListener('click', () => {

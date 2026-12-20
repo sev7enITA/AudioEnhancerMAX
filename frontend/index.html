@@ -207,56 +207,36 @@
     <!-- --- AUDIO WORKSPACE --- -->
     <div class="panel active" id="upload-panel">
         <section class="studio-welcome" id="studio-welcome" aria-labelledby="studio-welcome-title">
-            <section class="studio-home-import" aria-labelledby="studio-home-signal-title">
+            <header class="studio-home-header">
+                <h1 id="studio-welcome-title" tabindex="-1">Home</h1>
+                <label class="studio-home-profile" for="studio-home-profile">
+                    <img src="/static/img/icons/controls.svg" alt="">
+                    <span>Usage profile</span>
+                    <select id="studio-home-profile" data-usage-profile-select>
+                        <option value="all">All tools</option>
+                        <option value="creator">Creator / Podcast</option>
+                        <option value="studio">Studio / Editing</option>
+                        <option value="verification">Verification / Custody</option>
+                    </select>
+                </label>
+            </header>
+            <section class="studio-home-import" aria-labelledby="studio-home-import-title">
                 <div class="studio-home-import-content">
-                    <div>
-                        <h2 id="studio-welcome-title" tabindex="-1">Open a recording</h2>
-                        <p id="studio-home-import-hint">Drop audio or video here.</p>
+                    <div class="studio-home-import-heading">
+                        <span class="studio-home-import-icon" aria-hidden="true"><img src="/static/img/icons/workspace-import.svg" alt=""></span>
+                        <div>
+                            <h2 id="studio-home-import-title">Open a recording</h2>
+                            <p id="studio-home-import-hint">Drop audio or video here to start working locally.</p>
+                        </div>
                     </div>
                     <div class="studio-home-import-actions">
-                        <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">
-                            <img src="/static/img/icons/workspace-import.svg" alt="">
-                            <strong>Import media</strong>
-                            <span class="studio-home-chevron" aria-hidden="true"></span>
-                        </button>
+                        <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">Import media</button>
                         <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
                         <button class="studio-home-transcribe" id="studio-home-transcribe" type="button">
-                            <img src="/static/img/icons/file-report.svg" alt=""> Transcribe
+                            <img src="/static/img/icons/workspace-transcribe.svg" alt=""> Transcribe
                         </button>
                     </div>
                 </div>
-                <header class="studio-home-signal-head">
-                    <div class="studio-home-signal-label">
-                        <img src="/static/img/icons/workspace-clean.svg" alt="">
-                        <h1 id="studio-home-signal-title" tabindex="-1">Signal monitor</h1>
-                    </div>
-                    <span class="studio-home-source-tag">Sample · 24 kHz mono</span>
-                </header>
-                <figure class="studio-home-signal">
-                    <div class="studio-home-spectrum">
-                        <div class="studio-home-signal-image">
-                            <img src="/static/img/studio-sample-signal.webp" alt="Waveform and frequency spectrum of the bundled audio sample over 11 seconds.">
-                            <span class="studio-home-playhead" aria-hidden="true"></span>
-                        </div>
-                        <div class="studio-home-frequency" aria-hidden="true">
-                            <span>12 kHz</span><span>2 kHz</span><span>300 Hz</span><span>40 Hz</span>
-                        </div>
-                    </div>
-                    <figcaption class="studio-home-scale">
-                        <span>00:00</span><span>00:03</span><span>00:06</span><span>00:09</span><span>00:11</span>
-                    </figcaption>
-                </figure>
-                <div class="studio-home-transport" aria-label="Sample playback" role="group">
-                    <audio id="studio-home-preview" preload="none" src="/static/media/studio-sample.wav" hidden></audio>
-                    <button class="studio-home-play" id="studio-home-play" type="button" aria-label="Play sample">
-                        <span class="studio-play-glyph" aria-hidden="true"></span>
-                        <span id="studio-home-play-label">Play sample</span>
-                    </button>
-                    <label class="sr-only" for="studio-home-position">Sample playback position</label>
-                    <input type="range" id="studio-home-position" min="0" max="11" step="0.05" value="0" disabled>
-                    <output id="studio-home-time" aria-label="Sample elapsed time" aria-live="off">00:00 / 00:11</output>
-                </div>
-                <p id="studio-home-preview-status" role="status" hidden></p>
             </section>
             <section class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
                 <h2 id="studio-home-workflows-heading">Workflows</h2>
@@ -283,15 +263,84 @@
                 </div>
             </section>
             <section class="studio-home-recent" id="studio-recent" aria-labelledby="studio-recent-heading">
-                <h2 id="studio-recent-heading">Recent projects</h2>
-                <ul id="studio-recent-projects"></ul>
+                <h2 id="studio-recent-heading"><img src="/static/img/icons/activity-history.svg" alt=""> Recent projects</h2>
                 <p id="studio-home-status" role="status">Loading projects…</p>
-                <button class="studio-home-sample" id="open-workspace-sample" type="button" hidden>
+                <ul id="studio-recent-projects"></ul>
+                <button class="studio-home-sample" id="open-workspace-sample" type="button">
                     <span class="studio-home-sample-mark" aria-hidden="true"><img src="/static/img/icons/workspace-compare.svg" alt=""></span>
-                    <span><strong>Open sample</strong><small>Two tracks, ready to edit.</small></span>
+                    <span><strong>Open sample project</strong><small>Two tracks, ready to edit.</small></span>
                     <span class="studio-home-chevron" aria-hidden="true"></span>
                 </button>
                 <button class="btn btn-sm btn-secondary" id="studio-recent-retry" type="button" hidden>Try again</button>
+            </section>
+            <section class="studio-home-evidence" id="studio-home-evidence" aria-labelledby="studio-home-evidence-title">
+                <header class="studio-home-evidence-head">
+                    <div class="studio-home-evidence-title">
+                        <img src="/static/img/icons/content-credentials.svg" alt="">
+                        <h2 id="studio-home-evidence-title">Sample evidence</h2>
+                        <span class="studio-home-source-tag" id="studio-home-source-tag" hidden></span>
+                    </div>
+                    <div class="studio-home-tour-actions">
+                        <button class="studio-home-secondary" id="studio-home-tour-play" type="button" hidden>Start tour</button>
+                        <button class="studio-home-secondary" id="studio-home-tour-skip" type="button" aria-label="Skip sample tour" aria-controls="studio-home-evidence-body">Skip</button>
+                        <button class="studio-home-secondary" id="studio-home-tour-reopen" type="button" aria-controls="studio-home-evidence-body" hidden>Explore sample</button>
+                    </div>
+                </header>
+                <div id="studio-home-evidence-body">
+                    <div class="studio-home-evidence-state">
+                        <p id="studio-home-evidence-status" role="status">Checking the bundled WAV…</p>
+                        <button class="studio-home-secondary" id="studio-home-evidence-retry" type="button" hidden>Retry</button>
+                    </div>
+                    <div class="studio-home-evidence-content" id="studio-home-evidence-content" hidden>
+                        <div class="studio-home-figure">
+                            <figure class="studio-home-signal">
+                                <div class="studio-home-wave">
+                                    <svg id="studio-home-wave" viewBox="0 0 640 74" preserveAspectRatio="none" aria-hidden="true"></svg>
+                                    <div id="studio-home-marker-ticks" aria-hidden="true"></div>
+                                    <span class="studio-home-selection" aria-hidden="true"></span>
+                                    <span class="studio-home-playhead" aria-hidden="true"></span>
+                                </div>
+                                <figcaption class="studio-home-scale">
+                                    <span class="sr-only">Measured peak waveform of the bundled audio sample.</span>
+                                    <span aria-hidden="true">00:00</span>
+                                    <span id="studio-home-scale-middle" aria-hidden="true"></span>
+                                    <span id="studio-home-scale-end" aria-hidden="true"></span>
+                                </figcaption>
+                            </figure>
+                            <div class="studio-home-markers" id="studio-home-markers" aria-label="Sample markers" role="group"></div>
+                            <div class="studio-home-transport" aria-label="Sample playback" role="group">
+                                <audio id="studio-home-preview" preload="none" hidden></audio>
+                                <button class="studio-home-play studio-home-secondary" id="studio-home-play" type="button">
+                                    <span class="studio-play-glyph" aria-hidden="true"></span>
+                                    <span id="studio-home-play-label">Play sample</span>
+                                </button>
+                                <label class="sr-only" for="studio-home-position">Sample playback position</label>
+                                <input type="range" id="studio-home-position" min="0" max="1" step="0.01" value="0" disabled>
+                                <output id="studio-home-time" aria-label="Sample elapsed time" aria-live="off"></output>
+                            </div>
+                            <p id="studio-home-preview-status" role="status" hidden></p>
+                        </div>
+                        <div class="studio-home-readout">
+                            <div class="studio-home-focus" aria-live="polite" aria-atomic="true">
+                                <strong id="studio-home-marker-title"></strong>
+                                <p id="studio-home-marker-detail"></p>
+                            </div>
+                            <dl class="studio-home-metrics">
+                                <div data-evidence-field="levels">
+                                    <dt>Sample peak</dt><dd id="studio-home-peak"></dd>
+                                </div>
+                                <div data-evidence-field="levels">
+                                    <dt>Full-scale samples</dt><dd id="studio-home-full-scale"></dd>
+                                </div>
+                                <div class="studio-home-fingerprint" data-evidence-field="integrity">
+                                    <dt>SHA-256 <span class="studio-home-match"><img src="/static/img/icons/check.svg" alt=""> WAV matched</span></dt>
+                                    <dd><code id="studio-home-digest" tabindex="0"></code></dd>
+                                    <dd><button class="studio-home-secondary" id="studio-home-copy-digest" type="button">Copy checksum</button></dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
             </section>
         </section>
         <div id="studio-session" class="studio-session" hidden>
@@ -3057,6 +3106,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-timeline-values.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
+<script src="/static/js/studio-home-evidence.js"></script>
 <script src="/static/js/usage-profile.js"></script>
 <script src="/static/js/companion.js"></script>
 <script src="/static/js/music-assistant.js?v=1"></script>

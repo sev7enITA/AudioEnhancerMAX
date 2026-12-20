@@ -9,6 +9,20 @@
   },
   "guides": [
     {
+      "id": "home-sample-evidence",
+      "topic": "start",
+      "title": "Explore sample evidence from Home",
+      "panel": "upload-panel",
+      "summary": "Use Home to reopen work or inspect the bundled WAV with markers, signal measurements and a checksum.",
+      "steps": [
+        "Use Import media or open a recent project. Choose a Usage profile to highlight the workflows you use most.",
+        "In Sample evidence, select a timestamped marker to inspect its waveform position and measurement. Choose Checksum to see and copy the SHA-256 calculated from the bundled WAV.",
+        "Select Start tour for guided highlights or Play sample to listen. Skip collapses the sample panel and remembers your choice. Explore sample opens it again."
+      ],
+      "control": "studio-home-profile",
+      "terms": "recent projects clean edit verify onboarding waveform markers local integrity sha-256 peak"
+    },
+    {
       "id": "first-studio-edit",
       "topic": "start",
       "title": "Start a Studio session",
