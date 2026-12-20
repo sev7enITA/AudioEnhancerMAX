@@ -91,6 +91,7 @@
 }
 
 .studio-explore-panel {
+    container: studio-explore / inline-size;
     min-width: 0;
     min-height: min(390px, var(--studio-timeline-height));
     background: #1a2329;
@@ -192,7 +193,7 @@
 
 .studio-analysis-metrics {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1px;
     margin: 0 0 14px;
     border: 1px solid #536973;
@@ -282,6 +283,10 @@
     height: 10px;
     border: 1px solid #93a6ae;
     border-radius: 2px;
+}
+
+@container studio-explore (max-width: 485px) {
+    .studio-analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 520px) {
