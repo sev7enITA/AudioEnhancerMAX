@@ -27,11 +27,12 @@ test('reopening the credentials panel preserves progress and prevents duplicate 
   const fetch = (_url, options) => options.method === 'POST'
     ? new Promise(resolve => { pending.push(resolve); })
     : Promise.resolve({ok: true, json: async () => ({inspect: true, sign: true})});
+  const window = {};
   vm.runInNewContext(fs.readFileSync('frontend/js/content-credentials.js', 'utf8'), {
-    document: {getElementById: element}, state, fetch,
+    window, document: {getElementById: element}, state, fetch,
     readApiError: async () => 'Signing request interrupted',
   });
-  await setImmediate();
+  await window.aemCredentialsReady;
 
   const panel = element('credentials-export');
   const button = element('credentials-export-button');
