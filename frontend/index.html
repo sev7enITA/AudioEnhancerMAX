@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/static/css/desktop-shell.css">
     <link rel="stylesheet" href="/static/css/project-studio.css">
     <link rel="stylesheet" href="/static/css/studio-timeline.css">
+    <link rel="stylesheet" href="/static/css/studio-explore.css">
     <link rel="stylesheet" href="/static/css/tool-panels.css">
     <link rel="stylesheet" href="/static/css/glass-workspace.css">
     <link rel="stylesheet" href="/static/css/workspace-dock.css">
@@ -1083,58 +1084,120 @@
                         </div>
                     </section>
 
-                    <section class="studio-surface studio-timeline-panel" aria-labelledby="studio-timeline-title">
-                        <header class="studio-surface-head studio-timeline-toolbar">
-                            <div class="studio-timeline-heading">
-                                <h2 id="studio-timeline-title">Timeline</h2>
-                                <div class="studio-edit-command-group studio-edit-primary" role="group" aria-label="Clip editing">
-                                    <button type="button" class="studio-button" id="studio-split" aria-keyshortcuts="S B">Split</button>
-                                    <button type="button" class="studio-button" id="studio-clip-cut" aria-keyshortcuts="Meta+X Control+X" disabled>Cut</button>
-                                    <button type="button" class="studio-button" id="studio-clip-copy" aria-keyshortcuts="Meta+C Control+C" disabled>Copy</button>
-                                    <button type="button" class="studio-button" id="studio-clip-paste" aria-keyshortcuts="Meta+V Control+V" disabled>Paste</button>
-                                </div>
-                                <div class="studio-edit-command-group" role="group" aria-label="Edit history">
-                                    <button type="button" class="studio-button" id="studio-timeline-undo" aria-keyshortcuts="Meta+Z Control+Z" disabled>Undo</button>
-                                    <button type="button" class="studio-button" id="studio-timeline-redo" aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z" disabled>Redo</button>
-                                </div>
+                    <section class="studio-surface studio-timeline-panel" aria-label="Studio project views">
+                        <div class="studio-view-strip">
+                            <div class="studio-view-tabs" role="tablist" aria-label="Project view">
+                                <button type="button" class="studio-view-tab" id="studio-view-timeline" role="tab" aria-selected="true" aria-controls="studio-timeline-view">
+                                    <span class="studio-view-icon" data-icon="timeline" aria-hidden="true"></span>Timeline
+                                </button>
+                                <button type="button" class="studio-view-tab" id="studio-view-index" role="tab" aria-selected="false" aria-controls="studio-index-view" tabindex="-1">
+                                    <span class="studio-view-icon" data-icon="index" aria-hidden="true"></span>Index
+                                </button>
+                                <button type="button" class="studio-view-tab" id="studio-view-analysis" role="tab" aria-selected="false" aria-controls="studio-analysis-view" tabindex="-1">
+                                    <span class="studio-view-icon" data-icon="analysis" aria-hidden="true"></span>Analysis
+                                </button>
                             </div>
-                            <div class="studio-timeline-command-bar">
-                                <div class="studio-edit-command-group studio-edit-secondary" role="group" aria-label="Timeline items">
-                                    <button type="button" class="studio-button" id="studio-add-track">Add track</button>
-                                    <button type="button" class="studio-button" id="studio-add-marker" aria-haspopup="dialog" aria-controls="studio-marker-dialog">Add marker</button>
-                                    <button type="button" class="studio-button" id="studio-markers-open" aria-haspopup="dialog" aria-controls="studio-marker-dialog">Markers</button>
-                                    <button type="button" class="studio-button" id="studio-add-scene" aria-label="Add scene marker">Scene</button>
-                                    <button type="button" class="studio-button" id="studio-open-captions" aria-controls="studio-caption-panel" data-tip="Open subtitles beside the timeline. Right-click a subtitle for actions on that cue.">Subtitles</button>
-                                </div>
-                            </div>
-                            <div class="studio-timeline-precision" role="group" aria-label="Precision editing">
-                                <div class="studio-edit-times" role="group" aria-label="Clip range, in timeline seconds">
-                                    <label for="studio-edit-in">In <input id="studio-edit-in" type="number" step="0.0001" min="0" max="7200" placeholder="Whole" aria-label="Range in, seconds" aria-describedby="studio-edit-status"></label>
-                                    <label for="studio-edit-out">Out <input id="studio-edit-out" type="number" step="0.0001" min="0" max="7200" placeholder="Whole" aria-label="Range out, seconds" aria-describedby="studio-edit-status"></label>
-                                    <button type="button" class="studio-button" id="studio-range-clear" aria-label="Clear In and Out points" disabled>Clear</button>
-                                </div>
-                                <div class="studio-edit-placement" role="group" aria-label="Paste placement">
-                                    <label for="studio-edit-playhead">Playhead <input id="studio-edit-playhead" type="number" step="0.0001" min="0" max="7200" value="0" aria-label="Playhead, seconds"></label>
-                                    <label for="studio-edit-track">Paste to <select id="studio-edit-track"><option value="">Current track</option></select></label>
-                                </div>
-                            </div>
-                            <div class="studio-timeline-footer">
-                                <output id="studio-edit-status" role="status" aria-live="polite">Select a clip to edit.</output>
-                                <div class="studio-inline studio-timeline-options">
-                                    <label class="studio-inline">BPM <input id="studio-bpm" type="number" min="30" max="300" step="1"></label>
-                                    <label class="studio-inline"><input id="studio-snap" type="checkbox" checked> Snap</label>
-                                    <div class="studio-zoom-controls" role="group" aria-label="Timeline zoom">
-                                        <button type="button" class="studio-button" id="studio-zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
-                                        <input id="studio-zoom" type="range" min="0.25" max="4" step="0.01" value="1" aria-label="Timeline zoom">
-                                        <button type="button" class="studio-button" id="studio-zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
-                                        <button type="button" class="studio-button" id="studio-zoom-fit" title="Fit project (0)">Fit</button>
-                                        <span id="studio-zoom-percent" aria-hidden="true">100%</span>
+                            <span id="studio-explore-revision" class="studio-explore-revision" hidden></span>
+                        </div>
+                        <div id="studio-timeline-view" role="tabpanel" aria-labelledby="studio-view-timeline">
+                            <header class="studio-surface-head studio-timeline-toolbar">
+                                <div class="studio-timeline-heading">
+                                    <div class="studio-edit-command-group studio-edit-primary" role="group" aria-label="Clip editing">
+                                        <button type="button" class="studio-button" id="studio-split" aria-keyshortcuts="S B">Split</button>
+                                        <button type="button" class="studio-button" id="studio-clip-cut" aria-keyshortcuts="Meta+X Control+X" disabled>Cut</button>
+                                        <button type="button" class="studio-button" id="studio-clip-copy" aria-keyshortcuts="Meta+C Control+C" disabled>Copy</button>
+                                        <button type="button" class="studio-button" id="studio-clip-paste" aria-keyshortcuts="Meta+V Control+V" disabled>Paste</button>
+                                    </div>
+                                    <div class="studio-edit-command-group" role="group" aria-label="Edit history">
+                                        <button type="button" class="studio-button" id="studio-timeline-undo" aria-keyshortcuts="Meta+Z Control+Z" disabled>Undo</button>
+                                        <button type="button" class="studio-button" id="studio-timeline-redo" aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z" disabled>Redo</button>
                                     </div>
                                 </div>
+                                <div class="studio-timeline-command-bar">
+                                    <div class="studio-edit-command-group studio-edit-secondary" role="group" aria-label="Timeline items">
+                                        <button type="button" class="studio-button" id="studio-add-track">Add track</button>
+                                        <button type="button" class="studio-button" id="studio-add-marker" aria-haspopup="dialog" aria-controls="studio-marker-dialog">Add marker</button>
+                                        <button type="button" class="studio-button" id="studio-markers-open" aria-haspopup="dialog" aria-controls="studio-marker-dialog">Markers</button>
+                                        <button type="button" class="studio-button" id="studio-add-scene" aria-label="Add scene marker">Scene</button>
+                                        <button type="button" class="studio-button" id="studio-open-captions" aria-controls="studio-caption-panel" data-tip="Open subtitles beside the timeline. Right-click a subtitle for actions on that cue.">Subtitles</button>
+                                    </div>
+                                </div>
+                                <div class="studio-timeline-precision" role="group" aria-label="Precision editing">
+                                    <div class="studio-edit-times" role="group" aria-label="Clip range, in timeline seconds">
+                                        <label for="studio-edit-in">In <input id="studio-edit-in" type="number" step="0.0001" min="0" max="7200" placeholder="Whole" aria-label="Range in, seconds" aria-describedby="studio-edit-status"></label>
+                                        <label for="studio-edit-out">Out <input id="studio-edit-out" type="number" step="0.0001" min="0" max="7200" placeholder="Whole" aria-label="Range out, seconds" aria-describedby="studio-edit-status"></label>
+                                        <button type="button" class="studio-button" id="studio-range-clear" aria-label="Clear In and Out points" disabled>Clear</button>
+                                    </div>
+                                    <div class="studio-edit-placement" role="group" aria-label="Paste placement">
+                                        <label for="studio-edit-playhead">Playhead <input id="studio-edit-playhead" type="number" step="0.0001" min="0" max="7200" value="0" aria-label="Playhead, seconds"></label>
+                                        <label for="studio-edit-track">Paste to <select id="studio-edit-track"><option value="">Current track</option></select></label>
+                                    </div>
+                                </div>
+                                <div class="studio-timeline-footer">
+                                    <output id="studio-edit-status" role="status" aria-live="polite">Select a clip to edit.</output>
+                                    <div class="studio-inline studio-timeline-options">
+                                        <label class="studio-inline">BPM <input id="studio-bpm" type="number" min="30" max="300" step="1"></label>
+                                        <label class="studio-inline"><input id="studio-snap" type="checkbox" checked> Snap</label>
+                                        <div class="studio-zoom-controls" role="group" aria-label="Timeline zoom">
+                                            <button type="button" class="studio-button" id="studio-zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+                                            <input id="studio-zoom" type="range" min="0.25" max="4" step="0.01" value="1" aria-label="Timeline zoom">
+                                            <button type="button" class="studio-button" id="studio-zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+                                            <button type="button" class="studio-button" id="studio-zoom-fit" title="Fit project (0)">Fit</button>
+                                            <span id="studio-zoom-percent" aria-hidden="true">100%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </header>
+                            <div id="studio-timeline" aria-label="Project timeline" aria-keyshortcuts="Plus - 0" tabindex="0"></div>
+                            <div id="studio-caption-audio-preview"></div>
+                        </div>
+                        <div id="studio-index-view" class="studio-explore-panel" role="tabpanel" aria-labelledby="studio-view-index" hidden>
+                            <header class="studio-explore-head">
+                                <label class="studio-index-query">
+                                    <span>Find in project</span>
+                                    <input id="studio-index-search" type="search" placeholder="Search clips, markers or notes" autocomplete="off">
+                                </label>
+                                <label class="studio-index-filter">
+                                    <span>Show</span>
+                                    <select id="studio-index-kind" aria-label="Index item type">
+                                        <option value="all">All items</option>
+                                        <option value="clip">Clips</option>
+                                        <option value="marker">Markers</option>
+                                        <option value="scene">Scenes</option>
+                                    </select>
+                                </label>
+                            </header>
+                            <div class="studio-explore-body">
+                                <p id="studio-index-count" class="studio-explore-meta" role="status"></p>
+                                <ul id="studio-index-items" class="studio-explore-list" aria-label="Project index results"></ul>
                             </div>
-                        </header>
-                        <div id="studio-timeline" aria-label="Project timeline" aria-keyshortcuts="Plus - 0" tabindex="0"></div>
-                        <div id="studio-caption-audio-preview"></div>
+                        </div>
+                        <div id="studio-analysis-view" class="studio-explore-panel" role="tabpanel" aria-labelledby="studio-view-analysis" hidden>
+                            <div class="studio-explore-body">
+                                <dl class="studio-analysis-metrics" aria-label="Project totals">
+                                    <div><dt>Timeline span</dt><dd id="studio-analysis-span"></dd></div>
+                                    <div><dt>Gap time</dt><dd id="studio-analysis-gaps"></dd></div>
+                                    <div><dt>Overlap time</dt><dd id="studio-analysis-overlaps"></dd></div>
+                                    <div><dt>Offline sources</dt><dd id="studio-analysis-offline"></dd></div>
+                                </dl>
+                                <figure class="studio-coverage" id="studio-analysis-figure">
+                                    <figcaption>
+                                        <h2>Clip coverage</h2>
+                                        <p>Based on clip placement. Muted tracks and offline sources are excluded. Audio levels are unmeasured.</p>
+                                    </figcaption>
+                                    <div class="studio-coverage-plot" id="studio-analysis-plot" aria-hidden="true"></div>
+                                    <div class="studio-coverage-axis" aria-hidden="true"><span>0:00</span><span id="studio-analysis-end"></span></div>
+                                    <ul class="studio-coverage-legend" aria-label="Chart legend">
+                                        <li data-coverage="gap">Gap</li>
+                                        <li data-coverage="single">One clip</li>
+                                        <li data-coverage="overlap">Two or more clips</li>
+                                    </ul>
+                                </figure>
+                                <h2 class="studio-analysis-review-title">Review gaps and overlaps</h2>
+                                <p class="studio-explore-meta" id="studio-analysis-status"></p>
+                                <ul id="studio-analysis-ranges" class="studio-explore-list" aria-label="Gap and overlap ranges"></ul>
+                            </div>
+                        </div>
                     </section>
 
                     <div class="studio-dock" id="studio-panel-dock">
@@ -2829,6 +2892,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/saved-workspaces.js"></script>
 <script src="/static/js/studio-layout.js"></script>
 <script src="/static/js/studio-timeline.js"></script>
+<script src="/static/js/studio-explore.js"></script>
 <script src="/static/js/studio-captions.js"></script>
 <script src="/static/js/studio-dialogue.js"></script>
 <script src="/static/js/studio-effects.js"></script>

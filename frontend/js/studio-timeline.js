@@ -140,6 +140,28 @@
         emit('seek', {time: playheadTime});
     }
 
+    function reveal(time, clipId, markerIndex) {
+        if (!project || drag || !Number.isFinite(time)) return;
+        const clip = clipNodes.get(clipId);
+        if (clip) select(clipId);
+        seek(time);
+
+        const position = LABEL_WIDTH + time * pixelsPerSecond;
+        const relative = position - viewport.scrollLeft;
+        if (relative < LABEL_WIDTH + 8 || relative > viewport.clientWidth - 24) {
+            viewport.scrollLeft = position - (LABEL_WIDTH + viewport.clientWidth) / 2;
+        }
+        const target = clip || markers.children[markerIndex];
+        if (clip) {
+            const bounds = viewport.getBoundingClientRect();
+            const row = clip.getBoundingClientRect();
+            const rulerBottom = ruler.getBoundingClientRect().bottom;
+            if (row.top < rulerBottom) viewport.scrollTop += row.top - rulerBottom - 4;
+            else if (row.bottom > bounds.bottom) viewport.scrollTop += row.bottom - bounds.bottom + 8;
+        }
+        (target || viewport).focus({preventScroll: true});
+    }
+
     function setSelection(clipId) {
         const next = clipId && clipNodes.has(clipId) ? clipId : null;
         if (next === selectedId) return;
@@ -1225,7 +1247,8 @@
         if (event.target.isContentEditable || event.target.closest?.('input, textarea, select, dialog[open]')) return;
         if (drag || document.querySelector('dialog[open]') || byId('studio-active-project')?.inert) return;
         if (event.key === ' ' && event.target.closest?.('button:not(.studio-clip), a, summary')) return;
-        const focused = event.target.closest?.('.studio-clip');
+        const timelineHidden = byId('studio-timeline-view')?.hidden;
+        const focused = timelineHidden ? null : event.target.closest?.('.studio-clip');
         if (focused && !event.ctrlKey && !event.metaKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
             const clip = project.clips.find(item => item.id === focused.dataset.clipId);
             if (!clip) return;
@@ -1247,7 +1270,7 @@
         const key = keyFor(event);
         const action = Object.keys(actions).find(candidate => shortcuts[candidate] === key) ||
             (key === 'B' && shortcuts.split === DEFAULT_SHORTCUTS.split && !Object.values(shortcuts).includes('B') ? 'split' : null);
-        if (!action) return;
+        if (!action || (timelineHidden && !['toggle', 'pause', 'backward', 'forward'].includes(action))) return;
         event.preventDefault();
         actions[action]();
     });
@@ -1349,7 +1372,7 @@
     }
 
     window.aemStudioTimeline = {
-        setProject, setPlayhead, setSelection, split, commands, nativeGesture,
+        setProject, setPlayhead, setSelection, split, commands, nativeGesture, reveal,
         matchesPaletteShortcut: event => keyFor(event) === shortcuts.palette,
         duration: () => duration,
         inspect: () => ({clipId: selectedId, time: playheadTime}),

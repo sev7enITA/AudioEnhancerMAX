@@ -18,6 +18,8 @@
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const asDocument = ({name, tracks, clips, markers, bpm, aspect, captions}) => ({name, tracks, clips, markers, bpm, aspect, captions});
     const studioTimeline = () => window.aemStudioTimeline;
+    const refreshStudioExplore = (committed = false) => window.aemStudioExplore?.setProject(
+        project, !committed && Boolean(pending.length || saving || conflict));
     const items = new Map();
     let project;
     let selected;
@@ -228,6 +230,7 @@
                     project.captions = saved.captions;
                     project.caption_timeline = saved.caption_timeline;
                     studioTimeline()?.setProject(project);
+                    refreshStudioExplore(true);
                     captions.refresh();
                     dialogue.update(dialogueSnapshot());
                     effects.update(effectSnapshot());
@@ -317,6 +320,7 @@
         }
         if (el('studio-bpm') !== document.activeElement) el('studio-bpm').value = project.bpm ?? '';
         studioTimeline()?.setProject(project);
+        refreshStudioExplore();
         studioTimeline()?.setSelection(selected);
         studioTimeline()?.setPlayhead(playhead);
         refreshNavigation();
@@ -1892,14 +1896,17 @@
             if (location() !== root) return;
             let missing = 0;
             let changed = false;
-            for (const asset of project.assets) {
+            const assets = project.assets.map(asset => {
                 const available = result[asset.id];
-                if (typeof available !== 'boolean' || available === asset.available) continue;
-                asset.available = available;
+                if (typeof available !== 'boolean' || available === asset.available) return asset;
                 changed = true;
                 if (!available) missing += 1;
-            }
+                return {...asset, available};
+            });
             if (changed) {
+                project.assets = assets;
+                studioTimeline()?.setProject(project);
+                refreshStudioExplore();
                 renderAssets();
                 renderVideo();
             }

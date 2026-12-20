@@ -368,13 +368,9 @@
 }
 
 .studio-timeline-heading {
+    justify-content: space-between;
     background: #272c2e;
     border-bottom: 1px solid #494f53;
-}
-
-#project-studio .studio-timeline-heading h2 {
-    margin-inline-end: auto;
-    font-size: 1.05rem;
 }
 
 .studio-edit-command-group,
