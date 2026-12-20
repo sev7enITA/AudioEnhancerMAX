@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://www.fabriziodegni.com/AudioEnhancerMAX/status.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.fabriziodegni.com/AudioEnhancerMAX/img/social-preview.png">
-<meta property="og:image:alt" content="AudioEnhancerMAX local audio production workspace">
+<meta property="og:image:alt" content="AudioEnhancerMAX original waveform logo">
 <meta property="og:locale" content="en_GB">
 <meta property="og:site_name" content="AudioEnhancerMAX">
 <meta name="twitter:card" content="summary_large_image">
@@ -40,6 +40,7 @@
 }
 </script>
 <!-- discovery:end -->
+<link rel="stylesheet" href="css/release-4.0.css">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to project status</a>
@@ -52,6 +53,7 @@
             <ul class="nav-links">
                 <li><a href="./">Overview</a></li>
                 <li><a href="status.html" aria-current="page">Status</a></li>
+                <li><a href="companion.html">Companion</a></li>
                 <li><a href="roadmap.html">Roadmap</a></li>
                 <li><a href="privacy.html">Privacy</a></li>
                 <li><a href="support.html">Support</a></li>
@@ -61,19 +63,95 @@
 
     <header class="hero">
         <span class="eyebrow">Verified project status</span>
-        <h1>AudioEnhancerMAX 3.9 direct build verification</h1>
-        <p class="hero-copy">Historical evidence for the 3.9.0 direct package. See the <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest">current public release</a> for App Store versions.</p>
+        <p><a href="linux.html">Linux development status</a> · <a href="linux-it.html" hreflang="it" lang="it">Stato dello sviluppo Linux</a></p>
+        <h1>AudioEnhancerMAX release evidence.</h1>
+        <p class="hero-copy">Verified processing revisions, exact-format delivery evidence, and an explicit macOS distribution status.</p>
         <div class="hero-meta">
-            <span><span class="meta-label">Audited</span> <strong>October 27, 2026</strong></span>
-            <span><span class="meta-label">Source examined</span> <strong>3.9.0</strong></span>
-            <span><span class="meta-label">Signed package</span> <strong>3.9.0 / build 3.9.2 notarized</strong></span>
+            <span><span class="meta-label">Store listings checked</span> <strong>December 5, 2026</strong></span>
+            <span><span class="meta-label">Direct downloads</span> <strong>Mac 4.2.7 Stable</strong></span>
+            <span><span class="meta-label">Mac 4.2.73 candidate</span> <strong>Notarization pending</strong></span>
         </div>
     </header>
 
     <main id="main-content" class="container">
+<section class="aem4-release" id="mac-direct-4273" aria-labelledby="direct-4273-heading">
+<h2 id="direct-4273-heading">Mac 4.2.73 release candidate</h2>
+<p>Studio can record from a chosen input and mirror the timeline or streamed mix to selected outputs. Development QA exercised a virtual loopback on a Mac with the built-in speakers and BlackHole selected. The measured result describes the loopback route.</p>
+<p>The public macOS installer is pending Apple notarization. The candidate also brings a contextual Studio toolbar, reversible timeline reset, precision editing, timeline exchange with field-level audit, and Academy guidance. Experimental device, custody and reviewer qualifications are tracked separately.</p>
+<p><a href="whats-new-4-2-73.html">Features and scope</a> · <a href="download.html#mac-direct-stable">Current stable installer</a> · <a href="experimental-labs.html">Experimental Labs</a></p>
+</section>
+<section class="aem4-release" id="mac-stable-427" aria-labelledby="stable-427-heading">
+<h2 id="stable-427-heading">Mac 4.2.7 Stable · build 4.2.8</h2>
+<p>The direct DMG is published for Apple Silicon on macOS 13 or later. Package validation confirmed the signature, Apple notarization and public SHA-256. Offline QA used Italian and English speech and verified word timing after a cut and the checksums of the WAV, SRT and WebVTT exports.</p>
+<p>The Mac App Store build was delivered to Apple and reported ready for internal testing. The public store listing remains on 4.1.18. Pod synchronization remains a pilot.</p>
+<p><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.2.7">Stable release and checksums</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/wiki/Studio-4.2.7">Workflow and governance evidence</a></p>
+</section>
+<section class="aem4-release" id="app-store-2026-12-04" aria-labelledby="apple-store-heading">
+<h2 id="apple-store-heading">App Store releases · 4 December 2026</h2>
+<p><strong>Mac 4.1.18, build 4.1.22.</strong> Local C2PA verification, multitrack Studio and Review Desk are available for Apple Silicon on macOS 13 or later. <a href="https://apps.apple.com/app/audioenhancermax/id6791591803">Mac App Store</a> · <a href="changelog-mac-app-store-4-1-18.html">Mac changelog</a> · <a href="changelog-mac-app-store-4-1-18-it.html" lang="it" hreflang="it">Changelog Mac in italiano</a>.</p>
+<p><strong>Companion 1.0 for iPhone and iPad.</strong> Edit selections, verify embedded C2PA and prepare subtitles, chapters and review handoffs on iOS or iPadOS 17 or later. <a href="https://apps.apple.com/app/audioenhancermax-companion/id6839935301">App Store</a> · <a href="changelog-companion-ios-1-0.html" hreflang="en">Companion 1.0 release notes</a> · <a href="changelog-companion-ios-1-0-it.html" lang="it" hreflang="it">Note di rilascio in italiano</a>.</p>
+<p>The signed direct Mac DMG and Android APK have their own <a href="download.html">downloads and checksums</a>.</p>
+</section>
+<section class="aem4-release" id="qa-2026-11-27" aria-labelledby="current-qa-heading">
+<h2 id="current-qa-heading">Mac 4.1.17 and Android 4.1.10 BETA verification</h2>
+<p>Mac build 4.1.21 is signed and notarized. Android build 24 uses the existing production signing certificate. The Review Desk tests cover changes during export and SHA-256 readback. iOS layout and Review Desk were exercised on a simulator. Installation and launch were also confirmed on a physical iPhone. <a href="https://testflight.apple.com/join/SZhfrBzn">Join the iOS public beta on TestFlight</a> for 4.1.9 build 17.</p>
+<p><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.17-beta.1">Mac notes and checksum</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.1.10-mobile-beta.1">Android notes and checksum</a> · <a href="linux.html">Linux desktop pilot</a></p>
+</section>
+<section class="aem4-release" id="beta-4-1-13-qa" aria-labelledby="beta-4-1-13-qa-heading">
+<h2 id="beta-4-1-13-qa-heading">Mac 4.1.13 BETA · build 4.1.17 · local QA</h2>
+<p>On one Apple Silicon Mac, QA covered fresh installation from a local folder and from verified public components, followed by English and Italian WAV generation with networking blocked for the worker. The code suite passed 234 tests.</p>
+<p>Public release readiness remains open. The review identified runtime verification and repair, interrupted-download recovery, crash-time cleanup and output retention, plus validation on a Mac with 8 GB of memory at the macOS 14 voice minimum.</p>
+<p><a href="release-4.html#mac-voice-qa">Listen to the QA samples</a> · <a href="press.html#gallery-4-1-13">See the build captures</a> · <a href="download.html#beta-4-1-6">Get the current public BETA</a></p>
+</section>
+<section class="aem4-release" id="android-4-1-7" aria-labelledby="android-4-1-7-heading">
+<h2 id="android-4-1-7-heading">Android 4.1.7 BETA · build 21</h2>
+<p>The direct APK uses the AudioEnhancerMAX production signing certificate. GitHub and SourceForge distribute the same APK. A one-time reinstall is required when moving from a test-signed Android build. Google Play availability is pending.</p>
+<p><a href="download.html#mobile-updates">Android downloads</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.7-mobile-beta.1/RELEASE-VERIFICATION.json">Build verification</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.7-mobile-beta.1/SHA256SUMS.txt">SHA-256</a></p>
+</section>
+<section class="aem4-release" id="beta-4-1-6" aria-labelledby="beta-4-1-6-heading">
+<h2 id="beta-4-1-6-heading">4.1.6 BETA verification</h2>
+<p><strong>Mac build 4.1.10</strong> is signed and notarized for Apple Silicon. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.6-beta.1/RELEASE-VERIFICATION.json">Mac verification record</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.6-beta.1/AudioEnhancerMAX-v4.1.6-beta.1-build-4.1.10-macOS-arm64.dmg.sha256">DMG SHA-256</a>.</p>
+<p><strong>Android build 20</strong> is the archived test-signed direct APK. <strong>iOS build 15</strong> is an unsigned Xcode development archive. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.6-mobile-beta.1/RELEASE-VERIFICATION.json">Companion verification record</a>.</p>
+<p>File fingerprint matches report byte identity. Manifest validation and signer trust retain their own results. The public C2PA test fixtures use a test issuer.</p>
+<p><a href="download.html#beta-4-1-6">Downloads</a> · <a href="press.html#gallery-4-1-6">Screenshots</a></p>
+</section>
+<section class="aem4-release" id="beta-4-1-5" aria-labelledby="beta-4-1-5-heading">
+<h2 id="beta-4-1-5-heading">Mac 4.1.5 BETA verification</h2>
+<p><strong>Build 4.1.9</strong> is a Developer ID-signed, Apple-notarized DMG for Apple Silicon running macOS 13 or later. The package carries a stapled notarization ticket.</p>
+<p>The Mac checks covered dock and keyboard navigation, Studio playback, export and report SHA-256 matching, and the compact and regular WKWebView layouts.</p>
+<p><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.5-beta.1/RELEASE-VERIFICATION.json">Build verification record</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.5-beta.1/AudioEnhancerMAX-v4.1.5-beta.1-build-4.1.9-macOS-arm64.dmg.sha256">DMG SHA-256</a> · <a href="download.html#beta-4-1-5">Mac download</a> · <a href="press.html#gallery-4-1-5">Dock screenshots</a></p>
+</section>
+<section class="aem4-release" id="beta-4-1-2" aria-labelledby="beta-4-1-2-heading">
+<h2 id="beta-4-1-2-heading">4.1.2 BETA build verification</h2>
+<p><strong>Mac build 4.1.4</strong> targets Apple Silicon and macOS 13 or later. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.2-beta.1/RELEASE-VERIFICATION.json">Mac verification record</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.2-beta.1/SHA256SUMS.txt">Package checksums</a>.</p>
+<p><strong>Android build 19</strong> is a signed APK. <strong>iOS build 14</strong> is an unsigned Xcode archive. <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.2-mobile-beta.1/RELEASE-VERIFICATION.json">Mobile verification record</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.2-mobile-beta.1/SHA256SUMS.txt">Package checksums</a>.</p>
+<p>The public C2PA samples use a test certificate. For those samples, you can inspect the manifest and compare the exact processing report with its recorded SHA-256. Apple package notarization and C2PA media signing use separate trust systems.</p>
+<p><a href="download.html#beta-4-1-2">Download the BETA</a> · <a href="press.html#gallery-4-1-2">See the build screenshots</a></p>
+</section>
+<section class="aem4-release" id="beta-4-1-0" aria-labelledby="beta-4-1-0-heading">
+<h2 id="beta-4-1-0-heading">Earlier 4.1 BETA verification evidence</h2>
+<p>Mac 4.1.0 is a signed and notarized Apple Silicon download. Android build 16 is a signed BETA APK. iOS build 12 is an unsigned developer archive with source. Mobile store availability and physical phone testing are pending.</p><p>The release evidence records package checks and local media verification. The public C2PA examples use a test signer.</p>
+<p><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.0-beta.1/RELEASE-VERIFICATION.json">Build and verification evidence</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.0-beta.1/SHA256SUMS.txt">Package checksums</a> · <a href="./#verify-content-4-1-0">Sample audio and report</a></p></section>
+        <section class="aem4-release " id="beta-4-0-0" aria-labelledby="beta-4-0-0-heading"><h2 id="beta-4-0-0-heading">Mac 4.0.0 BETA · build 4.0.5</h2>
+<ul>
+<li>A waveform-centred workspace for import and cleanup, listening and editing, then export.</li>
+<li>Same-excerpt spectral cleanup preview, local analysis, suggested settings, and recent files.</li>
+<li>Original/revision A/B with playhead mapping for speech-editor cuts, and optional listening-only level matching.</li>
+<li>Transcript-linked selection and reviewable cut or mute proposals, with undo and redo.</li>
+<li>Format-specific delivery checks, processing report and Project Capsule tied to the completed result.</li>
+</ul>
+
+<p>Apple Silicon (arm64), macOS 13 or later. Developer ID signed, Apple notarized and stapled.</p>
+<p>Quit AudioEnhancerMAX before replacing the app. Keep the earlier stable DMG available if you need to return to 3.9.0.</p>
+<p>Playhead mapping covers speech-editor cuts. Other Enhance operations that change duration may use independent playheads. Speech analysis requires the local model. See the exact scope in the <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.0.0-beta.1/RELEASE-VERIFICATION.json">build verification record</a>.</p><p><a href="./#c2pa-4-0-0">Check the test-signed audio and report</a></p><p><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.0.0-beta.1">GitHub release and notes</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.0.0-beta.1/RELEASE-VERIFICATION.json">Build verification record</a></p></section>
+<section class="content-section" id="mobile-companion"><span class="section-index">Updated / November 20, 2026</span><h2>Earlier native iOS and Android companion 4.1.1 BETA</h2><p><a href="#beta-4-1-2">Current companion BETA evidence</a>.</p>
+<p>Android 4.1.1 build 18 is a signed BETA APK. iOS 4.1.1 build 13 is an unsigned Xcode archive. Store availability and physical device testing are pending.</p><p>About → Updates routes store installations to their store and verifies the distribution manifest and artifacts on the direct channel.</p><p>Studio provides format selection with validation, trim, gain, Voice EQ, peak normalisation, A/B and separate exports. The companion and Mac can each start discovery on the local Wi-Fi network. Pairing compares a code on both devices before sending audio.</p>
+<p>The Mac and iOS simulator completed nearby pairing. Android emulator tests covered phone discovery and receipt of an invitation. The packaged Mac flow was also checked through secure audio transfer. Physical phone, battery, file-provider and listening tests remain open.</p>
+<p><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.1-mobile-beta.2/AudioEnhancerMAX-Companion-v4.1.1-build-18-Android-QA.apk">Android BETA APK</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.1-mobile-beta.2/AudioEnhancerCompanion-4.1.1-build-13-unsigned-xcarchive.zip">iOS developer archive</a> · <a href="companion.html#pairing">Pairing guide</a> · <a href="https://sourceforge.net/projects/audioenhancermax/files/mobile-preview-2026-11-06/">Earlier mobile preview</a>.</p><p><a href="download.html#mobile-updates">Update instructions</a> · <a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/download/v4.1.1-mobile-beta.2/RELEASE-VERIFICATION.json">Mobile BETA verification</a> · <a href="https://sourceforge.net/projects/audioenhancermax/files/v4.1.1-mobile-beta.2/">SourceForge mirror</a>.</p>
+</section>
         <section class="content-section" id="release">
             <span class="section-index">01 / Distribution</span><h2>Source release and notarized macOS package</h2>
-            <p>The earlier stable direct release is 3.9.0/build 3.9.2, Developer ID signed, Apple notarized and stapled. Music brief moves into stable with six original presets, editable text prompts and JSON export. Updated dependencies accompany the existing audio workflow. <a href="download.html">Downloads and requirements</a>.</p><p>Stable preserves the existing stable data folder. Earlier Experimental 1 remains a separate installation; no automatic experimental-data migration occurs. Previous stable 3.8.3 is retained for rollback. This direct release does not establish Mac App Store approval.</p>
+            <p>The latest stable direct release is 3.9.0/build 3.9.2, Developer ID signed, Apple notarized and stapled. Music brief moves into stable with six original presets, editable text prompts and JSON export. Updated dependencies accompany the existing audio workflow. <a href="download.html">Downloads and requirements</a>.</p><p>Stable preserves the existing stable data folder. Earlier Experimental 1 remains a separate installation; no automatic experimental-data migration occurs. Previous stable 3.8.3 is retained for rollback. This direct release does not establish Mac App Store approval.</p>
 </section>
         <section class="content-section" id="workflow">
             <span class="section-index">02 / Implemented</span><h2>One completed revision through delivery</h2>

@@ -17,6 +17,12 @@ AudioEnhancerMAX is a local-first audio workstation for Apple Silicon Mac, with 
 
 *Studio during playback in Mac beta 4.1.5, build 4.1.9.*
 
+## Studio 4.2.73 release candidate
+
+Choose a recording input and route the timeline or streamed mix to one or more macOS outputs. The contextual toolbar brings the right commands forward while you record, edit, mix or export. Studio also adds reversible reset, precise editing, revision-linked measurements and audited CSV/JSON exchange.
+
+[4.2.73 release notes](releases/RELEASE_NOTES_v4.2.73.md) · [What's new in Studio](https://www.fabriziodegni.com/AudioEnhancerMAX/whats-new-4-2-73.html) · [Current public installers](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html)
+
 ## What's new in Mac 4.2.7 Stable
 
 - **Review in the timeline.** Edit cues and word timings alongside the tracks. Source-linked timings follow clip cuts. Persistent undo and redo let you revisit changes after reopening a project.

@@ -172,7 +172,7 @@ app = BUNDLE(
         "LSApplicationCategoryType": "public.app-category.music",
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
-        "NSMicrophoneUsageDescription": "AudioEnhancerMAX uses your microphone when you start a Studio recording, enable voice interruption, or start a voice conversation. Dialogue processes microphone audio locally.",
+        "NSMicrophoneUsageDescription": "AudioEnhancerMAX accesses the microphone to list audio devices when you request device names, and to capture audio for Studio recordings and Dialogue voice sessions. Processing happens locally.",
         "NSLocalNetworkUsageDescription": "AudioEnhancerMAX uses the local network for the companion devices and trusted audio workers you choose to connect.",
         "NSBonjourServices": ["_aemax-pair._tcp", "_aemax-phone._udp"],
         "NSHumanReadableCopyright": "Copyright (c) 2026 Fabrizio Degni",

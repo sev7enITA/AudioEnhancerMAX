@@ -45,6 +45,8 @@
     let isolationAvailable = false;
     let lastVideo;
     let projectTransition = 0;
+    let openingProject = null;
+    let studioDeparture = 0;
     let sceneTarget = null;
     let markerProject = null;
     let markerIndex = null;
@@ -301,6 +303,7 @@
     function clearPreview() {
         mixPlayer.clear();
         audio.pause();
+        releasePlaybackRoute();
         video.pause();
         clearInterval(reverseTimer);
         reverseTimer = null;
@@ -312,12 +315,18 @@
         if (recorder || microphonePending) throw new Error('Stop the recording before switching projects.');
         if (resetSubmitting) throw new Error('Wait for the timeline reset before switching projects.');
         const transition = ++projectTransition;
-        if (!discard) await flush();
-        else if (saving) await saving.catch(() => {});
-        if (project && panel.classList.contains('active') && (!audio.paused || reverseTimer)) pause();
-        await saveResumePosition();
-        clearPreview();
-        const loaded = await request(`${path}/${studioId(id)}?include_resume=true`);
+        openingProject = transition;
+        let loaded;
+        try {
+            if (!discard) await flush();
+            else if (saving) await saving.catch(() => {});
+            if (project && panel.classList.contains('active') && (!audio.paused || reverseTimer)) pause();
+            await saveResumePosition();
+            clearPreview();
+            loaded = await request(`${path}/${studioId(id)}?include_resume=true`);
+        } finally {
+            if (openingProject === transition) openingProject = null;
+        }
         if (transition !== projectTransition) return;
         project = loaded;
         captions.reset();
@@ -1713,7 +1722,12 @@
     }
 
     async function record(inputId) {
-        if (!project || recorder || microphonePending) return;
+        if (!project || recorder || microphonePending || !panel.classList.contains('active')) return;
+        if (openingProject !== null || navigating || conflict) {
+            throw new Error('Wait for the intended project to finish opening before recording.');
+        }
+        const targetId = project.id;
+        const departure = studioDeparture;
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Microphone recording is unavailable in this runtime.');
         if (project.clips.length >= 256 || project.tracks.length >= 32) {
             throw new Error('Free a clip and a track slot before recording.');
@@ -1726,6 +1740,10 @@
                 audio:{...(inputId ? {deviceId:{exact:inputId}} : {}),
                     echoCancellation:false, noiseSuppression:false, autoGainControl:false},
             });
+            if (departure !== studioDeparture || !panel.classList.contains('active') || project?.id !== targetId) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
             const track = stream.getAudioTracks()[0];
             const actualInput = track?.getSettings().deviceId;
             if (!track || (inputId && actualInput && actualInput !== inputId)) {
@@ -1740,15 +1758,20 @@
         const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
         const position = playhead;
         const chunks = [];
+        const maxRecordingBytes = 480 * 1024 * 1024;
         let recordedBytes = 0;
+        let stoppedAtLimit = false;
         let session;
         try {
             session = new MediaRecorder(stream, mimeType ? {mimeType} : {});
             session.addEventListener('dataavailable', event => {
                 if (!event.data.size) return;
                 recordedBytes += event.data.size;
-                if (recordedBytes <= 480 * 1024 * 1024) chunks.push(event.data);
-                else if (session.state === 'recording') session.stop();
+                if (recordedBytes <= maxRecordingBytes) chunks.push(event.data);
+                if (recordedBytes >= maxRecordingBytes - 8 * 1024 * 1024) {
+                    stoppedAtLimit = true;
+                    if (session.state === 'recording') session.stop();
+                }
             });
             session.addEventListener('stop', () => {
                 stream.getTracks().forEach(track => track.stop());
@@ -1766,10 +1789,13 @@
                 const type = session.mimeType || mimeType || 'audio/webm';
                 const extension = type.includes('mp4') ? 'm4a' : 'webm';
                 const filename = `Recording ${new Date().toISOString().slice(0,19).replaceAll(':','-')}.${extension}`;
+                const file = new File(chunks, filename, {type});
                 perform(async () => {
+                    let asset;
                     try {
-                        const asset = await importInput(new File(chunks, filename, {type}), false);
-                        if (!asset) return;
+                        if (project?.id !== targetId) throw new Error('The active project changed before the take could be saved.');
+                        asset = await importInput(file, false);
+                        if (!asset) throw new Error('Studio could not save the take to project media.');
                         if (position + asset.duration > 7200 || project.clips.length >= 256 || project.tracks.length >= 32) {
                             throw new Error('Recording is in project media. The clip would exceed the timeline or track limit.');
                         }
@@ -1778,8 +1804,17 @@
                         selected = clip.id;
                         change({...project,tracks:[...project.tracks, track],clips:[...project.clips,clip]}, 'Recorded microphone take');
                         await flush();
-                        recordStatus.textContent = 'Recording saved to its own track.';
+                        recordStatus.textContent = stoppedAtLimit
+                            ? 'Recording reached the size limit and was saved to its own track.'
+                            : 'Recording saved to its own track.';
                     } catch (error) {
+                        if (!asset) {
+                            const recovery = el('studio-record-recovery');
+                            if (recovery.hasAttribute('href')) URL.revokeObjectURL(recovery.href);
+                            recovery.href = URL.createObjectURL(file);
+                            recovery.download = filename;
+                            recovery.hidden = false;
+                        }
                         recordStatus.textContent = error.message;
                         throw error;
                     } finally {
@@ -2235,6 +2270,8 @@
             rememberResumePosition(true);
         });
         else {
+            studioDeparture += 1;
+            if (recorder && recorder.state !== 'inactive') recorder.stop();
             pause();
             void saveResumePosition();
             dialogue.pause();

@@ -2,20 +2,30 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
-## 4.2.6 development preview (2026-12-13)
+## 4.2.73 / build 4.2.75 (2026-12-20)
 
-Development source preview for macOS. The QA artifact used version and build 4.2.6. Public stable distribution remains on hold. [Workflow and evidence](docs/studio-4-2-development.md).
+Direct macOS release candidate for Apple Silicon. See the [complete release notes](releases/RELEASE_NOTES_v4.2.73.md) and [current installer availability](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html).
 
-- **4.2.0** introduced local word-timed subtitles in the Studio timeline, Italian and English transcription QA, editable cue text and timing, source-linked timing after cut and move, SRT and WebVTT import and export, review status and revision-bound JSON evidence.
-- **4.2.1** added an advisory preflight for overlap, reading speed, media bounds, millisecond rounding, WebVTT word-timing loss and cues awaiting review. Findings link back to the timeline and are recorded in the export report.
-- **4.2.2** added persistent Undo and Redo and a SHA-256-linked File Identity ZIP containing the source and activity register. Studio merges shared activity and displays the media's C2PA status when available.
-- **4.2.3** added Ed25519 signatures for the register and activity, offline reimport verification and optional expected-key matching.
-- **4.2.4** added a local trusted-signer roster with confirmation, replacement and removal of keys, and an import block for a key different from the selected signer.
-- **4.2.5** added signed approvals of exact media, subtitle exports and reports, parent links, concurrent branches, previous revision linkage across media changes and browser-side verification of packages.
-- **4.2.6** adds an optional pod pilot with mutual TLS 1.3, a work-scoped certificate allowlist, active relay-key verification, permitted approval authors and signed incremental batches. The local two-process test resumed after interruption and converged at 151 approvals after rotating a relay key. Portable ZIPs retain the 128-approval cap. Deployment across separate hosts remains to be qualified.
+### macOS workspace and routing
 
-Development QA recorded 258 passing automated tests. The examples demonstrate workflow behavior. Representative speech accuracy and remote-host performance remain open.
+- Add a contextual native toolbar for Record, Edit, Mix and Export. Use AppKit Liquid Glass where supported. Reveal Split Clip when the selection and playhead permit a cut.
+- Add a visible New Project action and Command+N. Reset View restores panel and zoom state while preserving the edit and playhead. Reset Timeline clears clips, markers and subtitles as one undoable revision and preserves source media and tracks.
+- Choose an explicit recording device and one or more outputs for Timeline Play and Stream Mix Preview. Route the mix while recording to a dedicated track. Block capture during an unresolved project switch, close capture on leaving Studio, and stop playback if an explicit output becomes unavailable.
+- Provide Resume Studio, a first-run Workflow Launcher, the forensic Evidence Desk, and a switch to hide Home previews.
 
+### Editing and measurements
+
+- Add numeric clip and playhead controls, precision cut/copy/paste, marker notes and progressive Undo and Redo. Keep navigation gestures and zoom outside the edit history.
+- Add the Index and Analysis workspaces. Measure integrated loudness, true peak and clipping locally for a selected interval and bind its result to a project revision.
+- Import or export timeline editing values in CSV and JSON. Preview edits, confirm regional number and date formats, review conflicts from older revisions and inspect before/after values in the edit audit.
+- Bundle task-based Academy guides in the app.
+
+### Local Dialogue and governance
+
+- Bring individual Dialogue takes into Studio. Add local pronunciation dictionaries, context-aware take reuse, supported scene continuity, generated effects, timed multilingual dubbing and streaming previews.
+- Provide local speech interruption and contextual voice-conversation workflows in compatible configurations. Keep model-, voice- and hardware-dependent qualification in Experimental Labs.
+- Add Finder verified copy, offline verification and multi-source custody cases. Show integrity, signature and key trust as separate results.
+- Extend optional, revision-linked comparison, reviewer and delivery workflows with source provenance, voice terms and human decisions. Surface their evidence and pilot status in Labs, Roadmap and the Feature Graph.
 
 ## Mac App Store 4.1.18 and Companion 1.0 (2026-12-04)
 

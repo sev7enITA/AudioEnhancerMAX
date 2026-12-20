@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#11141a">
+  <title>What's new in 4.2.73 | AudioEnhancerMAX</title>
+  <meta name="description" content="Explore AudioEnhancerMAX 4.2.73 for Mac. Choose audio devices, edit precisely in Studio and keep review evidence with each revision.">
+  <link rel="canonical" href="https://www.fabriziodegni.com/AudioEnhancerMAX/whats-new-4-2-73.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AudioEnhancerMAX 4.2.73 for Mac">
+  <meta property="og:description" content="Audio device routing, contextual Studio controls, precise timeline editing and verifiable review workflows on Mac.">
+  <meta property="og:url" content="https://www.fabriziodegni.com/AudioEnhancerMAX/whats-new-4-2-73.html">
+  <meta property="og:image" content="https://www.fabriziodegni.com/AudioEnhancerMAX/img/releases/4.2.73/audio-devices.webp">
+  <meta property="og:image:alt" content="AudioEnhancerMAX recording input and two selected outputs on Mac">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/icons/aem-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site-navigation.css">
+  <link rel="stylesheet" href="css/release-4-2-73.css">
+</head>
+<body class="aem-site">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-layout">
+      <a class="brand" href="./"><img src="img/icons/aem-mark.svg" width="32" height="32" alt=""><span>AudioEnhancer<span class="brand-max">MAX</span></span></a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="./">Overview</a>
+        <a href="status.html">Evidence</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="download.html">Downloads</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="shell release-notes">
+    <section class="release-intro" aria-labelledby="release-title">
+      <div>
+        <p class="release-label">Mac release candidate · 4.2.73</p>
+        <h1 id="release-title">Choose your audio route. Stay in Studio.</h1>
+        <p class="lede">Record from a chosen input while you play the timeline mix. Edit to an exact selection, return to a saved project and carry the evidence into review.</p>
+        <div class="actions">
+          <a class="button button-main" href="status.html#mac-direct-4273">Release readiness <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/sev7enITA/AudioEnhancerMAX/blob/main/CHANGELOG.md">Technical changelog</a>
+        </div>
+        <p class="release-meta">Apple Silicon · macOS 13 or later</p>
+      </div>
+      <figure class="release-shot release-shot-lead">
+        <a href="img/releases/4.2.73/audio-devices.webp"><img src="img/releases/4.2.73/audio-devices.webp" width="1320" height="890" alt="Record Audio panel with BlackHole 2ch as input and MacBook Pro Speakers plus BlackHole 2ch as timeline outputs"></a>
+        <figcaption>Audio Devices on Mac. Captured during Development QA, build 4.2.74.</figcaption>
+      </figure>
+    </section>
+
+    <aside class="release-state" id="release-state" aria-labelledby="release-state-title">
+      <div>
+        <h2 id="release-state-title">Public macOS installer pending</h2>
+        <p>Apple notarization is still pending for 4.2.73. The current public Stable download is 4.2.7.</p>
+      </div>
+      <a class="button" href="download.html#mac-direct-stable">Get 4.2.7 Stable</a>
+    </aside>
+
+    <nav class="release-index" aria-label="In this release">
+      <a href="#audio">Audio devices</a>
+      <a href="#studio">Studio</a>
+      <a href="#exchange">Timeline exchange</a>
+      <a href="#home">Home &amp; Academy</a>
+      <a href="#review">Evidence &amp; review</a>
+    </nav>
+
+    <section class="release-section" id="audio" aria-labelledby="audio-title">
+      <h2 id="audio-title">Record and play at the same time</h2>
+      <div class="release-columns">
+        <div>
+          <h3>Choose input and output</h3>
+          <p>Open <strong>View → Audio Devices</strong> to pick a recording source and playback destinations. The routing applies to the timeline and Stream Mix Preview. Choose multiple outputs to mirror the same stereo mix.</p>
+          <h3>Keep a take in context</h3>
+          <p>Studio adds the take on its own track at the position where recording began. If an explicitly selected output disconnects, Studio stops playback and keeps recording.</p>
+        </div>
+        <aside class="release-note" aria-labelledby="hardware-title">
+          <h3 id="hardware-title">Device access and validation</h3>
+          <p>Use <strong>Enable Device Names</strong> if WebKit shows only System Default. It briefly opens the microphone to identify devices and stops it after refreshing the list.</p>
+          <p>The Mac test selected the built-in speakers and BlackHole 2ch. The measured virtual loopback captured 4.073 seconds at 48 kHz. Device availability and timing depend on the Mac and its audio configuration.</p>
+          <a href="https://support.apple.com/guide/audio-midi-setup/play-audio-through-multiple-devices-at-once-ams7c093f372/mac">Apple guide to Multi-Output Devices</a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="release-section release-split" id="studio" aria-labelledby="studio-title">
+      <div>
+        <h2 id="studio-title">An editing surface that follows your work</h2>
+        <p>The macOS toolbar adapts to Record, Edit, Mix and Export. With a clip selected, Studio shows the actions that fit the current operation.</p>
+        <ul class="release-list">
+          <li><strong>New Project</strong> opens an empty project and leaves the previous one available.</li>
+          <li><strong>Reset View</strong> resets the viewport and keeps the edit history. <strong>Reset Timeline</strong> is a separate, undoable edit.</li>
+          <li>Navigate with supported native gestures, set precise clip positions and trim values, and leave marker notes beside the edit.</li>
+          <li>Open Analysis for selection duration, loudness, peak and clipping checks. Use Index to find tracks, clips and markers.</li>
+        </ul>
+      </div>
+      <figure class="release-shot">
+        <a href="img/releases/4.2.73/studio-edit.webp"><img src="img/releases/4.2.73/studio-edit.webp" width="1320" height="946" loading="lazy" decoding="async" alt="Studio Edit view with a selected clip, contextual toolbar, timeline and clip inspector"></a>
+        <figcaption>Studio’s contextual toolbar and clip inspector in Development QA, build 4.2.73.</figcaption>
+      </figure>
+    </section>
+
+    <section class="release-section" id="exchange" aria-labelledby="exchange-title">
+      <h2 id="exchange-title">Exchange timeline edits with a record of what changed</h2>
+      <p>Export and import timeline values as CSV or JSON. Review proposed edits before applying them. CSV import includes regional number and date handling, so an ambiguous format can be confirmed before it changes the timeline.</p>
+      <p>If the project has moved on since export, review field conflicts against its current revision and choose the values to keep. Studio records an audit by field, and applied changes can be undone through the edit history.</p>
+    </section>
+
+    <section class="release-section release-split" id="home" aria-labelledby="home-title">
+      <div>
+        <h2 id="home-title">Return to a project or start with a workflow</h2>
+        <p>Home can resume recent work, open the first-run workflow launcher or focus on verification through the Evidence Desk. Hide audio previews on Home when you want a quieter workspace.</p>
+        <p>Academy provides in-app guidance for Studio, editing shortcuts, measurement and review.</p>
+      </div>
+      <figure class="release-shot">
+        <a href="img/releases/4.2.73/resume-studio.webp"><img src="img/releases/4.2.73/resume-studio.webp" width="1320" height="825" loading="lazy" decoding="async" alt="AudioEnhancerMAX Home with a Resume Studio card and recent project"></a>
+        <figcaption>Resume Studio from Home in a Development QA build.</figcaption>
+      </figure>
+    </section>
+
+    <section class="release-section" id="review" aria-labelledby="review-title">
+      <h2 id="review-title">Keep the record with the review</h2>
+      <div class="release-columns">
+        <div>
+          <h3>Verify and compare on the Mac</h3>
+          <p>Finder and Verify workflows support verified intake, local custody evidence and separate integrity, signature and signer checks. Compare matching passages from Studio revisions and review the sample difference alongside both versions.</p>
+          <a href="experimental-labs.html#f02">Custody case workflow and qualification</a>
+        </div>
+        <div>
+          <h3>Review generated material</h3>
+          <p>Dialogue and Studio can retain model and voice declarations, edit decisions and listening evidence. Available engines depend on local setup. Voice rights and reviewer identity require independent confirmation for the intended handoff.</p>
+          <a href="experimental-labs.html#f05">Dialogue governance, evidence and pilot status</a>
+        </div>
+      </div>
+      <p class="release-footnote">The <a href="feature-atlas.html">Feature Atlas</a> records the scope and test evidence for individual capabilities. Current Mac App Store, mobile and Linux channels have their own <a href="download.html">download and qualification records</a>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-layout">
+      <p>AudioEnhancerMAX by <a href="https://www.fabriziodegni.com/about/">Fabrizio Degni</a> · MIT License</p>
+      <nav class="site-nav" aria-label="Project links"><a href="https://github.com/sev7enITA/AudioEnhancerMAX">GitHub</a><a href="https://sourceforge.net/projects/audioenhancermax/">SourceForge</a><a href="support.html">Support</a></nav>
+    </div>
+  </footer>
+</body>
+</html>
