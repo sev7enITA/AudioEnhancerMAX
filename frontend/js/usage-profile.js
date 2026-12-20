@@ -56,6 +56,8 @@
             tool.toggleAttribute('data-usage-recommended', profiles[profile].tools.includes(tool.dataset.panel));
         }
         note.textContent = profiles[profile].note;
+        document.documentElement.dataset.usageProfile = profile;
+        document.dispatchEvent(new CustomEvent('aem:usage-profile', {detail: {profile}}));
     }
 
     function save(profile) {
@@ -82,6 +84,7 @@
     for (const select of selectors) {
         select.addEventListener('change', () => {
             if (!knownProfile(select.value)) return;
+            document.documentElement.dataset.usageProfileReady = 'true';
             show(select.value);
             save(select.value);
         });
@@ -89,20 +92,28 @@
 
     async function restore() {
         const fallback = cachedProfile();
-        show(fallback);
+        document.documentElement.dataset.usageProfile = fallback;
+        let resolved = fallback;
+        let migrate = false;
         try {
             const response = await fetch(endpoint, {cache: 'no-store'});
             if (!response.ok) return;
             const saved = await response.json();
             if (generation) return;
             if (saved && knownProfile(saved.profile)) {
-                show(saved.profile);
+                resolved = saved.profile;
                 cache(saved.profile);
             } else if (saved === null && fallback !== 'all') {
-                save(fallback);
+                migrate = true;
             }
         } catch {
             // The profile remains usable with browser storage or for this session.
+        } finally {
+            if (!generation) {
+                document.documentElement.dataset.usageProfileReady = 'true';
+                show(resolved);
+                if (migrate) save(resolved);
+            }
         }
     }
 

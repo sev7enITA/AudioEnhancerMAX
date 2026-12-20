@@ -63,7 +63,6 @@
         byId('open-another-source').disabled = busy;
         byId('close-studio-source').disabled = busy;
         byId('upload-zone').disabled = busy;
-        byId('studio-home-clean').disabled = busy;
         byId('go-to-rendered-export').hidden = !hasRevision;
         byId('go-to-rendered-export').disabled = busy;
         byId('download-original-audio').disabled = busy;

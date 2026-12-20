@@ -7,6 +7,7 @@ import zipfile
 from fastapi.testclient import TestClient
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 import numpy as np
+import pytest
 import soundfile as sf
 
 from app.main import app
@@ -105,6 +106,74 @@ def test_relink_requires_the_exact_original(tmp_path, monkeypatch):
     assert not original.exists()
     assert client.post(endpoint, files={"file": ("moved.wav", source)}).status_code == 200
     assert original.read_bytes() == source
+
+
+def test_studio_resume_reopens_current_media_position_without_an_edit(tmp_path, monkeypatch):
+    monkeypatch.setattr(studio, "DATA_DIR", tmp_path)
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 14011))
+    path = "/api/studio/projects"
+    project = client.post(path, json={"name": "Interview"}).json()
+    url = f"{path}/{project['id']}"
+    preview = url + "/resume-preview"
+    position = url + "/resume-position"
+    assert client.get(path).json()["resume_project_id"] is None
+    assert client.get(preview).json()["time"] == 0
+    assert client.get(preview).json()["duration"] == 0
+
+    media = client.post(url + "/assets", files={"file": ("Interview.wav", source_bytes())}).json()
+    document = {field: project[field] for field in studio.StudioDocument.model_fields}
+    document["clips"] = [{"id": "clip-take", "asset_id": media["id"], "track_id": "track-1",
+                          "start": 2, "in_point": .2, "out_point": .9}]
+    document["markers"] = [{"time": 2.45, "label": "Check level", "note": "Quiet answer"}]
+    saved = client.put(url, json={"revision": 1, "label": "Started edit", "document": document}).json()
+    newer = client.post(path, json={"name": "Empty session"}).json()
+    for route, method in ((preview, "GET"), (position, "PUT")):
+        body = {"json": {"revision": 2, "time": 2.4}} if method == "PUT" else {}
+        assert client.request(method, route, headers={"Origin": "https://example.org"}, **body).status_code == 403
+    assert client.put(position, json={"revision": 2, "time": 2.4, "opened": True}).json() == {
+        "revision": 2, "time": 2.4,
+    }
+    recent = client.get(path).json()
+    assert recent["resume_project_id"] == project["id"]
+    assert {item["id"] for item in recent["projects"]} == {project["id"], newer["id"]}
+
+    # A new client and DB connection observe the same cursor.
+    restarted_client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 14011))
+    read = restarted_client.get(preview)
+    assert read.headers["cache-control"] == "no-store"
+    info = read.json()
+    assert info["time"] == pytest.approx(2.4)
+    assert info["duration"] == pytest.approx(2.7)
+    clip = info["tracks"][0]["clips"][0]
+    assert {key: value for key, value in clip.items() if key != "peaks"} == {
+        "id": "clip-take", "start": 2, "end": pytest.approx(2.7), "title": "Interview.wav",
+    }
+    assert 0 < len(clip["peaks"]) <= 64
+    assert all(0 < peak < 1 for peak in clip["peaks"])
+    assert studio._resume_clip_peaks(document["clips"][0], {"duration": 1, "peaks": [i / 10 for i in range(10)]}) == [
+        .2, .3, .4, .5, .6, .7, .8,
+    ]
+    assert len(studio._resume_clip_peaks(document["clips"][0], {"duration": 1, "peaks": [.5] * 1000})) == 64
+    assert studio._resume_clip_peaks(document["clips"][0], {"duration": 1}) == []
+    assert info["markers"] == [{"id": "marker-0", "time": 2.45, "label": "Check level", "note": "Quiet answer"}]
+    canonical = restarted_client.get(url).json()
+    assert canonical == saved
+    reopened = restarted_client.get(url, params={"include_resume": "true"}).json()
+    assert reopened["resume_time"] == pytest.approx(2.4)
+    assert reopened["history"] == saved["history"]
+    assert reopened["revision"] == saved["revision"]
+    assert reopened["can_undo"] == saved["can_undo"]
+
+    document["clips"][0]["start"] = 4
+    assert client.put(url, json={"revision": 2, "label": "Moved clip", "document": document}).status_code == 200
+    assert client.get(preview).json()["time"] == pytest.approx(4.4)
+    assert client.put(position, json={"revision": 2, "time": 2.5}).status_code == 409
+    assert client.get(preview).json()["time"] == pytest.approx(4.4)
+
+    document["clips"] = []
+    assert client.put(url, json={"revision": 3, "label": "Removed clip", "document": document}).status_code == 200
+    assert client.get(preview).json()["time"] == 0
+    assert client.get(preview).json()["duration"] == pytest.approx(2.45)
 
 
 def test_studio_persistent_undo_and_shared_file_identity(tmp_path, monkeypatch):

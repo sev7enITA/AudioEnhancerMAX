@@ -169,6 +169,11 @@ class UsageProfileSettings(BaseModel):
     profile: Literal["all", "creator", "studio", "verification"]
 
 
+class HomePreferences(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hide_previews: bool = Field(strict=True)
+
+
 WorkspaceTool = Literal[
     "upload-panel", "presets-panel", "batch-panel", "stt-panel",
     "speech-editor-panel", "tts-panel", "music-panel", "diarize-panel",

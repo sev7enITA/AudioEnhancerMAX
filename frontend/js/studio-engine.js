@@ -24,6 +24,9 @@
     let project;
     let selected;
     let playhead = 0;
+    let resumeTimer;
+    let queuedResume;
+    let resumeWrites = Promise.resolve();
     const pending = [];
     let saving = null;
     let saveTimer;
@@ -154,14 +157,14 @@
         }
     }
 
-    async function request(url, body, method = body === undefined ? 'GET' : 'POST') {
+    async function request(url, body, method = body === undefined ? 'GET' : 'POST', keepalive = false) {
         if (!/^\/api\/studio\/(?:projects|trusted-signers)(?:\/[A-Za-z0-9_-]+)*(?:\?[A-Za-z0-9_=&%-]+)?$/.test(url)) {
             throw new Error('Invalid Studio request address.');
         }
         const options = body === undefined ? {method} : body instanceof FormData
             ? {method, body}
             : {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
-        const response = await fetch(url, {...options, cache:'no-store', mode:'same-origin', redirect:'error'});
+        const response = await fetch(url, {...options, keepalive, cache:'no-store', mode:'same-origin', redirect:'error'});
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
             const error = new Error(typeof result.detail === 'string' ? result.detail : 'Studio could not complete the request.');
@@ -169,6 +172,31 @@
             throw error;
         }
         return result;
+    }
+
+    function saveResumePosition(keepalive = false) {
+        clearTimeout(resumeTimer);
+        if (!queuedResume) return resumeWrites;
+        const {id, ...position} = queuedResume;
+        queuedResume = null;
+        resumeWrites = resumeWrites.then(async () => {
+            await request(`${path}/${studioId(id)}/resume-position`, position, 'PUT', keepalive);
+            document.dispatchEvent(new CustomEvent('aem:studio-resume-saved', {detail:{id}}));
+        }).catch(() => {
+            // Resume position does not change the document or block its editing.
+        });
+        return resumeWrites;
+    }
+
+    function rememberResumePosition(opened = false) {
+        if (!project || conflict) return;
+        if (queuedResume && queuedResume.id !== project.id) void saveResumePosition();
+        queuedResume = {
+            id: project.id, revision: project.revision, time: Math.round(playhead * 48000) / 48000,
+            opened: opened || Boolean(queuedResume?.opened),
+        };
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(saveResumePosition, 400);
     }
 
     function action(label, handler, modifier) {
@@ -243,6 +271,7 @@
                     dubbing.update(effectSnapshot());
                     refreshNavigation();
                     tell(`Saved · revision ${saved.revision}`);
+                    if (panel.classList.contains('active')) rememberResumePosition();
                 }
             } catch (error) {
                 pending.unshift(submitted);
@@ -271,8 +300,10 @@
         const transition = ++projectTransition;
         if (!discard) await flush();
         else if (saving) await saving.catch(() => {});
+        if (project && panel.classList.contains('active') && (!audio.paused || reverseTimer)) pause();
+        await saveResumePosition();
         clearPreview();
-        const loaded = await request(`${path}/${studioId(id)}`);
+        const loaded = await request(`${path}/${studioId(id)}?include_resume=true`);
         if (transition !== projectTransition) return;
         project = loaded;
         captions.reset();
@@ -297,7 +328,8 @@
         clearDownloads();
         refresh();
         perform(async () => renderTrustedSigners(await request(signersPath)));
-        seek(0);
+        seek(loaded.resume_time ?? 0, false);
+        if (panel.classList.contains('active')) rememberResumePosition(true);
         const missing = project.assets.filter(asset => !asset.available).length;
         tell(missing ? `${missing} source files need to be relinked.` : `Opened · revision ${project.revision}`);
     }
@@ -830,13 +862,14 @@
         return {...response, revision};
     }
 
-    function seek(time) {
+    function seek(time, remember = true) {
         const maximum = studioTimeline()?.duration() || 0;
         playhead = Math.max(0, Math.min(maximum, time));
         if (audio.src && Number.isFinite(audio.duration) && Math.abs(audio.currentTime - playhead) > 0.01) {
             audio.currentTime = Math.min(audio.duration, playhead);
         }
         drawPlayhead();
+        if (remember) rememberResumePosition();
     }
 
     function drawPlayhead() {
@@ -939,12 +972,16 @@
     function pause() {
         mixPlayer.stop();
         const wasPlaying = !audio.paused;
+        if (wasPlaying) playhead = audio.currentTime;
         playToken += 1;
         audio.pause();
         video.pause();
         clearInterval(reverseTimer);
         reverseTimer = null;
-        if (wasPlaying) tell('Playback paused');
+        if (wasPlaying) {
+            rememberResumePosition();
+            tell('Playback paused');
+        }
     }
 
     function transport(event) {
@@ -1863,6 +1900,7 @@
     audio.addEventListener('pause', () => playbackState(false));
     audio.addEventListener('ended', () => {
         playbackState(false);
+        rememberResumePosition();
         tell('Playback finished');
     });
     video.addEventListener('loadedmetadata', alignVideo);
@@ -1891,6 +1929,15 @@
             event.returnValue = '';
         }
     });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) return;
+        if (panel.classList.contains('active') && !audio.paused) {
+            playhead = audio.currentTime;
+            rememberResumePosition();
+        }
+        void saveResumePosition(true);
+    });
+    window.addEventListener('pagehide', () => void saveResumePosition(true));
     let checkingMedia = false;
     setInterval(async () => {
         if (!panel.classList.contains('active') || !project || !project.assets.length || checkingMedia) return;
@@ -1945,6 +1992,14 @@
     }
     window.aemStudioProjects = {
         open: loadStudio,
+        async resume(projectId, {time, revision} = {}) {
+            if (initialized) await showProject(projectId);
+            else await loadStudio(projectId);
+            if (project?.id !== projectId) throw new Error('The active project changed. Open the intended project again.');
+            if (Number.isFinite(time) && (revision === undefined || revision === project.revision)) seek(time, false);
+            rememberResumePosition(true);
+            await saveResumePosition();
+        },
         async listForDialogue() {
             return (await request(path)).projects;
         },
@@ -1967,10 +2022,19 @@
             await startWithFile();
         },
     };
+    let studioActive;
     function activateStudio() {
-        if (panel.classList.contains('active')) perform(() => loadStudio());
+        const active = panel.classList.contains('active');
+        if (active === studioActive) return;
+        studioActive = active;
+        if (active) perform(async () => {
+            await loadStudio();
+            if (!panel.classList.contains('active')) return;
+            rememberResumePosition(true);
+        });
         else {
-            mixPlayer.stop();
+            pause();
+            void saveResumePosition();
             dialogue.pause();
             effects.pause();
             dubbing.pause();

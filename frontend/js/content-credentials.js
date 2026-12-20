@@ -124,9 +124,24 @@
         return {expected_sha256: expected, result: expected === actual ? 'match' : 'mismatch'};
     }
 
+    function reportVerification() {
+        const credentials = currentReport?.credentials;
+        const expected = normalizeFingerprint(expectedFingerprint.value);
+        const integrity = !currentReport ? 'Not checked'
+            : expected ? (compareFingerprint(expected, currentReport.asset.sha256).result === 'match'
+                ? 'Fingerprint matches' : 'Fingerprint does not match')
+            : 'Fingerprint recorded · no expected value';
+        const signature = {trusted: 'Verified', valid: 'Verified', invalid: 'Validation failed', missing: 'No embedded signature'}[credentials?.status]
+            || 'Not checked';
+        const trust = credentials?.trust_snapshot_expired ? 'Trust lists expired'
+            : {trusted: 'Trusted locally', valid: 'Signer not recognized'}[credentials?.status] || 'Not evaluated';
+        document.dispatchEvent(new CustomEvent('aem:file-verification', {detail: {integrity, signature, trust}}));
+    }
+
     expectedFingerprint.addEventListener('input', () => {
         const expected = normalizeFingerprint(expectedFingerprint.value);
         expectedFingerprint.setAttribute('aria-invalid', String(Boolean(expectedFingerprint.value.trim()) && !expected));
+        reportVerification();
         if (!currentReport || !expected) {
             fingerprintComparison.textContent = expectedFingerprint.value.trim()
                 ? 'Enter exactly 64 hexadecimal characters.' : '';
@@ -390,6 +405,7 @@
         if (!file) return;
         currentReport = null;
         expectedFingerprint.value = '';
+        reportVerification();
         expectedFingerprint.removeAttribute('aria-invalid');
         fingerprintComparison.textContent = '';
         linkedComparison = null;
@@ -471,6 +487,7 @@
             }
             delete report.audio.waveform_peak;
             currentReport = report;
+            reportVerification();
             showWaveStructure(report.structure);
             showStudioIntervals(report.credentials?.studio_intervals);
             showMainsFrequency(report.mains_frequency);

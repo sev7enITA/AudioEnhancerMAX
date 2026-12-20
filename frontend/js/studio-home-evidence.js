@@ -19,7 +19,6 @@
     const markerList = byId('studio-home-markers');
     const digest = byId('studio-home-digest');
     const copy = byId('studio-home-copy-digest');
-    const storageKey = 'aemax_home_sample_skipped';
     const samplePath = '/static/media/studio-sample.wav';
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let markers = [];
@@ -211,7 +210,7 @@
     }
 
     function pauseHiddenPreview() {
-        if (!home.classList.contains('active') || welcome.hidden || inspector.open || document.hidden) {
+        if (!home.classList.contains('active') || welcome.hidden || evidence.hidden || inspector.open || document.hidden) {
             preview.pause();
             stopTour();
         } else {
@@ -219,21 +218,12 @@
         }
     }
 
-    function rememberVisibility(skipped) {
-        try {
-            localStorage.setItem(storageKey, skipped ? '1' : '0');
-        } catch {
-            // The current Home remains usable if preference storage is unavailable.
-        }
-        setTourVisibility(skipped);
-    }
-
     skip.addEventListener('click', () => {
-        rememberVisibility(true);
+        setTourVisibility(true);
         reopen.focus();
     });
     reopen.addEventListener('click', () => {
-        rememberVisibility(false);
+        setTourVisibility(false);
         skip.focus();
     });
     retry.addEventListener('click', () => void loadEvidence());
@@ -298,11 +288,6 @@
     inspector.addEventListener('toggle', pauseHiddenPreview);
     document.addEventListener('aem:panel', pauseHiddenPreview);
     document.addEventListener('visibilitychange', pauseHiddenPreview);
-    let initiallySkipped = false;
-    try {
-        initiallySkipped = localStorage.getItem(storageKey) === '1';
-    } catch {
-        // Use the default when preferences are unavailable.
-    }
-    setTourVisibility(initiallySkipped);
+    new MutationObserver(pauseHiddenPreview).observe(evidence, {attributes:true, attributeFilter:['hidden']});
+    setTourVisibility(true);
 })();

@@ -148,6 +148,11 @@ def connect() -> sqlite3.Connection:
             CREATE TABLE IF NOT EXISTS navigation (
                 project TEXT PRIMARY KEY REFERENCES projects(id), document TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS studio_resume_positions (
+                project TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+                revision INTEGER NOT NULL, time REAL NOT NULL, clip TEXT, asset TEXT,
+                source_time REAL, opened_at TEXT
+            );
             CREATE TABLE IF NOT EXISTS timeline_value_audit (
                 project TEXT REFERENCES projects(id) ON DELETE CASCADE,
                 revision INTEGER NOT NULL, action TEXT NOT NULL, time TEXT NOT NULL,
@@ -197,6 +202,121 @@ def list_projects() -> list[dict]:
         return [dict(row) for row in database.execute("SELECT * FROM projects ORDER BY updated DESC, id")]
 
 
+def last_resumed_project() -> str | None:
+    with closing(connect()) as database:
+        row = database.execute(
+            "SELECT project FROM studio_resume_positions WHERE opened_at IS NOT NULL "
+            "ORDER BY opened_at DESC, project LIMIT 1"
+        ).fetchone()
+    return row["project"] if row else None
+
+
+def _resume_position(database: sqlite3.Connection, project_id: str) -> sqlite3.Row | None:
+    return database.execute("SELECT * FROM studio_resume_positions WHERE project=?", (project_id,)).fetchone()
+
+
+def _resume_duration(document: dict) -> float:
+    # Source-bound captions cannot extend past their projected clips.
+    return max([0.0, *(clip_end(clip) for clip in document["clips"]),
+                *(marker["time"] for marker in document["markers"]),
+                *(cue["end"] for cue in document["captions"] if cue["asset_id"] is None)])
+
+
+def _resume_time(position: sqlite3.Row | None, revision: int, document: dict, duration: float) -> float:
+    if position is None:
+        return 0.0
+    if position["revision"] == revision or position["clip"] is None:
+        return min(position["time"], duration)
+    clip = next((clip for clip in document["clips"]
+                 if clip["id"] == position["clip"] and clip["asset_id"] == position["asset"]), None)
+    source_time = position["source_time"]
+    if clip is None or source_time is None or not clip["in_point"] <= source_time < clip["out_point"]:
+        return 0.0
+    return min(duration, clip["start"] + (source_time - clip["in_point"]))
+
+
+def _resume_snapshot(database: sqlite3.Connection, project_id: str) -> tuple[sqlite3.Row, dict]:
+    row = database.execute(
+        "SELECT projects.name, projects.revision, projects.updated, revisions.document "
+        "FROM projects JOIN revisions ON revisions.project=projects.id AND revisions.revision=projects.revision "
+        "WHERE projects.id=?",
+        (project_id,),
+    ).fetchone()
+    if row is None:
+        raise FileNotFoundError("Project not found.")
+    return row, StudioDocument.model_validate_json(row["document"]).model_dump()
+
+
+def _resume_clip_peaks(clip: dict, asset: dict) -> list[float]:
+    peaks = asset.get("peaks")
+    duration = asset.get("duration")
+    if not isinstance(peaks, list) or not peaks or not isinstance(duration, (int, float)):
+        return []
+    if not math.isfinite(duration) or duration <= 0:
+        return []
+    first = len(peaks) * clip["in_point"] / duration
+    last = min(len(peaks), len(peaks) * clip["out_point"] / duration)
+    if last <= first:
+        return []
+    # Reuse the source's precomputed peak envelope. A maximum in each output
+    # bin preserves short transients without decoding or returning media.
+    bins = min(64, math.ceil(last) - math.floor(first))
+    result = []
+    for index in range(bins):
+        begin = math.floor(first + (last - first) * index / bins)
+        end = math.ceil(first + (last - first) * (index + 1) / bins)
+        section = peaks[begin:end]
+        if not section or any(not isinstance(peak, (int, float)) or not math.isfinite(peak) for peak in section):
+            return []
+        result.append(max(0.0, min(1.0, max(section))))
+    return result
+
+
+def resume_preview(project_id: str) -> dict:
+    with DB_LOCK, closing(connect()) as database:
+        row, document = _resume_snapshot(database, project_id)
+        position = _resume_position(database, project_id)
+        assets = {asset["id"]: asset for asset in read_assets(database, project_id)}
+    duration = _resume_duration(document)
+    tracks = {track["id"]: {"id": track["id"], "name": track["name"], "clips": []}
+              for track in document["tracks"]}
+    for clip in sorted(document["clips"], key=lambda clip: clip["start"]):
+        asset = assets.get(clip["asset_id"], {})
+        tracks[clip["track_id"]]["clips"].append({
+            "id": clip["id"], "start": clip["start"], "end": clip_end(clip),
+            "title": asset.get("name", "Audio clip"), "peaks": _resume_clip_peaks(clip, asset),
+        })
+    return {
+        "id": project_id, "name": row["name"], "revision": row["revision"], "updated": row["updated"],
+        "time": _resume_time(position, row["revision"], document, duration), "duration": duration,
+        "tracks": list(tracks.values()),
+        "markers": [{"id": f"marker-{index}", **marker, "note": marker.get("note", "")}
+                    for index, marker in enumerate(document["markers"])],
+    }
+
+
+def save_resume_position(project_id: str, revision: int, time: float, opened: bool) -> dict:
+    with edit_database() as (database, _):
+        row, document = _resume_snapshot(database, project_id)
+        if revision != row["revision"]:
+            raise StaleStudioProject("The project changed before the playback position could be saved.")
+        time = min(time, _resume_duration(document))
+        anchor = next((clip for clip in document["clips"] if clip["start"] <= time < clip_end(clip)), None)
+        clip_id, asset_id, source_time = (None, None, None)
+        if anchor:
+            clip_id, asset_id = anchor["id"], anchor["asset_id"]
+            source_time = anchor["in_point"] + (time - anchor["start"])
+        opened_at = datetime.now(timezone.utc).isoformat(timespec="microseconds") if opened else None
+        database.execute(
+            "INSERT INTO studio_resume_positions (project, revision, time, clip, asset, source_time, opened_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(project) DO UPDATE SET revision=excluded.revision, "
+            "time=excluded.time, clip=excluded.clip, asset=excluded.asset, source_time=excluded.source_time, "
+            "opened_at=COALESCE(excluded.opened_at, studio_resume_positions.opened_at)",
+            (project_id, revision, time, clip_id, asset_id, source_time, opened_at),
+        )
+    return {"revision": revision, "time": time}
+
+
 def create_project(name: str) -> dict:
     if not name.strip():
         raise ValueError("Give the project a name.")
@@ -223,7 +343,7 @@ def read_assets(connection: sqlite3.Connection, project_id: str) -> list[dict]:
     )]
 
 
-def get_project(project_id: str, revision: int | None = None) -> dict:
+def get_project(project_id: str, revision: int | None = None, *, include_resume: bool = False) -> dict:
     with DB_LOCK, closing(connect()) as database:
         project = database.execute("SELECT * FROM projects WHERE id=?", (project_id,)).fetchone()
         if project is None:
@@ -239,13 +359,18 @@ def get_project(project_id: str, revision: int | None = None) -> dict:
             (project_id, MAX_HISTORY)
         )]
         steps = navigation_steps(database, project_id)
+        position = _resume_position(database, project_id) if include_resume else None
     for item in assets:
         original, pcm = media_paths(project_id, item)
         item["available"] = original.is_file() and pcm.is_file()
         item["has_transcript"] = transcript_path(project_id, item["id"]).is_file()
     document = StudioDocument.model_validate_json(row["document"]).model_dump()
-    return {"id": project_id, "revision": selected, **document, "caption_timeline": studio_captions.project_captions(document),
-            "assets": assets, "history": history, "can_undo": bool(steps["undo"]), "can_redo": bool(steps["redo"])}
+    result = {"id": project_id, "revision": selected, **document,
+              "caption_timeline": studio_captions.project_captions(document), "assets": assets,
+              "history": history, "can_undo": bool(steps["undo"]), "can_redo": bool(steps["redo"])}
+    if include_resume:
+        result["resume_time"] = _resume_time(position, selected, document, _resume_duration(document))
+    return result
 
 
 def navigation_steps(database, project_id):

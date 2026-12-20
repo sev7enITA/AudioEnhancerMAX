@@ -35,7 +35,6 @@ from AppKit import (
     NSEventTypeSmartMagnify,
     NSFont,
     NSFontWeightSemibold,
-    NSLayoutAttributeBottom,
     NSMakeRect,
     NSMenu,
     NSMenuItem,
@@ -43,16 +42,18 @@ from AppKit import (
     NSOpenPanel,
     NSSavePanel,
     NSTextField,
-    NSTitlebarAccessoryViewController,
+    NSToolbar,
+    NSToolbarDisplayModeIconOnly,
+    NSToolbarItem,
     NSView,
-    NSViewMaxXMargin,
-    NSViewMinXMargin,
     NSWindow,
     NSWindowStyleMaskClosable,
     NSWindowStyleMaskMiniaturizable,
     NSWindowStyleMaskResizable,
     NSWindowStyleMaskTitled,
+    NSWindowToolbarStyleUnifiedCompact,
     NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 )
 from Foundation import NSURL, NSURLRequest
 from WebKit import (
@@ -77,6 +78,7 @@ WINDOW_STYLE = (
     | NSWindowStyleMaskMiniaturizable
     | NSWindowStyleMaskResizable
 )
+WORKSTATION_TOOLBAR_ITEM = "AudioEnhancerMAX.Workstation"
 
 # Commands route into the same local views as the web controls.
 WORKSTATION_ACTIONS = (
@@ -101,12 +103,29 @@ WORKSTATION_ACTIONS = (
         "Verify",
         "Open local content verification",
         """switchPanel('upload-panel');
-        ['studio-verify-credentials', 'home-verify-content']
-            .map(id => document.getElementById(id))
-            .find(button => button?.getClientRects().length && !button.disabled)
-            ?.click();""",
+        window.aemWorkspace?.openVerifier();""",
     ),
 )
+
+
+def _toolbar_bootstrap(material):
+    return rf"""
+(() => {{
+    const host = window.location.hostname.replace(/^\[|\]$/g, "");
+    if (!{json.dumps(sorted(LOCAL_HOSTS))}.includes(host)) return;
+    const apply = () => {{
+        const root = document.documentElement;
+        if (!root) return false;
+        root.dataset.aemNativeToolbar = "true";
+        root.dataset.aemToolbarMaterial = {json.dumps(material)};
+        return true;
+    }};
+    if (!apply()) {{
+        const observer = new MutationObserver(() => {{ if (apply()) observer.disconnect(); }});
+        observer.observe(document, {{ childList: true }});
+    }}
+}})();
+"""
 
 
 WORKSPACE_PICKER_WORLD = "AudioEnhancerMAXWorkspaceFilePicker"
@@ -289,7 +308,9 @@ def _about_html(*, version: str, build_number: str, distribution: str) -> str:
     """
 
 
-class NativeAppDelegate(objc.lookUpClass("NSObject")):
+class NativeAppDelegate(
+    objc.lookUpClass("NSObject"), protocols=[objc.protocolNamed("NSToolbarDelegate")]
+):
     """Own the native window and coordinate it with the embedded server."""
 
     def init(self):
@@ -313,6 +334,10 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         self._terminating = False
         self._open_panel = None
         self._workstation_buttons = []
+        self._workstation_toolbar = None
+        self._workstation_item = None
+        self._workstation_rendering = None
+        self._workspace_notification_center = None
         self._studio_gesture_monitor = None
         self._studio_force_pressed = False
         return self
@@ -348,6 +373,11 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
             "window.aemNativeTimelineGestures = true;", WKUserScriptInjectionTimeAtDocumentStart, True
         )
         configuration.userContentController().addUserScript_(gesture_script)
+        material, _interactive, _glass, _container = self._workstation_appearance()
+        toolbar_script = WKUserScript.alloc().initWithSource_injectionTime_forMainFrameOnly_(
+            _toolbar_bootstrap(material), WKUserScriptInjectionTimeAtDocumentStart, True
+        )
+        configuration.userContentController().addUserScript_(toolbar_script)
         self.web_view = WKWebView.alloc().initWithFrame_configuration_(frame, configuration)
         self.web_view.setNavigationDelegate_(self)
         self.web_view.setUIDelegate_(self)
@@ -371,64 +401,144 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         )
         self._ready_thread.start()
 
-    def _install_workstation_controls(self):
-        # The container lets AppKit share the compositor work across nearby
-        # glass controls. Keep the canvas and document content in WebKit.
+    @objc.python_method
+    def _workstation_appearance(self):
+        workspace = NSWorkspace.sharedWorkspace()
+        if workspace.accessibilityDisplayShouldReduceTransparency():
+            return "solid", False, None, None
         try:
             glass_class = objc.lookUpClass("NSGlassEffectView")
             container_class = objc.lookUpClass("NSGlassEffectContainerView")
         except objc.nosuchclass_error:
-            glass_class = container_class = None
+            return "solid", False, None, None
+        interactive = (
+            not workspace.accessibilityDisplayShouldReduceMotion()
+            and glass_class.instancesRespondToSelector_("setEffectIsInteractive:")
+        )
+        return "liquid-glass", interactive, glass_class, container_class
 
-        button_width, button_height, gap = 86.0, 27.0, 9.0
+    @objc.python_method
+    def _install_workstation_controls(self):
+        toolbar = NSToolbar.alloc().initWithIdentifier_(WORKSTATION_TOOLBAR_ITEM)
+        toolbar.setDelegate_(self)
+        toolbar.setAllowsUserCustomization_(False)
+        toolbar.setAutosavesConfiguration_(False)
+        toolbar.setDisplayMode_(NSToolbarDisplayModeIconOnly)
+        if toolbar.respondsToSelector_("setCenteredItemIdentifiers:"):
+            toolbar.setCenteredItemIdentifiers_({WORKSTATION_TOOLBAR_ITEM})
+        self._workstation_toolbar = toolbar
+        self.window.setToolbarStyle_(NSWindowToolbarStyleUnifiedCompact)
+        self.window.setToolbar_(toolbar)
+
+        self._workspace_notification_center = NSWorkspace.sharedWorkspace().notificationCenter()
+        self._workspace_notification_center.addObserver_selector_name_object_(
+            self, "workstationAccessibilityChanged:",
+            NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, None,
+        )
+
+    def toolbarAllowedItemIdentifiers_(self, _toolbar):
+        return [WORKSTATION_TOOLBAR_ITEM]
+
+    def toolbarDefaultItemIdentifiers_(self, _toolbar):
+        return [WORKSTATION_TOOLBAR_ITEM]
+
+    def toolbar_itemForItemIdentifier_willBeInsertedIntoToolbar_(self, _toolbar, identifier, inserting):
+        if identifier != WORKSTATION_TOOLBAR_ITEM:
+            return None
+        item = NSToolbarItem.alloc().initWithItemIdentifier_(identifier)
+        item.setLabel_("Workspace")
+        item.setPaletteLabel_("Workspace")
+        item.setAutovalidates_(False)
+        # The view supplies its own shared material. Keep the toolbar item
+        # borderless so AppKit does not add a second glass background.
+        item.setBordered_(False)
+        appearance = self._workstation_appearance()
+        view, buttons = self._make_workstation_view(appearance)
+        item.setView_(view)
+        if inserting:
+            self._workstation_item = item
+            self._workstation_buttons = buttons
+            self._record_workstation_appearance(appearance)
+        return item
+
+    @objc.python_method
+    def _make_workstation_view(self, appearance):
+        _material, interactive, glass_class, container_class = appearance
+        button_width, button_height, gap = 86.0, 30.0, 6.0
         group_width = (button_width + gap) * len(WORKSTATION_ACTIONS) - gap
-        accessory_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, group_width, 38))
-        group_frame = NSMakeRect(0, 5, group_width, button_height)
-        group_content = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, group_width, button_height))
+        group_frame = NSMakeRect(0, 0, group_width, button_height)
+        group_content = NSView.alloc().initWithFrame_(group_frame)
         if container_class is None:
             group = group_content
-            group.setFrame_(group_frame)
         else:
             group = container_class.alloc().initWithFrame_(group_frame)
-            group.setSpacing_(gap - 2)
+            group.setSpacing_(gap)
             group.setContentView_(group_content)
-        group.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxXMargin)
-        accessory_view.addSubview_(group)
+        group.widthAnchor().constraintEqualToConstant_(group_width).setActive_(True)
+        group.heightAnchor().constraintEqualToConstant_(button_height).setActive_(True)
 
-        interactive = False
+        buttons = []
+        enabled = self._is_workstation_page(self.web_view)
         for index, (title, help_text, _) in enumerate(WORKSTATION_ACTIONS):
             frame = NSMakeRect(index * (button_width + gap), 0, button_width, button_height)
             button = NSButton.buttonWithTitle_target_action_(title, self, "openWorkstation:")
             button.setTag_(index)
             button.setToolTip_(help_text)
             button.setFont_(NSFont.systemFontOfSize_weight_(13, NSFontWeightSemibold))
-            button.setEnabled_(False)
-            self._workstation_buttons.append(button)
+            button.setEnabled_(enabled)
+            buttons.append(button)
             if glass_class is None:
                 button.setFrame_(frame)
                 group_content.addSubview_(button)
                 continue
             glass = glass_class.alloc().initWithFrame_(frame)
             glass.setCornerRadius_(button_height / 2)
-            glass.setTintColor_(NSColor.systemTealColor().colorWithAlphaComponent_(0.16))
-            if glass.respondsToSelector_("setEffectIsInteractive:"):
+            if interactive:
                 glass.setEffectIsInteractive_(True)
-                interactive = True
             button.setBordered_(False)
             button.setFrame_(NSMakeRect(0, 0, button_width, button_height))
             glass.setContentView_(button)
             group_content.addSubview_(glass)
+        return group, buttons
 
-        accessory = NSTitlebarAccessoryViewController.alloc().init()
-        accessory.setLayoutAttribute_(NSLayoutAttributeBottom)
-        accessory.setView_(accessory_view)
-        self.window.addTitlebarAccessoryViewController_(accessory)
+    @objc.python_method
+    def _record_workstation_appearance(self, appearance):
+        self._workstation_rendering = appearance[:2]
         LOGGER.info(
-            "Workstation title bar: %s",
-            "AppKit Liquid Glass (batched, interactive)" if interactive
-            else "AppKit Liquid Glass (batched)" if glass_class is not None
-            else "standard AppKit buttons",
+            "Workstation toolbar: %s (%s)",
+            "AppKit Liquid Glass, shared compositor" if appearance[2] else "solid AppKit buttons",
+            "interactive" if appearance[1] else "no interactive glass animation",
         )
+
+    def workstationAccessibilityChanged_(self, _notification):
+        if not self._terminating:
+            self.performSelectorOnMainThread_withObject_waitUntilDone_(
+                "refreshWorkstationAppearance:", None, False
+            )
+
+    def refreshWorkstationAppearance_(self, _sender):
+        if self._terminating or self._workstation_item is None:
+            return
+        appearance = self._workstation_appearance()
+        if appearance[:2] == self._workstation_rendering:
+            return
+        responder = self.window.firstResponder()
+        focused = next((index for index, old in enumerate(self._workstation_buttons)
+                        if old == responder), None)
+        view, buttons = self._make_workstation_view(appearance)
+        self._workstation_item.setView_(view)
+        self._workstation_buttons = buttons
+        self._record_workstation_appearance(appearance)
+        if focused is not None:
+            self.window.makeFirstResponder_(buttons[focused])
+        self._update_workstation_bridge()
+
+    @objc.python_method
+    def _update_workstation_bridge(self):
+        if self._workstation_rendering and self._is_workstation_page(self.web_view):
+            self.web_view.evaluateJavaScript_completionHandler_(
+                _toolbar_bootstrap(self._workstation_rendering[0]), None
+            )
 
     def _is_workstation_page(self, view):
         if view is None or view != self.web_view or not self.frontend_url:
@@ -492,6 +602,8 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
             enabled = self._is_workstation_page(view)
             for button in self._workstation_buttons:
                 button.setEnabled_(enabled)
+            if enabled:
+                self._update_workstation_bridge()
 
     def _build_menu(self, application):
         main_menu = NSMenu.alloc().init()
@@ -538,6 +650,13 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
         view_menu = NSMenu.alloc().initWithTitle_("View")
         reload_item = view_menu.addItemWithTitle_action_keyEquivalent_("Reload", "reload:", "r")
         reload_item.setTarget_(self)
+        view_menu.addItem_(NSMenuItem.separatorItem())
+        for index, (title, _help_text, _script) in enumerate(WORKSTATION_ACTIONS):
+            item = view_menu.addItemWithTitle_action_keyEquivalent_(
+                title, "openWorkstation:", str(index + 1)
+            )
+            item.setTarget_(self)
+            item.setTag_(index)
         view_menu.addItem_(NSMenuItem.separatorItem())
         view_menu.addItemWithTitle_action_keyEquivalent_(
             "Enter Full Screen", "toggleFullScreen:", "f"
@@ -668,6 +787,9 @@ class NativeAppDelegate(objc.lookUpClass("NSObject")):
 
     def applicationWillTerminate_(self, _notification):
         self._terminating = True
+        if self._workspace_notification_center is not None:
+            self._workspace_notification_center.removeObserver_(self)
+            self._workspace_notification_center = None
         if self._studio_gesture_monitor is not None:
             NSEvent.removeMonitor_(self._studio_gesture_monitor)
             self._studio_gesture_monitor = None

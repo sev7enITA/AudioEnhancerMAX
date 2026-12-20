@@ -206,11 +206,9 @@
 
     <!-- --- AUDIO WORKSPACE --- -->
     <div class="panel active" id="upload-panel">
-        <section class="studio-welcome" id="studio-welcome" aria-labelledby="studio-welcome-title">
+        <section class="studio-welcome studio-home-import" id="studio-welcome" aria-labelledby="studio-welcome-title" data-home-mode="loading">
             <header class="studio-home-header">
-                <h1 id="studio-welcome-title" tabindex="-1">Home</h1>
                 <label class="studio-home-profile" for="studio-home-profile">
-                    <img src="/static/img/icons/controls.svg" alt="">
                     <span>Usage profile</span>
                     <select id="studio-home-profile" data-usage-profile-select>
                         <option value="all">All tools</option>
@@ -219,61 +217,102 @@
                         <option value="verification">Verification / Custody</option>
                     </select>
                 </label>
+                <label class="studio-home-privacy">
+                    <input type="checkbox" id="studio-home-privacy" aria-describedby="studio-home-privacy-status" checked disabled>
+                    Hide project previews
+                </label>
+                <button class="studio-home-secondary studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input">Import media</button>
+                <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
+                <p id="studio-home-privacy-status" role="status" hidden></p>
             </header>
-            <section class="studio-home-import" aria-labelledby="studio-home-import-title">
-                <div class="studio-home-import-content">
-                    <div class="studio-home-import-heading">
-                        <span class="studio-home-import-icon" aria-hidden="true"><img src="/static/img/icons/workspace-import.svg" alt=""></span>
+
+            <section class="studio-home-hero">
+                <div>
+                    <p class="studio-home-kicker" id="studio-home-kicker">Home</p>
+                    <h1 id="studio-welcome-title" tabindex="-1">Opening workspace…</h1>
+                    <p class="studio-home-subtitle" id="studio-home-description">Loading local projects and preferences.</p>
+                </div>
+                <button class="studio-home-primary" id="studio-home-resume" type="button" hidden>Resume project <span aria-hidden="true">→</span></button>
+            </section>
+
+            <section id="studio-home-resume-view" class="studio-home-resume" aria-label="Resume Studio" hidden>
+                <section id="studio-home-private" class="studio-home-private" hidden>
+                    <strong>Project previews hidden</strong>
+                    <p>Resume to open the project in Studio.</p>
+                </section>
+                <section id="studio-home-timeline" class="studio-home-timeline" aria-label="Project timeline preview" hidden>
+                    <header class="studio-home-timeline-header">
+                        <h2>Timeline preview</h2>
+                        <span id="studio-home-revision"></span>
+                        <time id="studio-home-cursor"></time>
+                    </header>
+                    <div class="studio-home-ruler" id="studio-home-ruler" aria-hidden="true"></div>
+                    <div class="studio-home-tracks" id="studio-home-tracks"></div>
+                    <div class="studio-home-marker-row" id="studio-home-project-markers" aria-label="Project markers"></div>
+                    <p class="studio-home-annotation" id="studio-home-project-note" aria-live="polite"></p>
+                </section>
+                <section class="studio-home-recent" id="studio-recent" aria-labelledby="studio-recent-heading" hidden>
+                    <h2 id="studio-recent-heading">Recent projects</h2>
+                    <ul id="studio-recent-projects"></ul>
+                </section>
+            </section>
+
+            <section id="studio-home-launcher" class="studio-home-launcher" aria-label="Workflow Launcher" hidden>
+                <div class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
+                    <h2 id="studio-home-workflows-heading">Start a workflow</h2>
+                    <span id="usage-profile-recommended" hidden>Recommended for your usage profile.</span>
+                    <div class="studio-home-workflow-list" role="group" aria-labelledby="studio-home-workflows-heading">
+                        <button class="studio-home-choice" type="button" data-home-task="clean" data-usage-action="creator" aria-pressed="true"><img src="/static/img/icons/workspace-clean.svg" alt=""> <span>Clean<small>Audio restoration</small></span></button>
+                        <button class="studio-home-choice" type="button" data-home-task="edit" data-usage-action="studio" aria-pressed="false"><img src="/static/img/icons/workspace-compare.svg" alt=""> <span>Edit<small>Project Studio</small></span></button>
+                        <button class="studio-home-choice" type="button" data-home-task="verify" data-usage-action="verification" aria-pressed="false"><img src="/static/img/icons/content-credentials.svg" alt=""> <span>Verify<small>Evidence review</small></span></button>
+                        <button class="studio-home-choice" type="button" data-home-task="transcribe" aria-pressed="false"><img src="/static/img/icons/workspace-transcribe.svg" alt=""> <span>Transcribe<small>Speech to text</small></span></button>
+                    </div>
+                </div>
+                <div class="studio-home-launch-feature" data-task="clean">
+                    <div class="studio-home-launch-copy">
+                        <p class="studio-home-kicker" id="studio-home-task-kind">Audio restoration</p>
+                        <h2 id="studio-home-task-title">Clean up a recording</h2>
+                        <p id="studio-home-task-description">Reduce noise and listen to a preview before creating a new revision.</p>
+                        <button class="studio-home-primary" id="studio-home-launch" type="button">Open audio <span aria-hidden="true">→</span></button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="studio-home-evidence-desk" class="studio-home-desk" aria-label="Evidence Desk" hidden>
+                <div class="studio-home-desk-entry">
+                    <img src="/static/img/icons/content-credentials.svg" alt="">
+                    <h2>Verify a recording</h2>
+                    <p>Choose media from this Mac. Add an expected SHA-256 from a source you trust to check whether the bytes match.</p>
+                    <button class="studio-home-primary" id="home-verify-content" type="button" aria-controls="credentials-inspector" aria-expanded="false" disabled>Verify a file <span aria-hidden="true">→</span></button>
+                    <button class="studio-home-secondary" id="studio-home-review" type="button">Open Review Desk</button>
+                </div>
+                <section class="studio-home-checks" aria-labelledby="studio-home-checks-title">
+                    <h2 id="studio-home-checks-title">Verification status</h2>
+                    <dl>
                         <div>
-                            <h2 id="studio-home-import-title">Open a recording</h2>
-                            <p id="studio-home-import-hint">Drop audio or video here to start working locally.</p>
+                            <dt>File integrity</dt>
+                            <dd id="studio-home-integrity">Not checked</dd>
                         </div>
-                    </div>
-                    <div class="studio-home-import-actions">
-                        <button class="studio-home-dropzone" id="upload-zone" type="button" aria-controls="file-input" aria-describedby="studio-home-import-hint">Import media</button>
-                        <input type="file" id="file-input" accept=".mp3,.mp4,.wav,.flac,.ogg,.m4a,.aac,.wma" aria-label="Choose an audio file" hidden>
-                        <button class="studio-home-transcribe" id="studio-home-transcribe" type="button">
-                            <img src="/static/img/icons/workspace-transcribe.svg" alt=""> Transcribe
-                        </button>
-                    </div>
-                </div>
+                        <div>
+                            <dt>Content Credentials signature</dt>
+                            <dd id="studio-home-signature">Not checked</dd>
+                        </div>
+                        <div>
+                            <dt>Signer trust</dt>
+                            <dd id="studio-home-trust">Not evaluated</dd>
+                        </div>
+                    </dl>
+                </section>
             </section>
-            <section class="studio-home-workflows" aria-labelledby="studio-home-workflows-heading">
-                <h2 id="studio-home-workflows-heading">Workflows</h2>
-                <span id="usage-profile-recommended" hidden>Recommended for your usage profile.</span>
-                <div class="studio-home-workflow-list">
-                    <button class="studio-home-action" id="studio-home-clean" data-usage-action="creator" type="button">
-                        <span class="studio-home-graphic studio-home-graphic-clean" aria-hidden="true">
-                            <img src="/static/img/icons/workspace-clean.svg" alt="">
-                        </span>
-                        <span class="studio-home-action-content"><strong>Clean</strong><small>Preview noise reduction.</small><span class="studio-home-chevron" aria-hidden="true"></span></span>
-                    </button>
-                    <button class="studio-home-action" id="studio-home-edit" data-usage-action="studio" type="button">
-                        <span class="studio-home-graphic studio-home-graphic-edit" aria-hidden="true">
-                            <img src="/static/img/icons/workspace-compare.svg" alt="">
-                        </span>
-                        <span class="studio-home-action-content"><strong>Edit</strong><small>Arrange and mix in Studio.</small><span class="studio-home-chevron" aria-hidden="true"></span></span>
-                    </button>
-                    <button class="studio-home-action" id="home-verify-content" data-usage-action="verification" type="button" aria-controls="credentials-inspector" aria-expanded="false" disabled>
-                        <span class="studio-home-graphic studio-home-graphic-verify" aria-hidden="true">
-                            <img src="/static/img/icons/content-credentials.svg" alt="">
-                        </span>
-                        <span class="studio-home-action-content"><strong>Verify</strong><small>Check fingerprints and credentials.</small><span class="studio-home-chevron" aria-hidden="true"></span></span>
-                    </button>
-                </div>
-            </section>
-            <section class="studio-home-recent" id="studio-recent" aria-labelledby="studio-recent-heading">
-                <h2 id="studio-recent-heading"><img src="/static/img/icons/activity-history.svg" alt=""> Recent projects</h2>
-                <p id="studio-home-status" role="status">Loading projects…</p>
-                <ul id="studio-recent-projects"></ul>
-                <button class="studio-home-sample" id="open-workspace-sample" type="button">
-                    <span class="studio-home-sample-mark" aria-hidden="true"><img src="/static/img/icons/workspace-compare.svg" alt=""></span>
-                    <span><strong>Open sample project</strong><small>Two tracks, ready to edit.</small></span>
-                    <span class="studio-home-chevron" aria-hidden="true"></span>
-                </button>
-                <button class="btn btn-sm btn-secondary" id="studio-recent-retry" type="button" hidden>Try again</button>
-            </section>
-            <section class="studio-home-evidence" id="studio-home-evidence" aria-labelledby="studio-home-evidence-title">
+
+            <div class="studio-home-feedback">
+                <p id="studio-home-status" role="status" hidden></p>
+                <button class="studio-home-secondary" id="studio-recent-retry" type="button" hidden>Try again</button>
+            </div>
+            <div id="studio-home-help" class="studio-home-help" hidden>
+                <button class="studio-home-secondary" type="button" id="open-workspace-sample">Open sample project</button>
+            </div>
+            <section class="studio-home-evidence" id="studio-home-evidence" aria-labelledby="studio-home-evidence-title" hidden>
                 <header class="studio-home-evidence-head">
                     <div class="studio-home-evidence-title">
                         <img src="/static/img/icons/content-credentials.svg" alt="">
@@ -282,11 +321,11 @@
                     </div>
                     <div class="studio-home-tour-actions">
                         <button class="studio-home-secondary" id="studio-home-tour-play" type="button" hidden>Start tour</button>
-                        <button class="studio-home-secondary" id="studio-home-tour-skip" type="button" aria-label="Skip sample tour" aria-controls="studio-home-evidence-body">Skip</button>
-                        <button class="studio-home-secondary" id="studio-home-tour-reopen" type="button" aria-controls="studio-home-evidence-body" hidden>Explore sample</button>
+                        <button class="studio-home-secondary" id="studio-home-tour-skip" type="button" hidden aria-label="Skip sample tour" aria-controls="studio-home-evidence-body">Skip</button>
+                        <button class="studio-home-secondary" id="studio-home-tour-reopen" type="button" aria-controls="studio-home-evidence-body">Explore sample</button>
                     </div>
                 </header>
-                <div id="studio-home-evidence-body">
+                <div id="studio-home-evidence-body" hidden>
                     <div class="studio-home-evidence-state">
                         <p id="studio-home-evidence-status" role="status">Checking the bundled WAV…</p>
                         <button class="studio-home-secondary" id="studio-home-evidence-retry" type="button" hidden>Retry</button>

@@ -40,6 +40,7 @@ from app.models.schemas import (
     SpeechEditorAnalyzeRequest, SpeechEditorUpdateRequest, SpeechEditorRenderRequest,
     SpeechEditorManualEditRequest, RevisionRequest, RuntimePrivacySettingsRequest,
     ProjectCapsuleRequest, BlindABReviewRequest, SavedWorkspaces, UsageProfileSettings,
+    HomePreferences,
 )
 from app.models.ai_governance import HumanDecision
 from app.models.studio_dialogue import RenderId
@@ -336,6 +337,29 @@ def save_usage_profile(request: Request, settings: UsageProfileSettings) -> Usag
         atomic_json(DATA_DIR / "usage-profile.json", settings.model_dump())
     except OSError as exc:
         raise HTTPException(503, "Could not save the usage profile.") from exc
+    return settings
+
+
+@app.get("/api/settings/home-preferences")
+def load_home_preferences(request: Request) -> HomePreferences:
+    _require_local_credentials_request(request, "Home preferences")
+    try:
+        return HomePreferences.model_validate_json((DATA_DIR / "home-preferences.json").read_bytes())
+    except FileNotFoundError:
+        return HomePreferences(hide_previews=False)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "Could not load Home preferences.") from exc
+
+
+@app.put("/api/settings/home-preferences")
+def save_home_preferences(request: Request, settings: HomePreferences) -> HomePreferences:
+    _require_local_credentials_request(request, "Home preferences")
+    from app.services.artifact_store import atomic_json
+
+    try:
+        atomic_json(DATA_DIR / "home-preferences.json", settings.model_dump())
+    except OSError as exc:
+        raise HTTPException(503, "Could not save Home preferences.") from exc
     return settings
 
 

@@ -73,6 +73,12 @@ class ProjectSave(studio.StudioModel):
     document: studio.StudioDocument
 
 
+class ResumePosition(studio.StudioModel):
+    revision: int = Field(ge=1)
+    time: studio.SECONDS
+    opened: bool = False
+
+
 class RestoreRequest(studio.StudioModel):
     revision: int = Field(ge=1)
     target: int = Field(ge=1)
@@ -299,7 +305,11 @@ def delivery_preflight(request: Request, project_id: studio.IDENTITY, body: Deli
 @router.get("/projects")
 def projects(request: Request):
     require_local(request)
-    return {"projects": operation(studio.list_projects), "isolation_available": studio.isolation_repository() is not None}
+    return JSONResponse({
+        "projects": operation(studio.list_projects),
+        "resume_project_id": operation(studio.last_resumed_project),
+        "isolation_available": studio.isolation_repository() is not None,
+    }, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/projects")
@@ -315,9 +325,21 @@ def reopen(request: Request, file: UploadFile = File(...)):
 
 
 @router.get("/projects/{project_id}")
-def load(request: Request, project_id: studio.IDENTITY):
+def load(request: Request, project_id: studio.IDENTITY, include_resume: bool = False):
     require_local(request)
-    return operation(studio.get_project, project_id)
+    return operation(studio.get_project, project_id, include_resume=include_resume)
+
+
+@router.get("/projects/{project_id}/resume-preview")
+def resume_preview(request: Request, project_id: studio.IDENTITY):
+    require_local(request)
+    return JSONResponse(operation(studio.resume_preview, project_id), headers={"Cache-Control": "no-store"})
+
+
+@router.put("/projects/{project_id}/resume-position")
+def resume_position(request: Request, project_id: studio.IDENTITY, body: ResumePosition):
+    require_local(request)
+    return operation(studio.save_resume_position, project_id, body.revision, body.time, body.opened)
 
 
 @router.get("/projects/{project_id}/availability")

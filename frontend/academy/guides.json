@@ -11,16 +11,16 @@
     {
       "id": "home-sample-evidence",
       "topic": "start",
-      "title": "Explore sample evidence from Home",
+      "title": "Resume work and choose a Home profile",
       "panel": "upload-panel",
-      "summary": "Use Home to reopen work or inspect the bundled WAV with markers, signal measurements and a checksum.",
+      "summary": "Resume a project, start a workflow, or verify a file in Evidence Desk.",
       "steps": [
-        "Use Import media or open a recent project. Choose a Usage profile to highlight the workflows you use most.",
-        "In Sample evidence, select a timestamped marker to inspect its waveform position and measurement. Choose Checksum to see and copy the SHA-256 calculated from the bundled WAV.",
-        "Select Start tour for guided highlights or Play sample to listen. Skip collapses the sample panel and remembers your choice. Explore sample opens it again."
+        "With a recent project, choose Resume project to return to the saved timeline position. On an empty library, choose a task in Workflow Launcher.",
+        "Enable Hide project previews before sharing your screen. Home conceals project names and timeline details until you explicitly reopen a project.",
+        "Choose the Verification / Custody profile to open Evidence Desk. Verify a file and inspect the file integrity, signature and trust results separately."
       ],
       "control": "studio-home-profile",
-      "terms": "recent projects clean edit verify onboarding waveform markers local integrity sha-256 peak"
+      "terms": "recent projects clean edit verify onboarding timeline markers local privacy integrity sha-256"
     },
     {
       "id": "first-studio-edit",
