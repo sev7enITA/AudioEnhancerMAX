@@ -48,7 +48,7 @@ def frame_window(original, revision, request: Comparison) -> tuple[int, int]:
     return first, last
 
 
-def _snapshot(project, first, last) -> dict:
+def passage_snapshot(project, first, last) -> dict:
     document = {key: project[key] for key in studio.StudioDocument.model_fields}
     active_tracks = {track["id"] for track in project["tracks"] if not track["muted"]}
     active_assets = {
@@ -144,8 +144,8 @@ def compare(original, revision, request: Comparison, output: Path, identity: str
             "channel_count": channels,
             "common_gain": gain,
             "reconstruction_max_lsb": maximum_error,
-            "original": _snapshot(original, *window),
-            "revision": _snapshot(revision, *window),
+            "original": passage_snapshot(original, *window),
+            "revision": passage_snapshot(revision, *window),
             "files": {name: {"path": path.name, "sha256": sha256_file(path), "bytes": path.stat().st_size}
                       for name, path in zip(VARIANTS, files)},
         }

@@ -142,9 +142,9 @@ body {
     align-self: center;
     display: grid;
     --dock-cell: clamp(84px, 11vw, 148px);
-    grid-template-columns: minmax(0, 4fr) minmax(0, var(--dock-action-share, 1fr));
+    grid-template-columns: minmax(0, 5fr) minmax(0, var(--dock-action-share, 1fr));
     gap: 14px;
-    width: min(calc((4 + var(--dock-actions, 0)) * var(--dock-cell) + 48px), calc(100% - 2 * var(--dock-inset)));
+    width: min(calc((5 + var(--dock-actions, 0)) * var(--dock-cell) + 48px), calc(100% - 2 * var(--dock-inset)));
     margin: 7px var(--dock-inset) 10px;
     padding: 7px 10px;
     border: 1px solid #486b7c;
@@ -160,7 +160,7 @@ body {
     min-width: 0;
     align-items: stretch;
 }
-.dock-navigation { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dock-navigation { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .dock-context {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);

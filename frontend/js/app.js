@@ -332,15 +332,11 @@ async function checkSystemHealth() {
         if (data.version && data.build) {
             const version = `v${data.version}`;
             const label = data.release_label || data.release_channel;
-            const headerRelease = document.querySelector('[data-app-version]');
-            if (headerRelease) {
-                headerRelease.textContent = [version, `build ${data.build}`, label].filter(Boolean).join(' · ');
-            }
-            const aboutRelease = document.getElementById('about-release-identity');
-            if (aboutRelease) {
-                aboutRelease.textContent = [version, `build ${data.build}`, label].filter(Boolean).join(' · ');
-                aboutRelease.hidden = false;
-            }
+            const identity = [version, `build ${data.build}`, label].filter(Boolean).join(' · ');
+            document.querySelectorAll('[data-app-version], #about-release-identity').forEach(element => {
+                element.textContent = identity;
+                element.hidden = false;
+            });
         }
 
         const compute = document.getElementById('compute-label');

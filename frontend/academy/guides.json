@@ -1,0 +1,437 @@
+{
+  "topics": {
+    "start": "Getting started",
+    "restore": "Restore and edit",
+    "studio": "Project Studio",
+    "voice": "Speech and sound",
+    "verify": "Review and verify",
+    "connect": "Connections and setup"
+  },
+  "guides": [
+    {
+      "id": "first-studio-edit",
+      "topic": "start",
+      "title": "Start a Studio session",
+      "panel": "project-studio-panel",
+      "summary": "Open a two-track sample or start a project from your own media.",
+      "steps": [
+        "Open Studio and choose Try sample to learn with bundled media, Import media to start from a file, or New project for an empty session.",
+        "In Edit, use the timeline or the Index to select a clip. Play from the top bar and check the stereo meter.",
+        "Use Export to render a listening copy or prepare a project ZIP for continued editing."
+      ],
+      "control": "studio-welcome-sample",
+      "terms": "timeline multitrack audio video"
+    },
+    {
+      "id": "workspaces",
+      "topic": "start",
+      "title": "Set up a workspace for your task",
+      "panel": "workspaces-panel",
+      "summary": "Activate a workspace and keep the tools you use in reach.",
+      "steps": [
+        "Open Workspaces and choose a saved workspace or select New workspace.",
+        "Add the tools you need, arrange the modules and save. Switch between saved workspaces from the active workspace strip.",
+        "Use Tools to see the full library. Use Command+K or Control+K to find a panel by name."
+      ],
+      "control": "create-workspace",
+      "terms": "profiles creator podcaster verification shortcut"
+    },
+    {
+      "id": "restore-a-recording",
+      "topic": "restore",
+      "title": "Restore a recording",
+      "panel": "upload-panel",
+      "summary": "Preview noise cleanup and compare the processed revision with the source.",
+      "steps": [
+        "Open audio on Home and choose a suitable cleanup preset or adjust the filters individually.",
+        "Preview an excerpt before processing the file. Check noise reduction, wind, hum, de-essing, dynamics and loudness settings where applicable.",
+        "In Listen & edit, compare Original and Revision at the same point. When satisfied, continue to Export and save the audio and processing report."
+      ],
+      "control": "upload-zone",
+      "terms": "clean repair denoise reverb auto eq demucs deepfilternet music preservation"
+    },
+    {
+      "id": "presets",
+      "topic": "restore",
+      "title": "Choose a cleanup preset",
+      "panel": "presets-panel",
+      "summary": "Start with settings suited to speech, music or a noisy location.",
+      "steps": [
+        "Open Presets, compare the available profiles and choose one for your source.",
+        "Open a recording in Home. Review the preset's filter and output choices before processing.",
+        "Listen to an excerpt and adjust the settings for the source before rendering the complete file."
+      ],
+      "terms": "podcast interview voice memo music outdoor restore"
+    },
+    {
+      "id": "batch",
+      "topic": "restore",
+      "title": "Process a folder of recordings",
+      "panel": "batch-panel",
+      "summary": "Queue a group of files with a common processing setup.",
+      "steps": [
+        "Open Batch Processing and choose the files to queue.",
+        "Review the processing setup and choose Process all.",
+        "Check the result for each file before saving or sharing it. Audition a representative output after changing a preset."
+      ],
+      "control": "batch-file-input",
+      "terms": "preset multiple files bulk"
+    },
+    {
+      "id": "smart-enhance",
+      "topic": "restore",
+      "title": "Review measured cleanup suggestions",
+      "panel": "smart-panel",
+      "summary": "Use Smart Enhance to decide which restoration settings to preview.",
+      "steps": [
+        "Load an audio file and open Smart Enhance. Run the analysis and read the measured findings.",
+        "Compare the available recommendations, choose an intensity and review the proposed settings.",
+        "Preview and listen before applying them. Check the report for the engine and settings used in the render."
+      ],
+      "control": "btn-smart-analyze",
+      "terms": "AI voice hum impulse noise silence automated quality"
+    },
+    {
+      "id": "precision-editor",
+      "topic": "restore",
+      "title": "Remove a speech defect precisely",
+      "panel": "speech-editor-panel",
+      "summary": "Find candidates and approve the edits you want to render.",
+      "steps": [
+        "Open a recording, then choose Precision Editor from Tools.",
+        "Run the analysis and listen to each candidate before approving cuts or mutes. Add manual decisions where needed.",
+        "Use Undo and Redo to refine the edit. Render a new file and keep the decision list with the result."
+      ],
+      "control": "btn-speech-editor-analyze",
+      "terms": "repetitions fillers breaths mouth clicks pauses"
+    },
+    {
+      "id": "timeline",
+      "topic": "studio",
+      "title": "Edit clips with precise timing",
+      "panel": "project-studio-panel",
+      "summary": "Move, trim, split and paste clips while preserving a saved edit history.",
+      "steps": [
+        "Open Edit and select a clip. Drag the clip body to move it, its edges to trim, or the fade handles to adjust an edge fade.",
+        "Set In and Out to cut or copy a sub-range. Set Playhead and Paste to for an exact paste. Enable Snap to align with nearby markers.",
+        "Use Add marker for review notes. Undo or Redo individual edits. Pinch or use Option with the scroll wheel to zoom around the pointer."
+      ],
+      "control": "studio-add-marker",
+      "terms": "zoom macOS drag Smart Zoom trackpad clipboard automation timecode"
+    },
+    {
+      "id": "navigator",
+      "topic": "studio",
+      "title": "Find scenes, markers and coverage gaps",
+      "panel": "project-studio-panel",
+      "summary": "Use Index to find notes and Analysis to locate gaps or overlapping clips.",
+      "steps": [
+        "Open a saved Studio project. Choose Index and filter or search for a clip, marker, scene or note.",
+        "Select a result to go to its time on the Timeline. Open Analysis to see clip coverage, gap time, overlap time and offline sources.",
+        "Choose a review interval to locate it on the Timeline. Use audio measurements to check the signal itself."
+      ],
+      "control": "studio-view-analysis",
+      "terms": "coverage find overlap gaps offline mute edit dashboard"
+    },
+    {
+      "id": "measure-selection",
+      "topic": "studio",
+      "title": "Measure LUFS, true peak and clipping",
+      "panel": "project-studio-panel",
+      "summary": "Inspect the mixed signal over an exact interval of the saved Studio revision.",
+      "steps": [
+        "Open Studio, choose Analysis and use a review interval or enter its start and end times in seconds.",
+        "Measure up to 60 seconds. Read integrated LUFS, estimated true peak in dBTP and the number of samples that reached or exceeded full scale.",
+        "Download the unsigned JSON evidence to retain the sample-frame interval, saved revision and measurement details. Measure again after saving a change."
+      ],
+      "control": "studio-view-analysis",
+      "terms": "level loudness clipping dBTP selection interval sample full scale receipt measure audio"
+    },
+    {
+      "id": "record-mix",
+      "topic": "studio",
+      "title": "Record a take and mix it",
+      "panel": "project-studio-panel",
+      "summary": "Capture microphone audio, balance clips and monitor the mix.",
+      "steps": [
+        "In Studio, choose Record and grant microphone access if macOS asks. Stop when the take is complete.",
+        "Open Edit to place the take. In Mix, adjust gain, fades and available effects. Use the Inspector gain automation for changes over time.",
+        "Play the mix and watch the stereo meter. Use Stream mix preview when you want to listen while Studio prepares the mix."
+      ],
+      "control": "studio-record-start",
+      "terms": "video preview 9:16 16:9 audio live meter"
+    },
+    {
+      "id": "captions",
+      "topic": "studio",
+      "title": "Create and check Studio subtitles",
+      "panel": "project-studio-panel",
+      "summary": "Generate captions in local project time or import captions linked to a source.",
+      "steps": [
+        "Select an audio clip and open Subtitles. Generate captions with the local Whisper model, or import SRT or WebVTT with the intended timing anchor.",
+        "Review text, timing and speaker labels where present. Use the cue controls to adjust, merge or split cues and mark them reviewed.",
+        "In Export, run Check before export. Review overlaps, reading speed and format limits, then export captions with the revision report."
+      ],
+      "control": "studio-open-captions",
+      "requirement": "Local caption generation requires an installed Whisper model.",
+      "terms": "transcribe SRT VTT timed text accessibility"
+    },
+    {
+      "id": "studio-dialogue",
+      "topic": "studio",
+      "title": "Compose dialogue and replace one line",
+      "panel": "project-studio-panel",
+      "summary": "Build dialogue from editable clips and audition an individual replacement.",
+      "steps": [
+        "Open Compose dialogue. Assign a voice and direction to each turn, check its usage rights and place the rendered dialogue in the project.",
+        "Select a dialogue clip and open its Inspector. Use aliases or IPA entries with a supported voice and set the scene start or continuity reference where needed.",
+        "Preview the new take before replacing that clip. Use the visible model, license reference and review status to decide whether to approve it or hand it to another reviewer."
+      ],
+      "control": "studio-compose-dialogue",
+      "requirement": "Available voices, languages and IPA support depend on this installation.",
+      "terms": "AI governance voice cloning local scene expressions"
+    },
+    {
+      "id": "studio-effects-dub",
+      "topic": "studio",
+      "title": "Add scene sound and dub a scene",
+      "panel": "project-studio-panel",
+      "summary": "Keep scene effects while replacing dialogue with a reviewed language take.",
+      "steps": [
+        "Use Generate effect to preview a local sound effect before adding it to the scene and reviewing its evidence.",
+        "Open Dub scene and choose the target language and voices. Review and edit the suggested text for every turn.",
+        "Audition the candidate mix and check the dialogue timing against the existing sound. Apply the dub once it has been reviewed."
+      ],
+      "control": "studio-dub-open",
+      "terms": "sound effects sound design localization translate multilingual italian english"
+    },
+    {
+      "id": "studio-evidence",
+      "topic": "verify",
+      "title": "Compare revisions and preserve a decision",
+      "panel": "project-studio-panel",
+      "summary": "Review the original, revision and residual over the same timeline passage.",
+      "steps": [
+        "Open Compare revisions, choose an earlier revision and specify the passage to render.",
+        "Listen to the three versions at the matched time range. A residual helps identify differences and requires listening in context.",
+        "Enter the reviewer identity and record the listening decision for this exact comparison. Keep the report and audio evidence together."
+      ],
+      "control": "studio-compare-revisions",
+      "terms": "A B subtract null difference F03 audition"
+    },
+    {
+      "id": "studio-source-identity",
+      "topic": "verify",
+      "title": "Check source history and signer trust",
+      "panel": "project-studio-panel",
+      "summary": "Review source identity, compare candidates and exchange revision evidence.",
+      "steps": [
+        "Open Assets and choose File identity. Check the source fingerprint and any associated file, clip and subtitle actions.",
+        "Use Compare sources to inspect acoustic similarity when matching a candidate. Confirm it by listening and compare byte fingerprints separately.",
+        "Export a file and history package, or open Trusted signers to confirm a fingerprint obtained through a separate trusted channel."
+      ],
+      "control": "studio-compare-sources",
+      "terms": "provenance fingerprint SHA-256 C2PA authorship evidence Ed25519"
+    },
+    {
+      "id": "studio-delivery",
+      "topic": "verify",
+      "title": "Prepare a revision-bound Studio delivery",
+      "panel": "project-studio-panel",
+      "summary": "Choose the appropriate audio, subtitle, project or reviewer package.",
+      "steps": [
+        "In Export, render the saved mix in the intended format and review preflight findings.",
+        "Use data-minimized delivery when sharing only approved audio passages. Review what the package discloses before preparing a reviewer delivery.",
+        "Choose project ZIP for editing or FCPXML for timeline exchange when offered. Check the exact revision and open the exported evidence before handover."
+      ],
+      "control": "studio-export",
+      "terms": "redaction archive audioseal c2pa FCPXML signed wav reviewer handoff pod synchronization"
+    },
+    {
+      "id": "transcribe",
+      "topic": "voice",
+      "title": "Transcribe a recording locally",
+      "panel": "stt-panel",
+      "summary": "Create a transcript and save the format your next workflow needs.",
+      "steps": [
+        "Open Speech to Text and choose the source recording. Select or detect the language and confirm the local model is available.",
+        "Transcribe and review the text against the source before delivery.",
+        "Download TXT, SRT, WebVTT or JSON. For clip-linked caption editing use Studio Subtitles."
+      ],
+      "control": "btn-transcribe",
+      "terms": "Whisper words subtitles language classification"
+    },
+    {
+      "id": "diarization",
+      "topic": "voice",
+      "title": "Identify speaker turns",
+      "panel": "diarize-panel",
+      "summary": "Inspect when each detected speaker is active.",
+      "steps": [
+        "Open a recording, then choose Speaker Diarization.",
+        "Run speaker detection with a compatible engine. Play the transitions before relying on the proposed speaker divisions.",
+        "Use the reviewed timing in the transcript or review workflow. Speaker labels are working labels for the recording."
+      ],
+      "control": "btn-diarize",
+      "requirement": "Diarization requires a supported local model.",
+      "terms": "speakers segment timestamps identify"
+    },
+    {
+      "id": "narrate",
+      "topic": "voice",
+      "title": "Create narration from a script",
+      "panel": "tts-panel",
+      "summary": "Choose a supported voice, listen and export the rendered narration.",
+      "steps": [
+        "Paste a script into Text to Speech. For timed narration use Time, Scene and Text columns separated by tabs.",
+        "Choose a voice, speaking rate and delivery settings. Review timing warnings and audition before exporting.",
+        "Check the engine and the applicable voice rights. If you choose Edge Neural TTS, the selected text and voice settings are sent to its service."
+      ],
+      "control": "tts-text",
+      "terms": "voice style pitch warmth speech synthesis expressiveness"
+    },
+    {
+      "id": "voices-dialogue",
+      "topic": "voice",
+      "title": "Manage voices and try a live dialogue",
+      "panel": "tts-panel",
+      "summary": "Use a voice you have permission to use and choose the available dialogue workflow.",
+      "steps": [
+        "Check the voice availability and use Personal Voice Studio where supported. Confirm usage rights before enrolling a reference recording.",
+        "Use Dialogue to audition turns or try streaming preview. Check the active local voice and its pronunciation options.",
+        "Where live conversation is available, grant microphone access, test interruption and resumption, and review the session's transcript and report."
+      ],
+      "control": "tts-voice",
+      "requirement": "Personal profiles, live tools and model choices depend on installed local engines.",
+      "terms": "MakeMyVoice companion Qwen3 Kokoro IPA Barge In voice license"
+    },
+    {
+      "id": "music-brief",
+      "topic": "voice",
+      "title": "Write a music brief",
+      "panel": "music-panel",
+      "summary": "Turn a soundtrack idea into a structured brief.",
+      "steps": [
+        "Choose a starting preset and describe the context, style and arrangement you want.",
+        "Build the brief and review the result. Keep lyrics separate when the publishing workflow needs them.",
+        "Export the JSON. Optional Ollama suggestions require the configured runtime and privacy permission."
+      ],
+      "control": "music-build",
+      "terms": "prompt soundtrack lyrics genre composition"
+    },
+    {
+      "id": "review-desk",
+      "topic": "verify",
+      "title": "Review captions and compare takes blind",
+      "panel": "review-desk-panel",
+      "summary": "Use a single review space for playback comparisons and publishing evidence.",
+      "steps": [
+        "Open Review Desk and load the two takes or the media and timed text you want to review.",
+        "Listen to the blind comparison and record a preference after hearing both. Review cadence, caption timing and chapter markers.",
+        "Prepare matching WAV and SRT excerpts or the publishing pack. Review the files and evidence before delivering them."
+      ],
+      "control": "review-desk-frame",
+      "terms": "QA matched excerpt listening Deck chapters"
+    },
+    {
+      "id": "verify-media",
+      "topic": "verify",
+      "title": "Check Content Credentials and fingerprints",
+      "panel": "upload-panel",
+      "summary": "Inspect an original or delivered file and export local verification evidence.",
+      "steps": [
+        "Open the Content Credentials verifier in Home and select the file.",
+        "Compare the displayed SHA-256 with the independently supplied fingerprint. Check the embedded credentials and signer trust separately.",
+        "Where supported, compare the linked processing report and inspect audio signal diagnostics. Download the verification report to preserve observed results."
+      ],
+      "control": "credentials-inspector",
+      "terms": "forensic c2pa ENF AudioSeal peak SHA256 identification"
+    },
+    {
+      "id": "finder-custody",
+      "topic": "verify",
+      "title": "Verify a Finder copy or custody case",
+      "panel": "about-panel",
+      "summary": "Check the bytes, signature and key received with a Finder acquisition.",
+      "steps": [
+        "In Finder on the direct macOS edition, select the local audio and choose Quick Actions, then Create Verified Copy. Confirm the destination and retain Receipt.json beside the audio.",
+        "Use Quick Look on a supported receipt or Verify Audio Copy on the acquisition. Confirm the signing-key fingerprint independently if you need to establish sender trust.",
+        "For multiple verified copies, use Audio Custody Case. Record your prior and received checkpoint pins before verifying a handover."
+      ],
+      "requirement": "Requires the corresponding Finder or Quick Look extension in a compatible direct macOS build.",
+      "terms": "F01 F02 F04 custody chain receipt evidence acquisition offline"
+    },
+    {
+      "id": "watermark",
+      "topic": "verify",
+      "title": "Embed or inspect a watermark",
+      "panel": "watermark-panel",
+      "summary": "Identify an audio watermark using an available processing path.",
+      "steps": [
+        "Open an audio recording and choose Audio watermark.",
+        "Choose the available embedding or detection action and review the result.",
+        "Save any derived output separately from the source. Keep a watermark outcome alongside the file and signature evidence you use for your workflow."
+      ],
+      "control": "btn-watermark",
+      "terms": "forensic detection AudioSeal provenance"
+    },
+    {
+      "id": "privacy",
+      "topic": "connect",
+      "title": "Check privacy and offline availability",
+      "panel": "settings-panel",
+      "summary": "See the available local engines and control optional integrations.",
+      "steps": [
+        "Open Settings and inspect engine availability and first-launch readiness.",
+        "In Privacy & Offline, review which integrations can connect and confirm the intended permissions.",
+        "On supported builds, download the inventory for that launch profile. Compare the included environment with the runtime you will use for delivery."
+      ],
+      "control": "btn-save-privacy",
+      "terms": "engine setup cache app settings network privacy inventory MPS"
+    },
+    {
+      "id": "companion",
+      "topic": "connect",
+      "title": "Pair Companion and send a recording",
+      "panel": "cluster-panel",
+      "summary": "Transfer a selected file between a Mac and compatible Companion over trusted Wi-Fi.",
+      "steps": [
+        "Open Connections on the Mac and start discovery. Use the compatible Companion build on the same trusted network.",
+        "Scan the Mac's pairing code and confirm the pairing details on the devices. Send a selected WAV and verify that it appears on the intended Mac.",
+        "Where available, choose a supported process job and receive its result and report. Revoke the session when you are finished and check the previous connection can no longer transfer."
+      ],
+      "control": "companion-controls",
+      "requirement": "Requires a compatible iPhone, iPad or Android Companion build and a local network.",
+      "terms": "pairing remote LAN iOS Android QR speaker transfer"
+    },
+    {
+      "id": "workers",
+      "topic": "connect",
+      "title": "Use a trusted local processing worker",
+      "panel": "cluster-panel",
+      "summary": "Connect compatible workers for supported local processing operations.",
+      "steps": [
+        "Configure a compatible worker on a trusted network and review the available worker capabilities.",
+        "In Connections, use discovery or the documented manual configuration for your edition.",
+        "Select the eligible worker for the operation and check status and completion before removing the source or leaving the network."
+      ],
+      "control": "companion-controls",
+      "requirement": "Worker availability depends on the worker software, edition and operation.",
+      "terms": "Android worker edge computing DSP cluster processing LAN"
+    },
+    {
+      "id": "build",
+      "topic": "connect",
+      "title": "Check the installed build",
+      "panel": "about-panel",
+      "summary": "Identify the app version and release channel before following edition-specific steps.",
+      "steps": [
+        "Read the version and build in Academy or in the app header.",
+        "Open About to check the release channel, notices and available features. Use Settings to check engine availability on this Mac.",
+        "For mobile or worker installations, compare their own build and compatibility details separately."
+      ],
+      "control": "about-release-identity",
+      "terms": "development stable release version mac app store license"
+    }
+  ]
+}

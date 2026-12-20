@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/static/css/project-studio.css">
     <link rel="stylesheet" href="/static/css/studio-timeline.css">
     <link rel="stylesheet" href="/static/css/studio-explore.css">
+    <link rel="stylesheet" href="/static/css/academy.css">
     <link rel="stylesheet" href="/static/css/tool-panels.css">
     <link rel="stylesheet" href="/static/css/glass-workspace.css">
     <link rel="stylesheet" href="/static/css/workspace-dock.css">
@@ -74,6 +75,9 @@
         </button>
         <button class="dock-button sidebar-nav-item" type="button" data-panel="workspaces-panel" data-tip="Activate or edit a workspace to keep its tools in view." onclick="switchPanel('workspaces-panel', this)">
             <span class="dock-icon"><img src="/static/img/icons/workspace-capsule.svg" alt=""></span><span>Workspaces</span>
+        </button>
+        <button class="dock-button sidebar-nav-item" type="button" data-panel="academy-panel" data-tip="Find offline guides for this build." onclick="switchPanel('academy-panel', this)">
+            <span class="dock-icon"><img src="/static/img/icons/academy.svg" alt=""></span><span>Academy</span>
         </button>
         <button class="dock-button" id="dock-tools" type="button" aria-expanded="false" aria-controls="desktop-tool-tray" data-tip="Browse all tools. Press Command+K or Ctrl+K to search.">
             <span class="dock-icon"><img src="/static/img/icons/advanced.svg" alt=""></span><span>Tools</span>
@@ -1183,7 +1187,7 @@
                                 <figure class="studio-coverage" id="studio-analysis-figure">
                                     <figcaption>
                                         <h2>Clip coverage</h2>
-                                        <p>Based on clip placement. Muted tracks and offline sources are excluded. Audio levels are unmeasured.</p>
+                                        <p>Based on placement of available clips on unmuted tracks.</p>
                                     </figcaption>
                                     <div class="studio-coverage-plot" id="studio-analysis-plot" aria-hidden="true"></div>
                                     <div class="studio-coverage-axis" aria-hidden="true"><span>0:00</span><span id="studio-analysis-end"></span></div>
@@ -1193,6 +1197,38 @@
                                         <li data-coverage="overlap">Two or more clips</li>
                                     </ul>
                                 </figure>
+                                <section class="studio-range-measure" aria-labelledby="studio-measure-title">
+                                    <header class="studio-range-measure-head">
+                                        <h2 id="studio-measure-title">Measure audio</h2>
+                                        <p id="studio-measure-hint">Up to 60 seconds of the saved mix, measured on this device.</p>
+                                    </header>
+                                    <form id="studio-measure-form" class="studio-range-measure-form" aria-describedby="studio-measure-hint" novalidate>
+                                        <label for="studio-measure-start">Start (seconds)
+                                            <input id="studio-measure-start" type="number" min="0" max="7200" step="any" inputmode="decimal" required>
+                                        </label>
+                                        <label for="studio-measure-end">End (seconds)
+                                            <input id="studio-measure-end" type="number" min="0" max="7200" step="any" inputmode="decimal" required>
+                                        </label>
+                                        <button id="studio-measure-submit" type="submit" class="studio-button" disabled>Measure range</button>
+                                        <button id="studio-measure-from-timeline" type="button" class="studio-button" data-tip="Select a clip or set In and Out in Timeline first.">Use Timeline range</button>
+                                    </form>
+                                    <p id="studio-measure-status" class="studio-measure-status" role="status" hidden></p>
+                                    <div id="studio-measure-result" class="studio-measure-result" hidden>
+                                        <dl class="studio-measure-metrics">
+                                            <div><dt>Integrated loudness</dt><dd id="studio-measure-lufs"></dd></div>
+                                            <div><dt>Estimated true peak</dt><dd id="studio-measure-true-peak"></dd></div>
+                                            <div><dt title="Channel samples at or beyond full scale before export">Clipped samples</dt><dd id="studio-measure-clipping"></dd></div>
+                                        </dl>
+                                        <p id="studio-measure-loudness-note" class="studio-measure-status" hidden></p>
+                                        <footer class="studio-measure-evidence">
+                                            <div>
+                                                <strong id="studio-measure-provenance"></strong>
+                                                <p id="studio-measure-method"></p>
+                                            </div>
+                                            <a id="studio-measure-report" class="studio-button" download>Download JSON</a>
+                                        </footer>
+                                    </div>
+                                </section>
                                 <h2 class="studio-analysis-review-title">Review gaps and overlaps</h2>
                                 <p class="studio-explore-meta" id="studio-analysis-status"></p>
                                 <ul id="studio-analysis-ranges" class="studio-explore-list" aria-label="Gap and overlap ranges"></ul>
@@ -1777,6 +1813,44 @@
     </section>
 
     <!-- --- PRESETS PANEL --- -->
+    <section class="panel" id="academy-panel" aria-labelledby="academy-title">
+        <header class="academy-header">
+            <div class="academy-header-text">
+                <h1 id="academy-title">Academy</h1>
+                <p>Find a workflow, follow the steps and open the tool to try it.</p>
+                <p class="academy-identity" data-app-version>Bundled offline guides</p>
+            </div>
+            <img class="academy-header-image" src="/static/img/workspace-signal.webp" alt="" width="420" height="140" loading="lazy">
+        </header>
+        <div class="academy-workbench">
+            <section class="academy-library" aria-labelledby="academy-library-title">
+                <h2 id="academy-library-title">Guides</h2>
+                <div class="academy-filters">
+                    <label for="academy-search">Search guides</label>
+                    <input id="academy-search" type="search" placeholder="Try LUFS, subtitles or verified copy" autocomplete="off" disabled>
+                    <label for="academy-topic">Topic</label>
+                    <select id="academy-topic" disabled><option value="">All topics</option></select>
+                </div>
+                <p class="academy-status" id="academy-status" role="status">Loading guides…</p>
+                <button class="btn btn-secondary" type="button" id="academy-retry" hidden>Retry</button>
+                <ol class="academy-guide-list" id="academy-guide-list" aria-label="Available guides"></ol>
+            </section>
+            <article class="academy-reader" id="academy-reader" aria-labelledby="academy-guide-title" hidden>
+                <header class="academy-reader-header">
+                    <p class="academy-topic-label" id="academy-guide-topic"></p>
+                    <h2 id="academy-guide-title" tabindex="-1"></h2>
+                    <p id="academy-guide-summary"></p>
+                </header>
+                <div class="academy-reader-content">
+                    <p class="academy-requirement" id="academy-guide-requirement" hidden></p>
+                    <h3>How to</h3>
+                    <ol id="academy-guide-steps"></ol>
+                    <button class="btn btn-primary" type="button" id="academy-open-tool"></button>
+                </div>
+            </article>
+        </div>
+    </section>
+
     <section class="panel" id="workspaces-panel" aria-labelledby="workspaces-title">
         <header class="panel-header">
             <h1 id="workspaces-title" tabindex="-1">My Workspaces</h1>
@@ -2904,6 +2978,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/companion.js"></script>
 <script src="/static/js/music-assistant.js?v=1"></script>
 <script src="/static/js/workspace-dock.js"></script>
+<script src="/static/js/academy.js"></script>
 
 <script src="/static/js/mains-reference.js"></script>
 <script src="/static/js/content-credentials.js"></script>

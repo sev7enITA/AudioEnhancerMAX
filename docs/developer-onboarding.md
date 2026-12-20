@@ -44,3 +44,9 @@ Also verify:
 - no ignored source packages are required for import
 - `frontend/landing.html` and `web/index.html` are in sync when changing the public site
 - Android builds use JDK 17 or 21
+
+### Update Academy with each user-facing change
+
+Edit [the bundled Academy catalog](../frontend/academy/guides.json) in the same change as any new or changed workflow. Update the title, steps, prerequisites and destination for an existing guide when controls or behavior change. Add a guide for each new workspace or meaningful mode and exercise it against the release candidate on a supported edition. Use the same panel and control IDs as the app and document any optional engine, device, extension or permission.
+
+Run `python3 scripts/check_academy.py` before packaging. The check runs in the regular test suite and in the macOS packaging build. It checks Academy destinations against app navigation and catches broken navigation and control IDs. Verify the guide steps and in-panel behavior when reviewing the change. Academy displays the running release identity from the same API as About.

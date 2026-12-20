@@ -24,7 +24,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_similarity
+from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_selection, studio_similarity
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -35,6 +35,7 @@ executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="studio")
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 similarity_slot = threading.BoundedSemaphore(1)
+selection_measurement_slot = threading.BoundedSemaphore(1)
 handoff_slot = threading.BoundedSemaphore(1)
 listening_review_slot = threading.BoundedSemaphore(1)
 
@@ -142,6 +143,19 @@ def source_similarity(request: Request, project_id: studio.IDENTITY, body: Sourc
         evidence = operation(studio_similarity.compare, project, body.reference_id, body.candidate_id)
     finally:
         similarity_slot.release()
+    return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/projects/{project_id}/selection-measurements")
+def selection_measurements(request: Request, project_id: studio.IDENTITY, body: studio_selection.SelectionMeasurements):
+    require_local(request)
+    if not selection_measurement_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current Studio measurement to finish.")
+    try:
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+        evidence = operation(studio_selection.measure, project, body)
+    finally:
+        selection_measurement_slot.release()
     return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
 
 

@@ -10,6 +10,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 
 
 ROOT = Path(SPEC).resolve().parents[2]
+runpy.run_path(str(ROOT / "scripts" / "check_academy.py"))["validate"](ROOT)
 RELEASE = runpy.run_path(str(ROOT / "app" / "release.py"))
 VERSION = os.getenv("AEMAX_MARKETING_VERSION", RELEASE["APP_VERSION"])
 BUILD_NUMBER = os.getenv("AEMAX_BUILD_NUMBER", RELEASE["APP_BUILD"])
@@ -55,6 +56,7 @@ datas = [
 ]
 datas.extend(collect_data_files("faster_whisper", includes=["assets/*.onnx"]))
 datas.extend(copy_metadata("faster-whisper"))
+datas.extend(copy_metadata("pyloudnorm"))
 required_model_files = {"config.json", "model.bin", "tokenizer.json", "vocabulary.txt"}
 missing_model_files = sorted(name for name in required_model_files if not (WHISPER_MODEL_DIR / name).is_file())
 if missing_model_files:

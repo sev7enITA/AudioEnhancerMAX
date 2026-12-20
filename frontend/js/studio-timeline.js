@@ -1376,6 +1376,10 @@
         matchesPaletteShortcut: event => keyFor(event) === shortcuts.palette,
         duration: () => duration,
         inspect: () => ({clipId: selectedId, time: playheadTime}),
+        measurementRange() {
+            const range = selectedRange();
+            return range?.clip ? {start: range.start, end: range.end} : null;
+        },
         renderer: () => surface.dataset.renderer,
     };
     updateShortcutHints();

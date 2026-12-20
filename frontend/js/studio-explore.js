@@ -8,12 +8,21 @@
     const viewport = el('studio-timeline');
     const search = el('studio-index-search');
     const type = el('studio-index-kind');
+    const form = el('studio-measure-form');
+    const measureStart = el('studio-measure-start');
+    const measureEnd = el('studio-measure-end');
+    const measureSubmit = el('studio-measure-submit');
+    const measureStatus = el('studio-measure-status');
+    const measureResult = el('studio-measure-result');
+    const measureReport = el('studio-measure-report');
     const scenePrefix = 'Scene · ';
     const rate = 10_000; // Matches the precision fields in the Timeline.
+    const measurementTolerance = 0.000001; // Range inputs round to microseconds before the server snaps to frames.
     const labels = {clip: 'Clip', marker: 'Marker', scene: 'Scene', gap: 'Gap', overlap: 'Overlap'};
     let active = tabs[0];
     let snapshot = {};
     let timelineScroll = {left: 0, top: 0};
+    let activeScan = null;
 
     const make = (tag, className, text) => {
         const node = document.createElement(tag);
@@ -78,6 +87,18 @@
         button.lastElementChild.setAttribute('aria-hidden', 'true');
         button.addEventListener('click', () => reveal(entry));
         item.append(button);
+        if (typeof entry.end === 'number') {
+            item.classList.add('studio-analysis-range');
+            const measure = make('button', 'studio-button studio-analysis-measure', 'Measure');
+            measure.type = 'button';
+            measure.setAttribute('aria-label', 'Measure ' + labels[entry.kind].toLowerCase() +
+                ' from ' + timeLabel(entry.time) + ' to ' + timeLabel(entry.end));
+            measure.addEventListener('click', () => {
+                setMeasurementRange(entry.time, entry.end, true);
+                if (!measureSubmit.disabled) form.requestSubmit();
+            });
+            item.append(measure);
+        }
         return item;
     }
 
@@ -146,6 +167,119 @@
         return {last, intervals, totals, offline: offline.size};
     }
 
+    function measurementStatus(message, tone = '') {
+        measureStatus.textContent = message;
+        measureStatus.dataset.tone = tone;
+        measureStatus.classList.toggle('sr-only', tone === 'success');
+        measureStatus.hidden = !message;
+    }
+
+    function updateMeasurementAvailability() {
+        measureSubmit.disabled = !Number.isInteger(snapshot.revision) || !snapshot.end || snapshot.pending || Boolean(activeScan);
+        measureSubmit.textContent = activeScan ? 'Measuring…' : 'Measure range';
+        form.setAttribute('aria-busy', String(Boolean(activeScan)));
+    }
+
+    function clearMeasurement() {
+        activeScan?.abort();
+        activeScan = null;
+        measureResult.hidden = true;
+        const url = measureReport.getAttribute('href');
+        if (url) {
+            URL.revokeObjectURL(url);
+            measureReport.removeAttribute('href');
+        }
+        measurementStatus(snapshot.pending ? 'Save the current changes to measure this revision.' : '');
+        updateMeasurementAvailability();
+    }
+
+    function setMeasurementRange(start, end, focus = false) {
+        measureStart.value = Number.isFinite(start) ? start.toFixed(6) : '';
+        measureEnd.value = Number.isFinite(end) ? end.toFixed(6) : '';
+        clearMeasurement();
+        if (focus) measureStart.focus();
+    }
+
+    function showMeasurement(report) {
+        const {interval, measurements, loudness_status: loudness} = report;
+        const hertz = interval.sample_rate_hz;
+        const count = measurements.clipped_sample_count;
+        const metric = (value, unit, unavailable) => Number.isFinite(value)
+            ? value.toFixed(2).replace(/^-/, '−') + ' ' + unit : unavailable;
+        el('studio-measure-lufs').textContent = metric(measurements.integrated_loudness_lufs, 'LUFS', 'Unavailable');
+        el('studio-measure-true-peak').textContent = metric(measurements.estimated_true_peak_dbtp, 'dBTP', 'No signal');
+        const clipping = el('studio-measure-clipping');
+        clipping.textContent = count.toLocaleString('en');
+        clipping.dataset.clipped = String(count > 0);
+
+        const note = el('studio-measure-loudness-note');
+        note.textContent = loudness === 'too-short' ? 'Integrated loudness requires at least 0.4 seconds.'
+            : loudness === 'below-gate' ? 'Signal below the integrated loudness gate.' : '';
+        note.hidden = !note.textContent;
+        const start = timeLabel(interval.start_frame / hertz);
+        const end = timeLabel(interval.end_frame / hertz);
+        el('studio-measure-provenance').textContent = 'Revision ' + report.revision + ' · ' + start + '–' + end;
+        const frames = interval.start_frame.toLocaleString('en') + '–' + interval.end_frame.toLocaleString('en');
+        el('studio-measure-method').textContent = hertz.toLocaleString('en') + ' Hz · ' + measurements.channels +
+            ' channels · Frames ' + frames + ' (end exclusive) · ' + measurements.true_peak_method;
+        measureReport.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + '\n'], {type: 'application/json'}));
+        measureReport.download = 'AudioEnhancerMAX-r' + report.revision + '-' +
+            interval.start_frame + '-' + interval.end_frame + '.measurements.json';
+        measureResult.hidden = false;
+        measurementStatus('Measurements ready for revision ' + report.revision + '.', 'success');
+    }
+
+    async function measureSelection(event) {
+        event.preventDefault();
+        if (measureSubmit.disabled) return;
+        clearMeasurement();
+        const start = measureStart.valueAsNumber;
+        const end = measureEnd.valueAsNumber;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > snapshot.end + measurementTolerance) {
+            measurementStatus('Choose a range between 0 and ' + snapshot.end.toFixed(6) + ' seconds.', 'error');
+            return;
+        }
+        if (end - start > 60 + measurementTolerance) {
+            measurementStatus('Shorten the range to 60 seconds or less.', 'error');
+            return;
+        }
+        const {id, revision} = snapshot;
+        const scan = new AbortController();
+        activeScan = scan;
+        updateMeasurementAvailability();
+        measurementStatus('Measuring the saved mix for revision ' + revision + '…');
+        try {
+            const response = await fetch('/api/studio/projects/' + encodeURIComponent(id) + '/selection-measurements', {
+                method: 'POST', cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: scan.signal,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({revision, start_seconds: start, end_seconds: end}),
+            });
+            const report = await response.json();
+            if (activeScan !== scan) return;
+            if (!response.ok) throw new Error(typeof report.detail === 'string'
+                ? report.detail : 'Studio could not measure this range.');
+            if (report.project_id !== id || report.revision !== revision) {
+                throw new Error('The saved project changed. Open the latest revision and try again.');
+            }
+            showMeasurement(report);
+        } catch (error) {
+            if (activeScan === scan) measurementStatus(error.message || 'Studio could not measure this range.', 'error');
+        } finally {
+            if (activeScan === scan) {
+                activeScan = null;
+                updateMeasurementAvailability();
+            }
+        }
+    }
+
+    form.addEventListener('submit', measureSelection);
+    for (const input of [measureStart, measureEnd]) input.addEventListener('input', clearMeasurement);
+    el('studio-measure-from-timeline').addEventListener('click', () => {
+        const range = window.aemStudioTimeline?.measurementRange();
+        if (range) setMeasurementRange(range.start, range.end, true);
+        else measurementStatus('Select a clip or set In and Out in Timeline first.');
+    });
+
     function renderAnalysis() {
         const {last, intervals, totals, offline} = coverage(snapshot);
         el('studio-analysis-span').textContent = timeLabel(seconds(last));
@@ -166,7 +300,7 @@
             : !review.length ? 'No gaps or overlapping clips in this span.'
             : review.length + (review.length === 1 ? ' range to inspect.' : ' ranges to inspect.');
         el('studio-analysis-ranges').replaceChildren(...review.map(({kind, start, end}) => row({
-            kind, time: seconds(start), name: 'To ' + timeLabel(seconds(end)),
+            kind, time: seconds(start), end: seconds(end), name: 'To ' + timeLabel(seconds(end)),
             detail: timeLabel(seconds(end - start)) + ' duration',
         })));
     }
@@ -184,12 +318,19 @@
             const next = {id: project?.id, revision: project?.revision, end: window.aemStudioTimeline?.duration() || 0,
                 clips: project?.clips, markers: project?.markers, assets: project?.assets, tracks: project?.tracks, pending};
             if (Object.entries(next).every(([key, value]) => value === snapshot[key])) return;
-            if (next.id !== snapshot.id) {
+            const switched = next.id !== snapshot.id;
+            const invalidated = switched || next.revision !== snapshot.revision || next.pending !== snapshot.pending
+                || next.assets !== snapshot.assets;
+            if (switched) {
                 search.value = '';
                 type.value = 'all';
                 timelineScroll = {left: 0, top: 0};
             }
+            const initialized = !snapshot.end && next.end;
             snapshot = next;
+            if (switched || initialized) {
+                setMeasurementRange(next.end ? 0 : null, next.end ? Math.min(next.end, 60) : null);
+            } else if (invalidated) clearMeasurement();
             el('studio-explore-revision').textContent = pending ? 'Working changes'
                 : Number.isInteger(next.revision) ? 'Revision ' + next.revision : '';
             render();
