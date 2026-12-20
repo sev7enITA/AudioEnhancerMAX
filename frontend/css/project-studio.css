@@ -772,3 +772,145 @@ body:has(#project-studio-panel.active) .main-content {
         padding-inline: 5px;
     }
 }
+
+#studio-timeline-values-recovery h3 {
+    margin: 0 0 7px;
+    font-size: .99rem;
+}
+
+#studio-timeline-values-recovery:not([hidden]) + .studio-timeline-review-result {
+    margin-top: 12px;
+}
+
+#studio-timeline-values-recovery .studio-timeline-diff-scroll {
+    max-height: min(45vh, 430px);
+}
+
+#studio-timeline-values-recovery .studio-timeline-diff-table {
+    table-layout: auto;
+}
+
+#studio-timeline-values-recovery .studio-timeline-diff-table td:first-child {
+    min-width: 7em;
+}
+
+#studio-timeline-values-recovery td small {
+    display: block;
+    margin-top: 2px;
+    color: #b7cdd5;
+}
+
+#studio-timeline-values-recovery td .studio-timeline-recovery-conflict {
+    color: #ffce9c;
+    font-weight: 650;
+}
+
+#studio-timeline-values-recovery td select {
+    color: #ecf5f8;
+    background: #10232c;
+    border: 1px solid #58737f;
+    border-radius: 6px;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 3px 6px;
+}
+
+@media (max-width: 560px) {
+    #studio-timeline-values-recovery .studio-timeline-diff-table {
+        display: block;
+    }
+
+    #studio-timeline-values-recovery thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    #studio-timeline-values-recovery tbody {
+        display: grid;
+    }
+
+    #studio-timeline-values-recovery tbody tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding-bottom: 5px;
+        border-top: 1px solid #314951;
+    }
+
+    #studio-timeline-values-recovery tbody tr:first-child,
+    #studio-timeline-values-recovery tbody td {
+        border-top: 0;
+    }
+
+    #studio-timeline-values-recovery tbody td:first-child,
+    #studio-timeline-values-recovery tbody td:last-child {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    #studio-timeline-values-recovery [data-recovery-value]::before {
+        display: block;
+        margin-bottom: 3px;
+        color: #b7cdd5;
+        font-size: .76rem;
+        font-weight: 650;
+        content: attr(data-recovery-value);
+    }
+}
+
+.studio-timeline-csv-settings {
+    min-width: 0;
+    margin: 0 0 10px;
+    padding: 8px 10px 10px;
+    border: 1px solid #495f67;
+    border-radius: 6px;
+}
+
+.studio-timeline-csv-settings legend {
+    color: #e4f0f3;
+    font-size: .86rem;
+    padding-inline: 5px;
+}
+
+.studio-timeline-csv-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 8px;
+}
+
+.studio-timeline-csv-options label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: #d3e2e8;
+    font-size: .86rem;
+}
+
+.studio-timeline-csv-options select {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 8px;
+    color: #e4f0f3;
+    background: #101f27;
+    border: 1px solid #495f67;
+    border-radius: 6px;
+}
+
+.studio-timeline-csv-settings .studio-helper {
+    margin: 8px 0;
+}
+
+.studio-timeline-csv-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    color: #d3e2e8;
+    font-size: .86rem;
+}
+
+.studio-timeline-audit-toolbar .studio-timeline-audit-order {
+    flex-basis: 185px;
+}

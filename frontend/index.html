@@ -1648,12 +1648,38 @@
                     <label class="studio-timeline-review-file" for="studio-timeline-values-file">Values file
                         <input id="studio-timeline-values-file" type="file" accept=".csv,.json,text/csv,application/json" required>
                     </label>
+                    <fieldset id="studio-timeline-csv-settings" class="studio-timeline-csv-settings" hidden>
+                        <legend>CSV format</legend>
+                        <div class="studio-timeline-csv-options">
+                            <label for="studio-timeline-csv-region">File region
+                                <select id="studio-timeline-csv-region" aria-describedby="studio-timeline-csv-example"></select>
+                            </label>
+                            <label for="studio-timeline-csv-date-order">Date order
+                                <select id="studio-timeline-csv-date-order" aria-describedby="studio-timeline-csv-example">
+                                    <option value="dmy">Day / Month / Year</option>
+                                    <option value="mdy">Month / Day / Year</option>
+                                    <option value="ymd">Year / Month / Day</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p id="studio-timeline-csv-example" class="studio-helper" aria-live="polite"></p>
+                        <label class="studio-timeline-csv-confirm" for="studio-timeline-csv-confirm">
+                            <input id="studio-timeline-csv-confirm" type="checkbox">
+                            Confirm this region and date order for the file.
+                        </label>
+                    </fieldset>
                     <div class="studio-action-list">
                         <button class="studio-button" id="studio-timeline-values-preview" type="submit">Preview changes</button>
+                        <button class="studio-button" id="studio-timeline-values-recover" type="button" hidden>Recover outdated file</button>
                         <button class="studio-button studio-timeline-review-apply" id="studio-timeline-values-apply" type="button" disabled>Apply in one revision</button>
                     </div>
                 </form>
                 <p id="studio-timeline-values-status" class="studio-timeline-review-status" role="status"></p>
+                <section id="studio-timeline-values-recovery" class="studio-timeline-review-result" aria-labelledby="studio-timeline-recovery-title" hidden>
+                    <h3 id="studio-timeline-recovery-title">Review recovery</h3>
+                    <p id="studio-timeline-recovery-context" class="studio-timeline-review-context"></p>
+                    <div id="studio-timeline-recovery-fields"></div>
+                </section>
                 <section id="studio-timeline-values-result" class="studio-timeline-review-result" aria-label="Proposed field changes" hidden>
                     <p id="studio-timeline-values-context" class="studio-timeline-review-context"></p>
                     <div id="studio-timeline-values-changes"></div>
@@ -1667,6 +1693,13 @@
                 <div class="studio-timeline-audit-toolbar">
                     <label for="studio-timeline-audit-revisions">Revision
                         <select id="studio-timeline-audit-revisions" disabled></select>
+                    </label>
+                    <label class="studio-timeline-audit-order" for="studio-timeline-audit-date-order">Date order (UTC)
+                        <select id="studio-timeline-audit-date-order">
+                            <option value="dmy">Day / Month / Year</option>
+                            <option value="mdy">Month / Day / Year</option>
+                            <option value="ymd">Year / Month / Day</option>
+                        </select>
                     </label>
                     <button class="studio-button" id="studio-timeline-audit-older" type="button" hidden>Load older revisions</button>
                     <a class="studio-button" id="studio-timeline-audit-download" download hidden>Download audit JSON</a>

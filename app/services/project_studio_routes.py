@@ -50,6 +50,8 @@ def operation(call, *args, **kwargs):
         return call(*args, **kwargs)
     except (studio.StaleStudioProject, studio_signer_trust.SignerConflict) as error:
         raise HTTPException(409, str(error)) from error
+    except studio_timeline_values.RecoveryBaseUnavailable as error:
+        raise HTTPException(410, str(error)) from error
     except FileNotFoundError as error:
         raise HTTPException(404, str(error)) from error
     except ValueError as error:
@@ -206,21 +208,58 @@ def export_timeline_values(request: Request, project_id: studio.IDENTITY, revisi
 @router.post("/projects/{project_id}/timeline-values")
 def import_timeline_values(request: Request, project_id: studio.IDENTITY, revision: int = Form(..., ge=1),
                            format: studio_timeline_values.Format = Form(...), file: UploadFile = File(...),
-                           preview_sha256: str | None = Form(None, pattern=r"^[a-f0-9]{64}$")):
+                           preview_sha256: str | None = Form(None, pattern=r"^[a-f0-9]{64}$"),
+                           csv_region: studio_timeline_values.CSVRegion = Form("en-US"),
+                           date_order: studio_timeline_values.DateOrder | None = Form(None)):
     require_local(request)
     limit = studio_timeline_values.MAX_BYTES
     if file.size is None or not 0 < file.size <= limit:
         raise HTTPException(413, f"Choose a timeline values file up to {studio_timeline_values.MAX_MIB} MiB.")
     project = operation(studio_dialogue.current_project, project_id, revision)
-    evidence, document = operation(studio_timeline_values.preview, project, format, file.file.read(limit + 1))
+    evidence, document = operation(studio_timeline_values.preview, project, format, file.file.read(limit + 1),
+                                   csv_region, date_order)
     response = evidence
     if preview_sha256 is not None:
         if preview_sha256 != evidence["review_sha256"]:
             raise HTTPException(409, "The preview or imported file changed. Review the values again.")
         if not evidence["changes"]:
             raise HTTPException(422, "There are no reviewed timeline changes to apply.")
-        source = {key: evidence[key] for key in ("format", "file_sha256", "review_sha256")}
+        source = studio_timeline_values.audit_source(evidence)
         operation(studio.save_project, project_id, revision, document, f"Imported {format.upper()} timeline values",
+                  timeline_value_source=source)
+        saved = operation(studio.get_project, project_id, revision + 1)
+        evidence.update(applied=True, output_revision=revision + 1)
+        response = {**saved, "timeline_values_evidence": evidence}
+    return JSONResponse(response, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/projects/{project_id}/timeline-values-recovery")
+def recover_timeline_values(request: Request, project_id: studio.IDENTITY, revision: int = Form(..., ge=1),
+                            format: studio_timeline_values.Format = Form(...), file: UploadFile = File(...),
+                            resolutions: str | None = Form(None),
+                            preview_sha256: str | None = Form(None, pattern=r"^[a-f0-9]{64}$"),
+                           csv_region: studio_timeline_values.CSVRegion = Form("en-US"),
+                           date_order: studio_timeline_values.DateOrder | None = Form(None)):
+    require_local(request)
+    limit = studio_timeline_values.MAX_BYTES
+    if file.size is None or not 0 < file.size <= limit:
+        raise HTTPException(413, f"Choose a timeline values file up to {studio_timeline_values.MAX_MIB} MiB.")
+    project = operation(studio_dialogue.current_project, project_id, revision)
+    evidence, document = operation(studio_timeline_values.recovery_review, project, format, file.file.read(limit + 1),
+                                   resolutions, csv_region, date_order)
+    response = evidence
+    if preview_sha256 is not None:
+        if preview_sha256 != evidence["review_sha256"]:
+            raise HTTPException(409, "The file, recovery choices or saved revision changed. Preview the recovery again.")
+        if not evidence["ready"]:
+            raise HTTPException(422, evidence["validation_error"] or "Resolve all conflicts and keep at least one change.")
+        source = studio_timeline_values.audit_source(evidence)
+        source["original_base_revision"] = evidence["base_revision"]
+        source["decisions"] = [
+            {key: item[key] for key in ("entity", "id", "field", "choice", "reason")}
+            for item in (*evidence["conflicts"], *evidence["proposals"])
+        ]
+        operation(studio.save_project, project_id, revision, document, "Recovered outdated timeline values",
                   timeline_value_source=source)
         saved = operation(studio.get_project, project_id, revision + 1)
         evidence.update(applied=True, output_revision=revision + 1)

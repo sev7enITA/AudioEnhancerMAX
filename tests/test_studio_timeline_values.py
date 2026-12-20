@@ -88,8 +88,9 @@ def test_two_imports_have_field_audits_and_multilevel_undo_redo(setup):
     assert as_csv.status_code == as_json.status_code == 200
     assert as_csv.headers["content-disposition"].endswith('-r2.csv"')
     csv_rows = list(csv.DictReader(StringIO(as_csv.text, newline="")))
-    first = [(row["entity"], row["id"], row["field"], json.loads(row["value_json"]), json.loads(row["label_json"]))
-             for row in csv_rows]
+    first = [(row["entity"], row["id"], row["field"],
+              json.loads(json.loads(row["value_json"])) if row["value_encoding"] else json.loads(row["value_json"]),
+              json.loads(row["label_json"])) for row in csv_rows]
     last = [(row["entity"], row["id"], row["field"], row["value"], row["label"])
             for row in as_json.json()["values"]]
     assert first == last
@@ -212,3 +213,160 @@ def test_field_audit_outlives_the_recent_edit_window_and_pages_by_revision(setup
         pages.extend(item["revision"] for item in result["entries"])
         cursor = result["next_before_revision"]
     assert pages == list(range(latest, first - 1, -1))
+
+
+def recover(local, url, revision, payload, resolutions=None, fingerprint=None, fmt="json"):
+    form = {"revision": revision, "format": fmt}
+    if resolutions is not None:
+        form["resolutions"] = json.dumps(resolutions)
+    if fingerprint is not None:
+        form["preview_sha256"] = fingerprint
+    return local.post(f"{url}/timeline-values-recovery", data=form,
+                      files={"file": (f"recovery.{fmt}", payload)})
+
+
+def edited_document(project):
+    return {key: project[key] for key in studio.StudioDocument.model_fields}
+
+
+def test_spreadsheet_protected_csv_preserves_precision_and_rejects_lost_quotes(setup):
+    local, url, project = setup
+    contents = export(local, url, project["revision"], "csv").text
+    rows = list(csv.DictReader(StringIO(contents, newline="")))
+    mark = next(row for row in rows if row["field"] == "in_point")
+    assert mark["value_json"] == '"0.25"' and mark["value_encoding"] == "decimal-text"
+    bpm = next(row for row in rows if row["field"] == "bpm")
+    bpm["value_json"] = "101"
+    for row in rows:
+        if row["value_json"] in ("true", "false"):
+            row["value_json"] = row["value_json"].upper()
+
+    def sheet():
+        buffer = StringIO(newline="")
+        writer = csv.DictWriter(buffer, fieldnames=rows[0].keys(), delimiter=";")
+        writer.writeheader()
+        writer.writerows(rows)
+        return buffer.getvalue().encode("utf-8-sig")
+
+    outcome = exchange(local, url, project["revision"], "csv", sheet())
+    assert outcome.status_code == 200 and changes(outcome.json()) == {("project", "timeline", "bpm"): (None, 101)}
+    mark["value_json"] = "250"
+    error = exchange(local, url, project["revision"], "csv", sheet())
+    assert error.status_code == 422 and "keep a decimal in quotes" in error.json()["detail"]
+    assert local.get(url).json() == project
+
+
+def test_recovery_merges_independent_edits_and_requires_explicit_conflict_choices(setup):
+    local, url, original = setup
+    document = edited_document(original)
+    # Diverge on gain while retaining a current marker note.
+    document["clips"][0]["gain_db"] = -2
+    document["markers"][0]["note"] = "Retain the current note"
+    head = local.put(url, json={"revision": 2, "label": "Changed in Studio", "document": document}).json()
+    payload = json_edit(original["id"], 2,
+                        ("clip", "clip-a", "start", 1.2345), ("clip", "clip-a", "gain_db", -3.25),
+                        ("marker", "1", "note", "External note"), ("clip", "clip-a", "fade_in", 0.05))
+
+    first = recover(local, url, 3, payload).json()
+    assert not first["ready"] and {row["reason"] for row in first["conflicts"]} == {"both-changed", "marker-review"}
+    assert changes(first) == {("clip", "clip-a", "start"): (0.125, 1.2345)}
+    assert local.get(url).json() == head
+    assert recover(local, url, 3, payload, fingerprint=first["review_sha256"]).status_code == 422
+
+    choices = {"clip:clip-a:gain_db": "file", "marker:1:note": "current"}
+    checked = recover(local, url, 3, payload, choices).json()
+    assert checked["ready"] and checked["base_revision"] == 2 and checked["current_revision"] == 3
+    assert recover(local, url, 3, payload, choices | {"clip:clip-a:gain_db": "current"},
+                   checked["review_sha256"]).status_code == 409
+    assert recover(local, url, 3, payload, choices, first["review_sha256"]).status_code == 409
+    applied = recover(local, url, 3, payload, choices, checked["review_sha256"])
+    assert applied.status_code == 200, applied.text
+    result = applied.json()
+    assert result["revision"] == 4 and result["clips"][0]["gain_db"] == -3.25
+    assert result["markers"][0]["note"] == "Retain the current note"
+    evidence = audit(local, url, 4)
+    assert changes(evidence) == changes(checked)
+    assert evidence["source"]["original_base_revision"] == 2
+    assert ["file", "current"] == [row["choice"] for row in evidence["source"]["decisions"] if row["reason"]]
+    undo = local.post(f"{url}/navigate", json={"revision": 4, "direction": "undo"}).json()
+    assert undo["clips"] == head["clips"] and undo["markers"] == head["markers"]
+    redo = local.post(f"{url}/navigate", json={"revision": 5, "direction": "redo"}).json()
+    assert redo["clips"] == result["clips"]
+    assert changes(audit(local, url, 5))[("clip", "clip-a", "gain_db")] == (-3.25, -2)
+
+
+def test_recovery_flags_coupled_errors_and_uncertain_markers(setup):
+    local, url, original = setup
+    document = edited_document(original)
+    document["clips"][0]["fade_in"] = 1.8
+    document["markers"][0]["time"] = 1.5
+    head = local.put(url, json={"revision": 2, "label": "Changed fade and marker", "document": document}).json()
+    payload = json_edit(original["id"], 2, ("clip", "clip-a", "out_point", 1.25),
+                        ("clip", "clip-a", "gain_db", -4), ("marker", "1", "note", "Check breath"))
+    first = recover(local, url, 3, payload).json()
+    assert first["validation_error"] == "A clip goes outside its media, track or project limits."
+    assert first["conflicts"][0]["reason"] == "marker-identity" and not first["conflicts"][0]["can_use_file"]
+    assert recover(local, url, 3, payload, {"marker:1:note": "file"}).status_code == 422
+    choices = {"clip:clip-a:out_point": "current", "marker:1:note": "current"}
+    ready = recover(local, url, 3, payload, choices).json()
+    assert ready["ready"] and not ready["validation_error"]
+    assert changes(ready) == {("clip", "clip-a", "gain_db"): (-1, -4)}
+    document["bpm"] = 95
+    local.put(url, json={"revision": 3, "label": "Another edit", "document": document}).raise_for_status()
+    assert recover(local, url, 3, payload, choices, ready["review_sha256"]).status_code == 409
+    assert recover(local, url, 4, payload, choices, ready["review_sha256"]).status_code == 409
+    assert head["clips"][0]["fade_in"] == local.get(url).json()["clips"][0]["fade_in"]
+
+
+def test_recovery_has_actionable_response_when_base_was_pruned(setup):
+    local, url, project = setup
+    document = edited_document(project)
+    document["bpm"] = 92
+    studio.save_project(project["id"], 2, studio.StudioDocument.model_validate(document), "Updated BPM")
+    with studio.edit_database() as (db, _):
+        db.execute("DELETE FROM revisions WHERE project=? AND revision=2", (project["id"],))
+    data = json_edit(project["id"], 2, ("project", "timeline", "bpm", 96))
+    response = recover(local, url, 3, data)
+    assert response.status_code == 410 and "Export the current timeline" in response.json()["detail"]
+
+
+def test_confirmed_region_parses_csv_decimals_and_binds_display_date_to_review(setup):
+    local, url, project = setup
+
+    def protected(value, revision):
+        buffer = StringIO(newline="")
+        writer = csv.writer(buffer, delimiter=";")
+        writer.writerow((*CSV_COLUMNS, "label_json", "value_encoding"))
+        writer.writerow((project["id"], revision, "clip", "clip-a", "start", json.dumps(value), "clip", "decimal-text"))
+        return buffer.getvalue().encode()
+
+    def compare(data, region, order, fingerprint=None, recovery=False):
+        head = 3 if recovery else 2
+        fields = {"revision": head, "format": "csv", "csv_region": region, "date_order": order}
+        if fingerprint:
+            fields["preview_sha256"] = fingerprint
+        if recovery:
+            fields["resolutions"] = '{"clip:clip-a:start":"file"}'
+        route = "/timeline-values-recovery" if recovery else "/timeline-values"
+        return local.post(url + route, data=fields, files={"file": ("dated.csv", data)})
+
+    file = protected("1,2345", 2)
+    assert compare(file, "en-US", "mdy").status_code == 422
+    preview = compare(file, "it-IT", "ymd")
+    assert preview.status_code == 200, preview.text
+    report = preview.json()
+    assert report["csv_region"] == "it-IT" and report["date_order"] == "ymd" and report["decimal_separator"] == ","
+    assert changes(report)[("clip", "clip-a", "start")] == (0.125, 1.2345)
+    assert compare(file, "it-IT", "dmy", report["review_sha256"]).status_code == 409
+    assert compare(file, "it-IT", "ymd", report["review_sha256"]).status_code == 200
+    audit_record = audit(local, url, 3)
+    assert audit_record["source"]["date_order"] == "ymd"
+    assert audit_record["time"].endswith("+00:00") and "T" in audit_record["time"]
+
+    recovery_file = protected("2,125", 2)
+    resolved = compare(recovery_file, "de-DE", "mdy", recovery=True).json()
+    assert resolved["ready"] and resolved["csv_region"] == "de-DE" and resolved["date_order"] == "mdy"
+    assert compare(recovery_file, "de-DE", "mdy", resolved["review_sha256"], recovery=True).status_code == 200
+    recovered = audit(local, url, 4)
+    assert recovered["source"]["date_order"] == "mdy"
+    assert changes(recovered)[("clip", "clip-a", "start")] == (1.2345, 2.125)

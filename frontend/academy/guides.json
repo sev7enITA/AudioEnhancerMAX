@@ -156,11 +156,30 @@
       "steps": [
         "Open Studio, then Export and Timeline exchange. Export CSV for a worksheet or JSON for typed values.",
         "Edit values for the same project and saved revision. Keep the entity IDs and field names, use seconds for timing, and enter typed JSON in the CSV value_json column. Text values use double quotes. Use the descriptive labels to identify rows.",
-        "Choose Import values and preview the before and after values. Apply the result to create one saved revision with its own Undo step.",
-        "Open Edit audit in History or Timeline exchange. Select a revision to see what changed and download the local audit JSON. Undo and Redo create their own audit entries."
+        "Start with a fresh Studio export before opening the CSV in Numbers. In a decimal-text cell, keep the double quotes and decimal point, for example \"0.625\". Keep the value_encoding column unchanged. Integer values stay unquoted.",
+        "In Excel, save a local CSV UTF-8 copy. In Numbers, choose File, Export To, then CSV and turn off table names. Keep the headers, the quotes around JSON text values and the brackets in arrays. Studio reads comma or semicolon separators and spreadsheet TRUE or FALSE for boolean fields.",
+        "In Import values, confirm the CSV file’s region and date order using the decimal and date examples. Preview the changes, then apply to create one saved revision with its own Undo step.",
+        "Open Edit audit in History or Timeline exchange. Select a revision and a date order for the UTC timestamp. Download the audit JSON for the original ISO timestamp. Undo and Redo create their own audit entries."
       ],
       "control": "studio-import-timeline-values",
-      "terms": "CSV JSON spreadsheet marker note BPM clip trim automation time edit history before after audit undo redo round trip"
+      "terms": "CSV JSON spreadsheet Excel Numbers decimal-text value_encoding region date order UTC marker note BPM clip trim automation time edit history before after audit undo redo round trip"
+    },
+    {
+      "id": "recover-outdated-timeline-values",
+      "topic": "studio",
+      "title": "Recover an outdated timeline values file",
+      "panel": "project-studio-panel",
+      "summary": "Compare worksheet edits with the current saved project and resolve any overlapping changes.",
+      "steps": [
+        "Open Studio, then Export and Timeline exchange. In Import values, choose the older file from the same project. For CSV, confirm its region and date order, then select Preview changes.",
+        "If the file is outdated, select Recover outdated file. Studio uses the saved revision named in the file to tell which fields were edited outside Studio.",
+        "Review Original, Current and File. For each conflict, choose Keep current or Use file. Items that Studio cannot identify safely offer Keep current.",
+        "Select Preview recovery after deciding which values to keep. Apply in one revision when the preview is ready. One Undo reverses the recovery.",
+        "Open Edit audit to see the before and after values. The saved audit also records the file's original revision and how conflicts were resolved."
+      ],
+      "requirement": "The original saved revision must still be available in the local project. If it has expired from history, export the current revision and copy over the intended changes.",
+      "control": "studio-import-timeline-values",
+      "terms": "CSV JSON spreadsheet older stale recovery rebase conflict original current incoming before after audit undo redo"
     },
     {
       "id": "record-mix",
