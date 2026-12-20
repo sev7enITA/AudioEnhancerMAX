@@ -24,7 +24,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_selection, studio_similarity
+from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_selection, studio_similarity, studio_timeline_values
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
 from app.services.tts import LocalSpeechUnavailable
@@ -45,9 +45,9 @@ def require_local(request: Request):
     _require_local_credentials_request(request, "Studio projects")
 
 
-def operation(call, *args):
+def operation(call, *args, **kwargs):
     try:
-        return call(*args)
+        return call(*args, **kwargs)
     except (studio.StaleStudioProject, studio_signer_trust.SignerConflict) as error:
         raise HTTPException(409, str(error)) from error
     except FileNotFoundError as error:
@@ -190,6 +190,50 @@ def return_fcpxml(request: Request, project_id: studio.IDENTITY, revision: int =
                         review_status="applied-by-local-operator")
         response = {**saved, "fcpxml_evidence": evidence}
     return JSONResponse(response, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/projects/{project_id}/timeline-values")
+def export_timeline_values(request: Request, project_id: studio.IDENTITY, revision: int = Query(..., ge=1),
+                           format: studio_timeline_values.Format = Query(...)):
+    require_local(request)
+    project = operation(studio_dialogue.current_project, project_id, revision)
+    payload = operation(studio_timeline_values.export_values, project, format)
+    return Response(payload, media_type="text/csv" if format == "csv" else "application/json",
+                    headers={"Cache-Control": "no-store",
+                             "Content-Disposition": f'attachment; filename="Studio-timeline-r{revision}.{format}"'})
+
+
+@router.post("/projects/{project_id}/timeline-values")
+def import_timeline_values(request: Request, project_id: studio.IDENTITY, revision: int = Form(..., ge=1),
+                           format: studio_timeline_values.Format = Form(...), file: UploadFile = File(...),
+                           preview_sha256: str | None = Form(None, pattern=r"^[a-f0-9]{64}$")):
+    require_local(request)
+    limit = studio_timeline_values.MAX_BYTES
+    if file.size is None or not 0 < file.size <= limit:
+        raise HTTPException(413, f"Choose a timeline values file up to {studio_timeline_values.MAX_MIB} MiB.")
+    project = operation(studio_dialogue.current_project, project_id, revision)
+    evidence, document = operation(studio_timeline_values.preview, project, format, file.file.read(limit + 1))
+    response = evidence
+    if preview_sha256 is not None:
+        if preview_sha256 != evidence["review_sha256"]:
+            raise HTTPException(409, "The preview or imported file changed. Review the values again.")
+        if not evidence["changes"]:
+            raise HTTPException(422, "There are no reviewed timeline changes to apply.")
+        source = {key: evidence[key] for key in ("format", "file_sha256", "review_sha256")}
+        operation(studio.save_project, project_id, revision, document, f"Imported {format.upper()} timeline values",
+                  timeline_value_source=source)
+        saved = operation(studio.get_project, project_id, revision + 1)
+        evidence.update(applied=True, output_revision=revision + 1)
+        response = {**saved, "timeline_values_evidence": evidence}
+    return JSONResponse(response, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/projects/{project_id}/timeline-values-audit")
+def timeline_values_audit(request: Request, project_id: studio.IDENTITY, revision: int | None = Query(None, ge=1),
+                          before_revision: int | None = Query(None, ge=1)):
+    require_local(request)
+    return JSONResponse(operation(studio_timeline_values.read_audit, project_id, revision, before_revision),
+                        headers={"Cache-Control": "no-store"})
 
 
 @router.get("/projects/{project_id}/reviewer-preflight")

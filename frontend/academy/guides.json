@@ -148,6 +148,21 @@
       "terms": "level loudness clipping dBTP selection interval sample full scale receipt measure audio"
     },
     {
+      "id": "timeline-values-and-audit",
+      "topic": "studio",
+      "title": "Exchange timeline values and review edits",
+      "panel": "project-studio-panel",
+      "summary": "Edit a saved timeline outside Studio, preview field changes, and keep a local audit.",
+      "steps": [
+        "Open Studio, then Export and Timeline exchange. Export CSV for a worksheet or JSON for typed values.",
+        "Edit values for the same project and saved revision. Keep the entity IDs and field names, use seconds for timing, and enter typed JSON in the CSV value_json column. Text values use double quotes. Use the descriptive labels to identify rows.",
+        "Choose Import values and preview the before and after values. Apply the result to create one saved revision with its own Undo step.",
+        "Open Edit audit in History or Timeline exchange. Select a revision to see what changed and download the local audit JSON. Undo and Redo create their own audit entries."
+      ],
+      "control": "studio-import-timeline-values",
+      "terms": "CSV JSON spreadsheet marker note BPM clip trim automation time edit history before after audit undo redo round trip"
+    },
+    {
       "id": "record-mix",
       "topic": "studio",
       "title": "Record a take and mix it",

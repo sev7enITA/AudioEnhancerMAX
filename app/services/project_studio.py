@@ -148,6 +148,11 @@ def connect() -> sqlite3.Connection:
             CREATE TABLE IF NOT EXISTS navigation (
                 project TEXT PRIMARY KEY REFERENCES projects(id), document TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS timeline_value_audit (
+                project TEXT REFERENCES projects(id) ON DELETE CASCADE,
+                revision INTEGER NOT NULL, action TEXT NOT NULL, time TEXT NOT NULL,
+                change_count INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY(project, revision)
+            );
             CREATE TABLE IF NOT EXISTS file_events (
                 digest TEXT NOT NULL, id TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY(digest, id)
             );
@@ -263,7 +268,9 @@ def edit_database():
 def save_project(project_id: str, base_revision: int, document: StudioDocument | None, label: str,
                  *, preserve_review_history: bool = False, navigate: Literal["undo", "redo"] | None = None,
                  prepared_media: tuple = (), review_clip: str | None = None,
-                 dialogue_decision: ReviewDecision = "approved") -> dict:
+                 dialogue_decision: ReviewDecision = "approved", timeline_value_source: dict | None = None) -> dict:
+    from app.services.studio_timeline_values import store_audit
+
     with edit_database() as (database, cleanup):
         row = database.execute("SELECT revision FROM projects WHERE id=?", (project_id,)).fetchone()
         if row is None:
@@ -337,6 +344,7 @@ def save_project(project_id: str, base_revision: int, document: StudioDocument |
         database.execute(f"DELETE FROM revisions WHERE project=? AND revision<=? AND revision NOT IN ({placeholders})",
                          (project_id, floor, *keep))
         record_revision_activity(database, assets, previous_document, document, project_id, next_revision, label, stamp)
+        store_audit(database, previous_document, document, project_id, next_revision, label, stamp, timeline_value_source)
     return get_project(project_id)
 
 

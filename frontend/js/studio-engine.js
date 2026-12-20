@@ -62,6 +62,11 @@
         return value;
     }
     const location = () => `${path}/${studioId(project.id)}`;
+    window.aemStudioTimelineValues({
+        context: () => project ? {url:location(), revision:project.revision} : null,
+        flush, request, perform, tell,
+        apply: (url, body) => changeSavedProject(url, body, () => selected),
+    });
     const captions = window.aemStudioCaptions({
         read: () => ({project, clip:selectedClip(), playhead, conflict}),
         apply: (captions, label) => {

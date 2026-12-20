@@ -608,3 +608,167 @@ body:has(#project-studio-panel.active) .main-content {
 #studio-effect-preview-audio[hidden] {
     display: none;
 }
+
+.studio-timeline-exchange-actions {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--studio-line, #36515b);
+}
+
+.studio-timeline-exchange-actions h4 {
+    margin: 0 0 5px;
+    font-size: .9rem;
+}
+
+#project-studio .studio-timeline-review {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(940px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    box-sizing: border-box;
+    overflow: auto;
+}
+
+.studio-timeline-review-file,
+.studio-timeline-audit-toolbar label {
+    display: grid;
+    gap: 5px;
+    color: #d3e2e8;
+    font-size: .86rem;
+    min-width: 0;
+}
+
+.studio-timeline-review-file {
+    margin: 12px 0 10px;
+}
+
+.studio-timeline-review-file input[type=file],
+.studio-timeline-audit-toolbar select {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    color: #e4f0f3;
+    background: #101f27;
+    border: 1px solid #495f67;
+    border-radius: 6px;
+    padding: 8px;
+}
+
+#project-studio .studio-timeline-review-apply:not(:disabled) {
+    background: #7256c7;
+    border-color: #b6a2f6;
+    color: #fff;
+}
+
+.studio-timeline-audit-toolbar {
+    margin: 12px 0 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.studio-timeline-audit-toolbar label {
+    flex: 1 1 250px;
+}
+
+.studio-timeline-review-status {
+    min-height: 1.35em;
+    margin: 12px 0 8px;
+    color: #d3e2e8;
+    overflow-wrap: anywhere;
+}
+
+.studio-timeline-review-status[data-error] {
+    color: #ffc0af;
+}
+
+.studio-timeline-review-result {
+    border-top: 1px solid #36515b;
+    padding-top: 10px;
+}
+
+.studio-timeline-review-context {
+    margin: 0 0 8px;
+    font-size: .84rem;
+    color: #b5cbd3;
+    overflow-wrap: anywhere;
+}
+
+.studio-timeline-diff-scroll {
+    max-height: min(35vh, 360px);
+    overflow: auto;
+    border: 1px solid #38525b;
+    border-radius: 6px;
+}
+
+.studio-timeline-diff-table {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .84rem;
+}
+
+.studio-timeline-diff-table :is(th, td) {
+    padding: 7px 8px;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.studio-timeline-diff-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    color: #e8f4f6;
+    background: #26424d;
+}
+
+.studio-timeline-diff-table tbody td {
+    border-top: 1px solid #314951;
+    color: #d9e7ea;
+}
+
+.studio-timeline-diff-table tbody tr:first-child td {
+    border-top: 0;
+}
+
+.studio-timeline-diff-table tbody tr:nth-child(even) {
+    background: #1c313b;
+}
+
+.studio-timeline-diff-table tbody td:nth-child(4) {
+    color: #a9eff1;
+    background: #36636d29;
+}
+
+.studio-timeline-diff-table pre {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .8rem;
+}
+
+.studio-timeline-diff-pager {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 8px;
+    color: #cadce1;
+    font-size: .83rem;
+}
+
+@media (max-width: 560px) {
+    #project-studio .studio-timeline-review {
+        padding: 12px;
+    }
+
+    .studio-timeline-diff-table :is(th, td) {
+        padding-inline: 5px;
+    }
+}

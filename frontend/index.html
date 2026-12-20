@@ -1432,6 +1432,7 @@
                                 <div class="studio-inline">
                                     <button type="button" class="studio-button" id="studio-undo">Undo</button>
                                     <button type="button" class="studio-button" id="studio-redo">Redo</button>
+                                    <button type="button" class="studio-button" id="studio-history-timeline-audit" data-studio-timeline-audit aria-haspopup="dialog">Edit audit</button>
                                 </div>
                                 <ol id="studio-history" aria-label="Project history"></ol>
                             </div>
@@ -1565,6 +1566,16 @@
                                         <a id="studio-fcpxml-report" class="studio-button" download hidden>Timeline exchange report</a>
                                         <button type="button" class="studio-button" id="studio-review-fcpxml">Review returned timing</button>
                                     </div>
+                                    <div class="studio-timeline-exchange-actions">
+                                        <h4>Timeline values</h4>
+                                        <p class="studio-panel-description">Exchange editable values for the same project revision without its audio files.</p>
+                                        <div class="studio-action-list">
+                                            <button type="button" class="studio-button" id="studio-export-timeline-csv">Export CSV</button>
+                                            <button type="button" class="studio-button" id="studio-export-timeline-json">Export JSON</button>
+                                            <button type="button" class="studio-button" id="studio-import-timeline-values" aria-haspopup="dialog">Import values</button>
+                                            <button type="button" class="studio-button" id="studio-open-timeline-audit" data-studio-timeline-audit aria-haspopup="dialog">Edit audit</button>
+                                        </div>
+                                    </div>
                                 </section>
                             </div>
                         </section>
@@ -1626,6 +1637,44 @@
                         <p id="studio-comparison-review-status" class="studio-helper" role="status"></p>
                         <p id="studio-comparison-package-scope" class="studio-helper" hidden>The ZIP includes the three WAVs, the comparison report and the reviewer identifier.</p>
                     </form>
+                </section>
+                <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
+
+            <dialog id="studio-timeline-values" class="studio-dialog studio-timeline-review" aria-labelledby="studio-timeline-values-title">
+                <h2 id="studio-timeline-values-title">Import timeline values</h2>
+                <p class="studio-helper">Choose a CSV or JSON file for the current saved revision. Check the proposed values before applying them.</p>
+                <form id="studio-timeline-values-form">
+                    <label class="studio-timeline-review-file" for="studio-timeline-values-file">Values file
+                        <input id="studio-timeline-values-file" type="file" accept=".csv,.json,text/csv,application/json" required>
+                    </label>
+                    <div class="studio-action-list">
+                        <button class="studio-button" id="studio-timeline-values-preview" type="submit">Preview changes</button>
+                        <button class="studio-button studio-timeline-review-apply" id="studio-timeline-values-apply" type="button" disabled>Apply in one revision</button>
+                    </div>
+                </form>
+                <p id="studio-timeline-values-status" class="studio-timeline-review-status" role="status"></p>
+                <section id="studio-timeline-values-result" class="studio-timeline-review-result" aria-label="Proposed field changes" hidden>
+                    <p id="studio-timeline-values-context" class="studio-timeline-review-context"></p>
+                    <div id="studio-timeline-values-changes"></div>
+                </section>
+                <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
+            </dialog>
+
+            <dialog id="studio-timeline-audit" class="studio-dialog studio-timeline-review" aria-labelledby="studio-timeline-audit-title">
+                <h2 id="studio-timeline-audit-title">Timeline edit audit</h2>
+                <p class="studio-helper">Review saved field changes, including changes made by Undo and Redo.</p>
+                <div class="studio-timeline-audit-toolbar">
+                    <label for="studio-timeline-audit-revisions">Revision
+                        <select id="studio-timeline-audit-revisions" disabled></select>
+                    </label>
+                    <button class="studio-button" id="studio-timeline-audit-older" type="button" hidden>Load older revisions</button>
+                    <a class="studio-button" id="studio-timeline-audit-download" download hidden>Download audit JSON</a>
+                </div>
+                <p id="studio-timeline-audit-status" class="studio-timeline-review-status" role="status"></p>
+                <section id="studio-timeline-audit-result" class="studio-timeline-review-result" aria-label="Saved field changes" hidden>
+                    <p id="studio-timeline-audit-context" class="studio-timeline-review-context"></p>
+                    <div id="studio-timeline-audit-changes"></div>
                 </section>
                 <form method="dialog" class="studio-inline"><button class="studio-button" type="submit">Close</button></form>
             </dialog>
@@ -2972,6 +3021,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-effects.js"></script>
 <script src="/static/js/studio-dubbing.js"></script>
 <script src="/static/js/studio-comparison.js"></script>
+<script src="/static/js/studio-timeline-values.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-home.js"></script>
 <script src="/static/js/usage-profile.js"></script>
