@@ -6,6 +6,7 @@
     const ids = {
         'new-project': 'studio-project-new',
         'reset-view': 'studio-reset-view',
+        'audio-devices': 'studio-audio-devices',
         'reset-timeline': 'studio-reset-timeline',
         import: 'studio-import',
         'add-track': 'studio-add-track',

@@ -53,6 +53,8 @@
     let playbackFrame = 0;
     let nextMeterUpdate = 0;
     let audioContext;
+    let playbackSource;
+    let playbackRoute;
     let meterChannels = [];
     let mixStreaming = false;
     let renderedWav = null;
@@ -121,9 +123,16 @@
         render: draft => runJob('revision-comparison', null, 'wav', {comparison:draft}),
         sign: (url, claim) => request(url, claim),
     });
-    const mixPlayer = window.aemAudioPreview(el('studio-mix-stream-controls'), time => {
-        tell(`Playing mix preview · first audio ≈ ${Math.round(time)} ms`);
+    const audioRouting = window.aemStudioAudioRouting({
+        onRecord: inputId => perform(() => record(inputId)),
+        onOutputChange: pause,
+        canProbe: () => !recorder && !microphonePending,
+        onOutputLost: message => { pause(); tell(message); },
     });
+    const mixPlayer = window.aemAudioPreview(el('studio-mix-stream-controls'), time => {
+        tell(time === null ? 'Playing mix preview on the selected outputs' :
+            `Playing mix preview · first audio ≈ ${Math.round(time)} ms`);
+    }, audioRouting.playback);
 
     function updateMixStreamButton() {
         const active = new Set(project?.tracks.filter(track => !track.muted).map(track => track.id));
@@ -899,10 +908,9 @@
         if (!audioContext) {
             try {
                 audioContext = new AudioContext();
-                const source = audioContext.createMediaElementSource(audio);
-                source.connect(audioContext.destination);
+                playbackSource = audioContext.createMediaElementSource(audio);
                 const splitter = audioContext.createChannelSplitter(2);
-                source.connect(splitter);
+                playbackSource.connect(splitter);
                 meterChannels = ['left', 'right'].map((side, index) => {
                     const analyser = audioContext.createAnalyser();
                     analyser.fftSize = 1024;
@@ -914,7 +922,13 @@
                 meter.hidden = true;
             }
         }
-        if (audioContext?.state === 'suspended') audioContext.resume().catch(() => {});
+    }
+
+    function releasePlaybackRoute() {
+        if (!playbackRoute) return;
+        playbackSource.disconnect(playbackRoute.node);
+        playbackRoute.stop();
+        playbackRoute = null;
     }
 
     function readPlaybackMeter() {
@@ -954,6 +968,7 @@
             nextMeterUpdate = 0;
             playbackFrame = requestAnimationFrame(playbackTick);
         } else {
+            releasePlaybackRoute();
             for (const {fill} of meterChannels) fill.style.setProperty('--studio-level', '0');
             const meter = el('studio-live-meter');
             if (meter) meter.dataset.signal = 'off';
@@ -969,18 +984,34 @@
         clearInterval(reverseTimer);
         reverseTimer = null;
         const token = ++playToken;
-        if (!previewRevision) {
-            const result = await runJob('preview');
-            if (!result || token !== playToken) return;
-            audio.src = result.url;
-            previewRevision = result.revision;
+        releasePlaybackRoute();
+        if (!playbackSource && audioRouting.hasCustomOutput()) {
+            throw new Error('This runtime could not open the selected audio route.');
         }
-        if (token !== playToken) return;
-        if (audio.ended) seek(0);
-        audio.currentTime = playhead;
-        audio.playbackRate = Math.min(4, Math.max(0.5, rate));
-        await audio.play();
-        tell('Playing project');
+        const route = playbackSource && audioRouting.playback(audioContext);
+        if (route) {
+            playbackRoute = route;
+            playbackSource.connect(route.node);
+        }
+        try {
+            await route?.ready;
+            if (token !== playToken) return;
+            if (!previewRevision) {
+                const result = await runJob('preview');
+                if (!result || token !== playToken) return;
+                audio.src = result.url;
+                previewRevision = result.revision;
+            }
+            if (audio.ended) seek(0);
+            audio.currentTime = playhead;
+            audio.playbackRate = Math.min(4, Math.max(0.5, rate));
+            await audio.play();
+            tell('Playing project');
+        } catch (error) {
+            if (token !== playToken) return;
+            releasePlaybackRoute();
+            throw error;
+        }
     }
 
     function pause() {
@@ -989,6 +1020,7 @@
         if (wasPlaying) playhead = audio.currentTime;
         playToken += 1;
         audio.pause();
+        releasePlaybackRoute();
         video.pause();
         clearInterval(reverseTimer);
         reverseTimer = null;
@@ -1680,19 +1712,33 @@
         tell('Transcript ready');
     }
 
-    async function record() {
-        if (recorder || microphonePending) return;
+    async function record(inputId) {
+        if (!project || recorder || microphonePending) return;
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('Microphone recording is unavailable in this runtime.');
+        if (project.clips.length >= 256 || project.tracks.length >= 32) {
+            throw new Error('Free a clip and a track slot before recording.');
+        }
         microphonePending = true;
         refreshResetAction();
         let stream;
-        try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
-        finally {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio:{...(inputId ? {deviceId:{exact:inputId}} : {}),
+                    echoCancellation:false, noiseSuppression:false, autoGainControl:false},
+            });
+            const track = stream.getAudioTracks()[0];
+            const actualInput = track?.getSettings().deviceId;
+            if (!track || (inputId && actualInput && actualInput !== inputId)) {
+                stream.getTracks().forEach(track => track.stop());
+                throw new Error('Studio could not open the requested input. No recording was started.');
+            }
+        } finally {
             microphonePending = false;
             refreshResetAction();
         }
         const candidates = ['audio/mp4','audio/webm;codecs=opus','audio/webm'];
         const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+        const position = playhead;
         const chunks = [];
         let recordedBytes = 0;
         let session;
@@ -1707,14 +1753,41 @@
             session.addEventListener('stop', () => {
                 stream.getTracks().forEach(track => track.stop());
                 recorder = null;
+                microphonePending = Boolean(chunks.length);
                 refreshResetAction();
                 studio.dataset.recording = 'false';
-                el('studio-record-start').disabled = false;
                 el('studio-record-stop').disabled = el('studio-record-stop').hidden = true;
-                el('studio-record-status').textContent = 'Recording finished';
+                const recordStatus = el('studio-record-status');
+                recordStatus.textContent = chunks.length ? 'Saving recording…' : 'No audio was recorded.';
+                if (!chunks.length) {
+                    el('studio-record-start').disabled = false;
+                    return;
+                }
                 const type = session.mimeType || mimeType || 'audio/webm';
                 const extension = type.includes('mp4') ? 'm4a' : 'webm';
-                if (chunks.length) perform(() => importInput(new File(chunks, `Recording ${new Date().toISOString().slice(0,19).replaceAll(':','-')}.${extension}`, {type}), true));
+                const filename = `Recording ${new Date().toISOString().slice(0,19).replaceAll(':','-')}.${extension}`;
+                perform(async () => {
+                    try {
+                        const asset = await importInput(new File(chunks, filename, {type}), false);
+                        if (!asset) return;
+                        if (position + asset.duration > 7200 || project.clips.length >= 256 || project.tracks.length >= 32) {
+                            throw new Error('Recording is in project media. The clip would exceed the timeline or track limit.');
+                        }
+                        const track = {id:token(),name:`Recording ${project.tracks.length + 1}`,muted:false};
+                        const clip = makeClip(asset, track.id, position);
+                        selected = clip.id;
+                        change({...project,tracks:[...project.tracks, track],clips:[...project.clips,clip]}, 'Recorded microphone take');
+                        await flush();
+                        recordStatus.textContent = 'Recording saved to its own track.';
+                    } catch (error) {
+                        recordStatus.textContent = error.message;
+                        throw error;
+                    } finally {
+                        microphonePending = false;
+                        el('studio-record-start').disabled = false;
+                        refreshResetAction();
+                    }
+                });
             }, {once:true});
             session.start(1000);
         } catch (error) {
@@ -2004,7 +2077,7 @@
             }
         });
     });
-    on('studio-record-start', record);
+    on('studio-record-start', () => audioRouting.open(true));
     on('studio-record-stop', () => recorder?.stop());
     el('studio-bpm').addEventListener('change', event => {
         if (project && event.target.reportValidity()) change({...project, bpm:event.target.value ? Number(event.target.value) : null}, 'Set beat grid');

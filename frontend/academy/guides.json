@@ -200,14 +200,14 @@
       "topic": "studio",
       "title": "Record a take and mix it",
       "panel": "project-studio-panel",
-      "summary": "Capture microphone audio, balance clips and monitor the mix.",
+      "summary": "Choose a recording input and route the timeline mix to one or more outputs.",
       "steps": [
-        "In Studio, choose Record and grant microphone access if macOS asks. Stop when the take is complete.",
-        "Open Edit to place the take. In Mix, adjust gain, fades and available effects. Use the Inspector gain automation for changes over time.",
-        "Play the mix and watch the stereo meter. Use Stream mix preview when you want to listen while Studio prepares the mix."
+        "In Studio, choose Record, select the input, then choose Start Recording. Enable Device Names if macOS needs permission to list devices. The take is saved on its own track at the position where recording started.",
+        "Open Audio Devices to choose System default or select one or more available outputs. The same timeline audio is sent to each selected destination. A macOS Multi-Output Device can also mirror the system output.",
+        "You can play the timeline mix while recording. In Mix, adjust gain, fades and available effects. Stream Mix Preview follows the same routing as the timeline transport."
       ],
-      "control": "studio-record-start",
-      "terms": "video preview 9:16 16:9 audio live meter"
+      "control": "studio-audio-devices",
+      "terms": "microphone audio device output multistream full duplex mix Apple Audio MIDI aggregate headphones speakers"
     },
     {
       "id": "captions",

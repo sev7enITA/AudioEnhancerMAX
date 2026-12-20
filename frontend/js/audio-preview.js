@@ -8,7 +8,7 @@ window.aemAudioOutputTime = function (context, audioTime) {
         method:latency ? 'audio_clock_plus_reported_latency' : 'audio_clock'};
 };
 
-window.aemAudioPreview = function (controls, onSignal = () => {}) {
+window.aemAudioPreview = function (controls, onSignal = () => {}, connectOutput) {
     const stopButton = controls.querySelector('[data-preview-stop]');
     const reportLink = controls.querySelector('[data-preview-evidence]');
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -23,6 +23,7 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
         stopButton.hidden = true;
         if (session) {
             session.abort.abort();
+            session.route?.stop();
             void session.context.close().catch(() => {});
         }
     }
@@ -45,8 +46,15 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
         } catch {
             return null;
         }
-        const ready = context.resume().then(() => null, error => error);
-        active = {context, ready, started, abort:new AbortController()};
+        let route;
+        try {
+            route = connectOutput?.(context);
+        } catch {
+            void context.close().catch(() => {});
+            return null;
+        }
+        const ready = (route?.ready || context.resume()).then(() => null, error => error);
+        active = {context, ready, route, started, abort:new AbortController()};
         stopButton.hidden = false;
         return active;
     }
@@ -113,7 +121,7 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
             }
             const node = context.createBufferSource();
             node.buffer = buffer;
-            node.connect(context.destination);
+            node.connect(session.route?.node || context.destination);
             node.onended = () => {
                 node.disconnect();
                 if (receivedAll && node === lastNode && active === session) stop();
@@ -122,10 +130,15 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
             lastNode = node;
             if (message.first_signal !== null && firstSignal === undefined) {
                 firstSignal = ms(received - started);
-                const estimate = window.aemAudioOutputTime(context, nextTime + message.first_signal / rate);
-                estimatedOutput = ms(estimate.time - started);
-                estimateMethod = estimate.method;
-                onSignal(estimatedOutput, firstSignal);
+                if (session.route?.deviceCount) {
+                    estimateMethod = 'routed_output_latency_unmeasured';
+                    onSignal(null, firstSignal);
+                } else {
+                    const estimate = window.aemAudioOutputTime(context, nextTime + message.first_signal / rate);
+                    estimatedOutput = ms(estimate.time - started);
+                    estimateMethod = estimate.method;
+                    onSignal(estimatedOutput, firstSignal);
+                }
             }
             nextTime += buffer.duration;
             frameCount += message.frames;
@@ -139,7 +152,8 @@ window.aemAudioPreview = function (controls, onSignal = () => {}) {
                 throw new Error(typeof error.detail === 'string' ? error.detail : 'The local preview could not start.');
             }
             const audioError = await ready;
-            if (audioError || context.state !== 'running') throw new Error('The browser could not start audio playback.');
+            if (audioError) throw audioError;
+            if (context.state !== 'running') throw new Error('The browser could not start audio playback.');
             if (!response.body) throw new Error('This browser did not open an audio stream.');
             const reader = response.body.getReader();
             const decoder = new TextDecoder();

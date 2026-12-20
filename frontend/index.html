@@ -1066,6 +1066,7 @@
                     </div>
                     <div class="studio-view-tools">
                         <button type="button" class="studio-button" id="studio-calm" aria-pressed="false">Calm</button>
+                        <button type="button" class="studio-button" id="studio-audio-devices" aria-haspopup="dialog" aria-controls="studio-audio-devices-dialog">Audio Devices</button>
                         <details class="studio-view-menu" id="studio-view-menu">
                             <summary class="studio-button">Panels</summary>
                             <div class="studio-view-sheet">
@@ -1191,7 +1192,7 @@
                     </div>
                     <output id="studio-time" aria-label="Playhead time" aria-live="off">00:00.000</output>
                     <div class="studio-record-controls">
-                        <button id="studio-record-start" type="button" class="studio-button"><span class="studio-record-dot" aria-hidden="true"></span> Record mic</button>
+                        <button id="studio-record-start" type="button" class="studio-button" aria-haspopup="dialog" aria-controls="studio-audio-devices-dialog"><span class="studio-record-dot" aria-hidden="true"></span> Record mic</button>
                         <button id="studio-record-stop" type="button" class="studio-button" hidden>Stop recording</button>
                         <span id="studio-record-status" role="status"></span>
                     </div>
@@ -1994,6 +1995,33 @@
                         <button type="submit" class="studio-button" id="studio-effect-preview">Preview effect</button>
                         <button type="button" class="studio-button studio-primary" id="studio-effect-add" disabled>Add to scene</button>
                         <button type="button" class="studio-button" id="studio-effect-cancel">Close</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <dialog id="studio-audio-devices-dialog" class="studio-dialog" aria-labelledby="studio-audio-devices-title">
+                <form id="studio-audio-devices-form">
+                    <h2 id="studio-audio-devices-title">Audio Devices</h2>
+                    <label class="studio-range">Recording input
+                        <select id="studio-input-device"><option value="">System default</option></select>
+                    </label>
+                    <fieldset class="studio-audio-output">
+                        <legend>Timeline and mix output</legend>
+                        <label class="studio-inline"><input id="studio-output-default" type="checkbox" checked> System default</label>
+                        <div id="studio-output-devices"></div>
+                        <p id="studio-output-unavailable" class="studio-panel-description"></p>
+                        <p class="studio-panel-description">Select several outputs to mirror the mix. In Audio MIDI Setup you can also create a Multi-Output Device.</p>
+                    </fieldset>
+                    <div class="studio-action-list">
+                        <button type="button" id="studio-refresh-devices" class="studio-button">Refresh Devices</button>
+                        <button type="button" id="studio-enable-devices" class="studio-button">Enable Device Names</button>
+                        <button type="button" id="studio-select-output" class="studio-button" hidden>Choose Output…</button>
+                    </div>
+                    <p id="studio-device-permissions-note" class="studio-panel-description">Enable Device Names requests microphone access to identify devices. Studio stops the microphone after refreshing the list.</p>
+                    <p id="studio-audio-devices-status" class="studio-panel-description" role="status"></p>
+                    <div class="studio-inline">
+                        <button id="studio-audio-devices-close" type="button" class="studio-button">Cancel</button>
+                        <button id="studio-audio-devices-apply" type="submit" class="studio-button studio-primary">Apply</button>
                     </div>
                 </form>
             </dialog>
@@ -3193,6 +3221,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-dubbing.js"></script>
 <script src="/static/js/studio-comparison.js"></script>
 <script src="/static/js/studio-timeline-values.js"></script>
+<script src="/static/js/studio-audio-routing.js"></script>
 <script src="/static/js/studio-engine.js"></script>
 <script src="/static/js/studio-context-toolbar.js"></script>
 <script src="/static/js/studio-home.js"></script>

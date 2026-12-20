@@ -129,3 +129,23 @@ html[data-aem-native-studio-toolbar="true"] #project-studio :is(.studio-phases, 
     #project-studio .studio-context-bar .studio-footer { order: 1; width: 100%; }
     #project-studio .studio-live-meter { margin-inline-start: auto; }
 }
+
+#studio-audio-devices-dialog {
+    margin: auto;
+    width: min(510px, calc(100vw - 28px));
+}
+#studio-audio-devices-dialog .studio-range select { width: 100%; }
+#studio-audio-devices-dialog .studio-inline:has(input) {
+    justify-content: flex-start;
+    margin-top: 5px;
+}
+#studio-audio-devices-dialog .studio-action-list { margin-top: 9px; }
+#studio-audio-devices-dialog .studio-panel-description { margin-top: 8px; }
+.studio-audio-output {
+    margin-top: 12px;
+    padding: 9px 10px 10px;
+    border: 1px solid var(--studio-line);
+    border-radius: 7px;
+}
+.studio-audio-output legend { padding-inline: 5px; }
+#studio-output-devices { max-height: 130px; overflow-y: auto; }

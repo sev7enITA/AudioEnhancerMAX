@@ -85,6 +85,7 @@ STUDIO_PHASES = {"record": "Record", "edit": "Edit", "mix": "Mix", "export": "Ex
 STUDIO_ACTIONS = {
     "new-project": ("New Project…", "Start a new empty Studio project"),
     "reset-view": ("Reset View", "Restore the Studio layout and timeline navigation"),
+    "audio-devices": ("Audio Devices…", "Choose recording input and playback outputs"),
     "reset-timeline": ("Reset Timeline…", "Review and clear this project's timeline"),
     "import": ("Import Media…", "Import media into Studio"),
     "add-track": ("Add Track", "Add an audio track to the timeline"),
@@ -95,7 +96,7 @@ STUDIO_ACTIONS = {
     "play": ("Play", "Start timeline playback"),
     "pause": ("Pause", "Pause timeline playback"),
     "stop": ("Stop", "Stop timeline playback"),
-    "record-start": ("Record", "Start recording"),
+    "record-start": ("Record…", "Choose the recording input and start recording"),
     "record-stop": ("Stop Recording", "Stop recording"),
     "stream-preview": ("Mix Preview", "Preview the Studio mix"),
     "export": ("Export…", "Open Studio export options"),
@@ -762,7 +763,7 @@ class NativeAppDelegate(
         if action_id not in STUDIO_ACTIONS or not self._is_workstation_page(self.web_view):
             return
         # Return focus to the document when the command opens an editor or dialog.
-        if action_id in {"new-project", "add-marker", "reset-timeline", "panels"}:
+        if action_id in {"new-project", "add-marker", "audio-devices", "record-start", "reset-timeline", "panels"}:
             self.window.makeFirstResponder_(self.web_view)
         self.web_view.evaluateJavaScript_completionHandler_(
             f"window.aemStudioToolbar?.run({json.dumps(action_id)})", None
@@ -793,6 +794,10 @@ class NativeAppDelegate(
         if self._studio_toolbar_state is not None:
             self._run_studio_toolbar_action("reset-view")
 
+    def chooseStudioAudioDevices_(self, _sender):
+        if self._studio_toolbar_state is not None:
+            self._run_studio_toolbar_action("audio-devices")
+
     def resetStudioTimeline_(self, _sender):
         if self._studio_toolbar_state is not None and self._studio_toolbar_state[2]:
             self._run_studio_toolbar_action("reset-timeline")
@@ -802,7 +807,7 @@ class NativeAppDelegate(
         if action == "resetStudioTimeline:":
             return bool(self._studio_toolbar_state and self._studio_toolbar_state[2]
                         and self._is_workstation_page(self.web_view))
-        if action == "resetStudioView:":
+        if action in ("resetStudioView:", "chooseStudioAudioDevices:"):
             return self._studio_toolbar_state is not None and self._is_workstation_page(self.web_view)
         if action in ("newStudioProject:", "openWorkstation:"):
             return self._is_workstation_page(self.web_view)
@@ -885,6 +890,7 @@ class NativeAppDelegate(
             item.setTag_(index)
         view_menu.addItem_(NSMenuItem.separatorItem())
         view_menu.addItemWithTitle_action_keyEquivalent_("Reset View", "resetStudioView:", "").setTarget_(self)
+        view_menu.addItemWithTitle_action_keyEquivalent_("Audio Devices…", "chooseStudioAudioDevices:", "").setTarget_(self)
         view_menu.addItemWithTitle_action_keyEquivalent_(
             "Enter Full Screen", "toggleFullScreen:", "f"
         )
