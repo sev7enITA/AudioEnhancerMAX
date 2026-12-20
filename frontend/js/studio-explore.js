@@ -218,8 +218,8 @@
         note.hidden = !note.textContent;
         const start = timeLabel(interval.start_frame / hertz);
         const end = timeLabel(interval.end_frame / hertz);
-        el('studio-measure-provenance').textContent = 'Revision ' + report.revision + ' · ' + start + '–' + end;
-        const frames = interval.start_frame.toLocaleString('en') + '–' + interval.end_frame.toLocaleString('en');
+        el('studio-measure-provenance').textContent = 'Revision ' + report.revision + ' · ' + start + ' to ' + end;
+        const frames = interval.start_frame.toLocaleString('en') + ' to ' + interval.end_frame.toLocaleString('en');
         el('studio-measure-method').textContent = hertz.toLocaleString('en') + ' Hz · ' + measurements.channels +
             ' channels · Frames ' + frames + ' (end exclusive) · ' + measurements.true_peak_method;
         measureReport.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + '\n'], {type: 'application/json'}));

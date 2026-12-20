@@ -649,7 +649,7 @@
         }
         if (editStatus) {
             const scope = range?.error || (range ? (range.whole ? 'Whole clip'
-                : `${range.start.toFixed(4)}–${range.end.toFixed(4)} s`) : 'Select a clip');
+                : `${range.start.toFixed(4)} to ${range.end.toFixed(4)} s`) : 'Select a clip');
             const buffer = clipboard ? ` · Clipboard ${clipLength(clipboard).toFixed(4)} s` : '';
             const placement = pendingPlacement === null ? '' : ` · Paste target ${pendingPlacement.toFixed(4)} s`;
             const status = scope + buffer + placement;
