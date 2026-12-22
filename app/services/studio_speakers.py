@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import numpy as np
 from pydantic import Field
+from scipy import __version__ as scipy_version
 from scipy.signal import resample_poly
 import soundfile as sf
 
@@ -100,12 +101,18 @@ def _decode_overlap(samples, active, anchors, models):
         return None, _decision_summary("unresolved", "more-than-two-overlapping-speakers")
     if len(samples) < RATE * 2 or any(anchors[s] is None for s in active):
         return None, _decision_summary("unresolved", "insufficient-clear-speech-for-attribution")
-    # Keep windows 2–4 seconds to bound memory and obtain useful speaker embeddings.
-    chunks = np.array_split(samples, (len(samples) + RATE * 4 - 1) // (RATE * 4))
-    aligned = []
+    # Give neighboring chunks 25 ms of shared context per side, within the four-second bound.
+    padding = RATE // 40
+    maximum_core = RATE * 4 - 2 * padding
+    count = (len(samples) + maximum_core - 1) // maximum_core
+    boundaries = np.linspace(0, len(samples), count + 1, dtype=int)
+    aligned = np.zeros((2, len(samples)), dtype=np.float32)
+    weights = np.zeros(len(samples), dtype=np.float32)
     margins = []
     try:
-        for chunk in chunks:
+        for index, (first, last) in enumerate(zip(boundaries, boundaries[1:])):
+            a, b = max(0, first - padding), min(len(samples), last + padding)
+            chunk = samples[a:b]
             separated = models.separate(chunk)
             if separated is None:
                 return None, _decision_summary("unresolved", "verified-separator-unavailable")
@@ -119,10 +126,17 @@ def _decode_overlap(samples, active, anchors, models):
             if margin < ASSIGN_MARGIN or np.min(matrix[[0, 1], order]) < ASSIGN_MIN:
                 return None, _decision_summary("unresolved", "ambiguous-speaker-attribution")
             margins.append(round(margin, 4))
-            aligned.append(separated[order, :])
+            ramp = np.ones(len(chunk), dtype=np.float32)
+            if index:
+                ramp[:2 * padding] = np.linspace(0, 1, 2 * padding)
+            if index < count - 1:
+                ramp[-2 * padding:] = np.linspace(1, 0, 2 * padding)
+            aligned[:, a:b] += separated[order] * ramp
+            weights[a:b] += ramp
     except (RuntimeError, ValueError):
         return None, _decision_summary("unresolved", "local-separation-failed")
-    return np.concatenate(aligned, axis=1), _decision_summary("estimated-separation", assignment_margins=margins)
+    return aligned / weights, _decision_summary("estimated-separation", assignment_margins=margins)
+
 
 
 def _screen_segment(original, active, language, enabled, model, session):
@@ -253,7 +267,14 @@ def analyze(project: dict, body: SpeakerAnalysis) -> dict:
                        "studio_pcm_sha256": asset.get("pcm_sha256"), "preview_sha256": sha256_file(stage / "source.wav")},
             "interval": {"start_frame": first, "end_frame": last, "sample_rate_hz": RATE, "end_exclusive": True},
             "source_peaks": _peaks(samples), "voices": voices, "regions": intervals,
-            "models": models.evidence, "language": body.language, "speaker_count_hint": body.speaker_count,
+            "models": models.evidence, "language": body.language, "language_basis": "operator-declared",
+            "speaker_count_hint": body.speaker_count,
+            "methods": {"mono": "mean-of-Studio-PCM-channels", "resampler": "scipy.signal.resample_poly",
+                        "scipy": scipy_version, "decoder": "libsndfile " + sf.__libsndfile_version__,
+                        "embedding_minimum_seconds": 2, "chunk_max_seconds": 4,
+                        "crossfade_ms": 50, "assignment_cosine_floor": ASSIGN_MIN,
+                        "assignment_margin_floor": ASSIGN_MARGIN, "profile_cosine_floor": MATCH_MIN,
+                        "profile_margin_floor": 0.08},
             "screening_enabled": body.screen, "profile_suggestions_enabled": body.suggest_profiles,
             "review_status": "unreviewed-analysis",
         }
