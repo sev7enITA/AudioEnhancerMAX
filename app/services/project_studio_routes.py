@@ -24,6 +24,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
+from app.services import studio_speakers
 from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_selection, studio_similarity, studio_timeline_values
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
@@ -36,6 +37,7 @@ jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 similarity_slot = threading.BoundedSemaphore(1)
 selection_measurement_slot = threading.BoundedSemaphore(1)
+speaker_analysis_slot = threading.BoundedSemaphore(1)
 handoff_slot = threading.BoundedSemaphore(1)
 listening_review_slot = threading.BoundedSemaphore(1)
 
@@ -165,6 +167,53 @@ def selection_measurements(request: Request, project_id: studio.IDENTITY, body: 
     finally:
         selection_measurement_slot.release()
     return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/projects/{project_id}/speaker-analysis")
+def speaker_analysis(request: Request, project_id: studio.IDENTITY, body: studio_speakers.SpeakerAnalysis):
+    require_local(request)
+    if not speaker_analysis_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current speaker analysis to finish.")
+    try:
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
+        evidence = operation(studio_speakers.analyze, project, body)
+    finally:
+        speaker_analysis_slot.release()
+    return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/projects/{project_id}/speaker-analysis/{analysis_id}/{token}.wav")
+def speaker_analysis_audio(request: Request, project_id: studio.IDENTITY, analysis_id: studio.IDENTITY,
+                           token: studio.IDENTITY):
+    require_local(request)
+    path = operation(studio_speakers.preview_path, project_id, analysis_id, token)
+    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/projects/{project_id}/speaker-analysis/{analysis_id}/{token}/decision")
+def speaker_analysis_decision(request: Request, project_id: studio.IDENTITY, analysis_id: studio.IDENTITY,
+                              token: studio.IDENTITY, body: studio_speakers.SpeakerDecision):
+    require_local(request)
+    if not speaker_analysis_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current speaker operation to finish.")
+    try:
+        decision = operation(studio_speakers.decide, project_id, analysis_id, token, body)
+    finally:
+        speaker_analysis_slot.release()
+    return JSONResponse(decision, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/speaker-profiles")
+def speaker_profiles(request: Request):
+    require_local(request)
+    return JSONResponse(operation(studio_speakers.list_profiles), headers={"Cache-Control": "no-store"})
+
+
+@router.delete("/speaker-profiles/{profile_id}")
+def delete_speaker_profile(request: Request, profile_id: studio.IDENTITY):
+    require_local(request)
+    operation(studio_speakers.remove_profile, profile_id)
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 class DeliveryPreflight(studio.StudioModel):

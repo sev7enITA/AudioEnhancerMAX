@@ -325,6 +325,21 @@
       "terms": "speakers segment timestamps identify"
     },
     {
+      "id": "studio-speaker-analysis",
+      "topic": "voice",
+      "title": "Review and solo speakers",
+      "panel": "project-studio-panel",
+      "summary": "Trace speaker turns, replay estimated separated voices and export signed local evidence.",
+      "steps": [
+        "Open Studio, import a recording and choose Analysis. In Speaker analysis choose the source, source times, and language.",
+        "Analyse voices. Use Solo to hear a source-aligned lane. Review overlap on the original and inspect the interval's F18 status.",
+        "Use Download signed audit. With the speaker’s permission, enroll their acoustic profile and confirm suggested matches on other files."
+      ],
+      "control": "studio-view-analysis",
+      "requirement": "Local development pilot with an optional verified model pack. F18 emits uncalibrated English scores and abstains on Italian and overlapping speech.",
+      "terms": "speaker diarization overlap waveform solo F18 biometric voice matching local Ed25519"
+    },
+    {
       "id": "narrate",
       "topic": "voice",
       "title": "Create narration from a script",

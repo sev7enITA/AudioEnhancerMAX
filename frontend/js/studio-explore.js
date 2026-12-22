@@ -45,6 +45,7 @@
                 timelineScroll = {left: viewport.scrollLeft, top: viewport.scrollTop};
             }
             active = tab;
+            if (tab.id !== "studio-view-analysis") window.aemStudioSpeakers?.pause();
             for (const candidate of tabs) {
                 const shown = candidate === tab;
                 candidate.setAttribute('aria-selected', String(shown));
@@ -328,6 +329,7 @@
             }
             const initialized = !snapshot.end && next.end;
             snapshot = next;
+            window.aemStudioSpeakers?.setProject(project, pending);
             if (switched || initialized) {
                 setMeasurementRange(next.end ? 0 : null, next.end ? Math.min(next.end, 60) : null);
             } else if (invalidated) clearMeasurement();

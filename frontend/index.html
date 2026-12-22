@@ -1357,6 +1357,37 @@
                                         </footer>
                                     </div>
                                 </section>
+                                <section class="studio-range-measure studio-speaker-analysis" aria-labelledby="studio-speaker-title">
+                                    <header class="studio-range-measure-head">
+                                        <h2 id="studio-speaker-title">Speaker analysis <small>Local pilot</small></h2>
+                                        <p>Inspect a 2–60 second source interval. Solo previews may leave unresolved overlap silent.</p>
+                                    </header>
+                                    <form id="studio-speaker-form" class="studio-range-measure-form">
+                                        <label>Source recording <select id="studio-speaker-source" required></select></label>
+                                        <label>Source start (s) <input id="studio-speaker-start" type="number" min="0" step="any" value="0" required></label>
+                                        <label>Source end (s) <input id="studio-speaker-end" type="number" min="2" step="any" required></label>
+                                        <label>Language <select id="studio-speaker-language"><option value="other">Unknown or mixed</option><option value="en">English</option><option value="it">Italian</option></select></label>
+                                        <label>Voice count (optional) <input id="studio-speaker-count" type="number" min="1" max="10" inputmode="numeric" placeholder="Auto"></label>
+                                        <label class="studio-speaker-option"><input id="studio-speaker-screen" type="checkbox" checked> Run experimental F18</label>
+                                        <label class="studio-speaker-option"><input id="studio-speaker-match" type="checkbox"> Compare with enrolled local voice profiles</label>
+                                        <button id="studio-speaker-run" type="submit" class="studio-button" disabled>Analyse voices</button>
+                                    </form>
+                                    <p id="studio-speaker-status" class="studio-measure-status" aria-live="polite"></p>
+                                    <div id="studio-speaker-result" hidden>
+                                        <div id="studio-speaker-lanes" class="studio-speaker-lanes"></div>
+                                        <audio id="studio-speaker-player" controls preload="metadata" aria-label="Source and Solo preview"></audio>
+                                        <p id="studio-speaker-playback" aria-live="polite"></p>
+                                        <details open><summary>Intervals and F18 evidence</summary>
+                                            <ul id="studio-speaker-intervals" class="studio-explore-list"></ul>
+                                        </details>
+                                        <button id="studio-speaker-report" type="button" class="studio-button">Download signed audit</button>
+                                    </div>
+                                    <details id="studio-speaker-profiles">
+                                        <summary>Manage local voice profiles</summary>
+                                        <p>Enroll only with the speaker’s permission. Matches need your confirmation. Deleting a profile removes its local acoustic template and keeps historical audit receipts.</p>
+                                        <ul id="studio-speaker-profile-list"></ul>
+                                    </details>
+                                </section>
                                 <h2 class="studio-analysis-review-title">Review gaps and overlaps</h2>
                                 <p class="studio-explore-meta" id="studio-analysis-status"></p>
                                 <ul id="studio-analysis-ranges" class="studio-explore-list" aria-label="Gap and overlap ranges"></ul>
@@ -3215,6 +3246,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/saved-workspaces.js"></script>
 <script src="/static/js/studio-layout.js"></script>
 <script src="/static/js/studio-timeline.js"></script>
+<script src="/static/js/studio-speakers.js"></script>
 <script src="/static/js/studio-explore.js"></script>
 <script src="/static/js/studio-captions.js"></script>
 <script src="/static/js/studio-dialogue.js"></script>

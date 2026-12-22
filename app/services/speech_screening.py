@@ -123,6 +123,14 @@ def _session(path):
 
 def screen(path: Path, model: Path | None, language: str) -> dict:
     waveform, source, reason = _audio_snapshot(path, language)
+    return screen_samples(waveform, source, model, language, reason=reason)
+
+
+def screen_samples(waveform, source, model, language, *, reason=None, session_factory=None):
+    """Screen a bounded mono PCM snapshot with a caller-provided source reference."""
+    if language != "en":
+        reason = "language-outside-pilot"
+    waveform = waveform[:PREVIEW_SECONDS * SAMPLE_RATE]
     report = {
         "schema": SCHEMA, "cli_version": VERSION, "app_version": APP_VERSION, "app_build": APP_BUILD,
         "analyzed_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -152,7 +160,7 @@ def screen(path: Path, model: Path | None, language: str) -> dict:
         failure = "model-not-selected"
     else:
         try:
-            session, runtime = _session(model)
+            session, runtime = (session_factory or _session)(model)
         except Exception:
             failure = "pinned-model-unavailable"
     if failure:

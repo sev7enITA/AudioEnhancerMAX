@@ -111,8 +111,16 @@ for package in ("uvicorn", "backports", "app", "desktop"):
 hiddenimports.extend(["AppKit", "Cocoa", "Foundation", "WebKit", "objc"])
 if DISTRIBUTION == "direct":
     hiddenimports.append("Security")
+speaker_pilot = DISTRIBUTION == "direct" and os.getenv("AEMAX_STUDIO_SPEAKER_PILOT") == "1"
+if speaker_pilot:
+    hiddenimports.extend(collect_submodules("sherpa_onnx"))
+    binaries.extend(collect_dynamic_libs("sherpa_onnx"))
+    datas.extend(copy_metadata("sherpa-onnx"))
+
 
 excluded_packages = ["tkinter", "pytest", "librosa", "numba", "llvmlite", "TTS"]
+if not speaker_pilot:
+    excluded_packages.append("sherpa_onnx")
 if DISTRIBUTION == "app-store":
     excluded_packages.extend([
         "audiosr", "demucs", "df", "kokoro", "pyannote", "torch", "torchaudio"

@@ -688,3 +688,73 @@
         font-size: .82rem;
     }
 }
+
+.studio-speaker-analysis small {
+    color: var(--studio-muted, #a9bccd);
+    font-size: .73em;
+    font-weight: 500;
+}
+
+.studio-speaker-analysis .studio-speaker-option {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.studio-speaker-analysis audio {
+    width: min(100%, 36rem);
+    margin-block-start: .65rem;
+}
+
+.studio-speaker-lanes {
+    display: grid;
+    gap: .55rem;
+}
+
+.studio-speaker-lane {
+    padding: .5rem;
+    background: #0e1a25;
+    border: 1px solid #526b80;
+    border-radius: .55rem;
+}
+
+.studio-speaker-lane-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+    padding-block-end: .3rem;
+}
+
+.studio-speaker-lane canvas {
+    display: block;
+    width: 100%;
+    height: 2.7rem;
+}
+
+.studio-speaker-analysis details,
+.studio-speaker-analysis .studio-explore-list {
+    margin-block: .65rem;
+}
+
+.studio-speaker-analysis li {
+    padding: .32rem;
+    overflow-wrap: anywhere;
+}
+
+.studio-speaker-analysis li button {
+    margin-inline-start: .4rem;
+}
+
+.studio-speaker-wave {
+    position: relative;
+}
+
+.studio-speaker-cursor {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    background: #e8f4ff;
+    pointer-events: none;
+}

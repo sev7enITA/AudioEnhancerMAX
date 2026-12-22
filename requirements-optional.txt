@@ -3,3 +3,6 @@
 deepfilternet==0.5.6
 demucs==4.0.1
 pyannote.audio==4.0.3
+
+# Experimental local Studio speaker analysis runtime
+sherpa-onnx==1.12.40

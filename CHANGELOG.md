@@ -2,6 +2,12 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
+## 4.2.74 / build 4.2.76 (Development)
+
+- Add a local Studio Analysis pilot for diarization, source-aligned Solo and estimated two-speaker overlap separation.
+- Record indeterminate F18 screening by source interval. English single-speaker windows can include raw model output with the optional verified model.
+- Suggest cross-file voice profile matches only when requested. Require operator confirmation and preserve signed analysis and decision receipts.
+
 ## 4.2.73 / build 4.2.75 (2026-12-20)
 
 Direct macOS release candidate for Apple Silicon. See the [complete release notes](releases/RELEASE_NOTES_v4.2.73.md) and [current installer availability](https://www.fabriziodegni.com/AudioEnhancerMAX/download.html).

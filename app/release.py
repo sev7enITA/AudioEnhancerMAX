@@ -1,10 +1,10 @@
 """Identity of the release."""
 
 APP_NAME = "AudioEnhancerMAX"
-APP_VERSION = "4.2.73"
-APP_BUILD = "4.2.75"
+APP_VERSION = "4.2.74"
+APP_BUILD = "4.2.76"
 RELEASE_CHANNEL = "development"
-RELEASE_LABEL = "Release Candidate"
-RELEASE_TAG = f"v{APP_VERSION}-rc.1"
+RELEASE_LABEL = "Development"
+RELEASE_TAG = f"v{APP_VERSION}-dev"
 BUNDLE_IDENTIFIER = "com.fabriziodegni.audioenhancermax"
 DEFAULT_PORT = 8000
