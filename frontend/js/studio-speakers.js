@@ -207,7 +207,7 @@
     function rangeForSource() {
         const asset = project?.assets.find(item => item.id === el('source').value);
         el('start').value = '0';
-        el('end').value = asset ? Math.min(asset.duration, 60).toFixed(3) : '';
+        el('end').value = asset ? (Math.floor(Math.min(asset.duration, 60) * 1000) / 1000).toFixed(3) : '';
     }
 
     form.addEventListener('submit', async event => {
