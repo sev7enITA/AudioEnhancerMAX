@@ -695,10 +695,22 @@
     font-weight: 500;
 }
 
-.studio-speaker-analysis .studio-speaker-option {
+#project-studio .studio-speaker-analysis .studio-speaker-option {
     display: flex;
+    flex: 0 1 auto;
     align-items: center;
     gap: .45rem;
+    min-height: 36px;
+}
+
+#project-studio .studio-speaker-option input[type="checkbox"] {
+    flex: 0 0 1rem;
+    width: 1rem;
+    height: 1rem;
+    min-width: 1rem;
+    min-height: 1rem;
+    padding: 0;
+    margin: 0;
 }
 
 .studio-speaker-analysis audio {

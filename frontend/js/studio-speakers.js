@@ -108,7 +108,7 @@
             const start = (region.start_frame - interval.start_frame) / width * chart.width;
             const size = (region.end_frame - region.start_frame) / width * chart.width;
             const speakerIndex = report.claim.voices.findIndex(v => v.speaker === region.speakers[0]);
-            const colour = region.speakers.length > 1 ? '#f4ab69' : colours[speakerIndex % colours.length];
+            const colour = region.speakers.length > 1 ? '#ffe078' : colours[speakerIndex % colours.length];
             context.fillStyle = colour + '35';
             context.fillRect(start, 0, size, chart.height);
         }
