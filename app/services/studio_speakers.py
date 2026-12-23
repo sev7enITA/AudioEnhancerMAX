@@ -15,16 +15,25 @@ from scipy.signal import resample_poly
 import soundfile as sf
 
 from app.release import APP_BUILD, APP_VERSION
-from app.services import project_studio as studio, speech_screening, studio_file_identity as identity
+from app.services import project_studio as studio, speech_screening, studio_speaker_labels, transcription, studio_file_identity as identity
 from app.services.artifact_store import atomic_json, sha256_file
 from app.services.studio_speaker_models import MODEL_ROOT, MODELS, RATE, SpeakerModels
 
 SCHEMA = "audioenhancermax.studio-speaker-analysis/v1"
 DECISION = "audioenhancermax.studio-speaker-decision/v1"
+TRANSCRIPT = "audioenhancermax.studio-speaker-transcript/v1"
 MAX_SECONDS = 60
 MAX_REGIONS = 240
 ASSIGN_MARGIN = 0.12
 ASSIGN_MIN = 0.35
+OVERLAP_MIN_FRAMES = round(0.20 * RATE)
+ATTRIBUTION_MIN_SECONDS = 0.65
+CONTEXT_FRAMES = RATE
+CHUNK_MAX_FRAMES = 4 * RATE
+SEPARATOR_PADDING = RATE // 40
+SEPARATOR_PEAK = 0.5
+MAX_SEPARATOR_GAIN = 64
+MAX_RELATIVE_MIX_RESIDUAL = 0.70
 MATCH_MIN = 0.56
 FRAME_RATIO = studio.RATE // RATE
 LOCK = RLock()
@@ -96,47 +105,90 @@ def _decision_summary(status, reason=None, **extra):
     return {"status": status, **({"reason": reason} if reason else {}), **extra}
 
 
-def _decode_overlap(samples, active, anchors, models):
+def _overlap_context(samples, ranges, index):
+    first, last, active = ranges[index]
+    allowed = set(active)
+    left, right = first, last
+    for start, _, speakers in reversed(ranges[:index]):
+        if not allowed.issuperset(speakers) or first - left >= CONTEXT_FRAMES:
+            break
+        left = max(start, first - CONTEXT_FRAMES)
+    for _, end, speakers in ranges[index + 1:]:
+        if not allowed.issuperset(speakers) or right - last >= CONTEXT_FRAMES:
+            break
+        right = min(end, last + CONTEXT_FRAMES)
+    return samples[left:right], (first - left, last - left)
+
+
+def _decode_overlap(samples, active, anchors, models, *, core=None):
     if len(active) > 2:
         return None, _decision_summary("unresolved", "more-than-two-overlapping-speakers")
-    if len(samples) < RATE * 2 or any(anchors[s] is None for s in active):
+    first, last = core if core is not None else (0, len(samples))
+    if last - first < OVERLAP_MIN_FRAMES:
+        return None, _decision_summary("unresolved", "overlap-below-minimum-duration")
+    if len(samples) < RATE * ATTRIBUTION_MIN_SECONDS or any(anchors[s] is None for s in active):
         return None, _decision_summary("unresolved", "insufficient-clear-speech-for-attribution")
-    # Give neighboring chunks 25 ms of shared context per side, within the four-second bound.
-    padding = RATE // 40
-    maximum_core = RATE * 4 - 2 * padding
-    count = (len(samples) + maximum_core - 1) // maximum_core
-    boundaries = np.linspace(0, len(samples), count + 1, dtype=int)
-    aligned = np.zeros((2, len(samples)), dtype=np.float32)
-    weights = np.zeros(len(samples), dtype=np.float32)
-    margins = []
+    # Keep shared context around adjacent chunks and emit samples only for the
+    # diarized overlap. The context can improve attribution without editing
+    # neighboring original single-voice samples.
+    maximum_core = CHUNK_MAX_FRAMES - 2 * SEPARATOR_PADDING
+    length = last - first
+    count = (length + maximum_core - 1) // maximum_core
+    boundaries = np.linspace(first, last, count + 1, dtype=int)
+    aligned = np.zeros((2, length), dtype=np.float32)
+    weights = np.zeros(length, dtype=np.float32)
+    windows = []
+    anchor_matrix = np.stack([anchors[s] for s in active])
     try:
-        for index, (first, last) in enumerate(zip(boundaries, boundaries[1:])):
-            a, b = max(0, first - padding), min(len(samples), last + padding)
+        for index, (begin, end) in enumerate(zip(boundaries, boundaries[1:])):
+            output_start = max(first, begin - SEPARATOR_PADDING)
+            output_end = min(last, end + SEPARATOR_PADDING)
+            allowance = (CHUNK_MAX_FRAMES - (output_end - output_start)) // 2
+            a = max(0, output_start - allowance)
+            b = min(len(samples), output_end + allowance)
             chunk = samples[a:b]
-            separated = models.separate(chunk)
+            peak = float(np.max(np.abs(chunk)))
+            gain = min(MAX_SEPARATOR_GAIN, SEPARATOR_PEAK / peak) if peak else 1.0
+            separated = models.separate(chunk * gain)
             if separated is None:
                 return None, _decision_summary("unresolved", "verified-separator-unavailable")
-            vectors = [models.embed(candidate) for candidate in separated]
+            vectors = [models.embed(candidate, minimum_seconds=ATTRIBUTION_MIN_SECONDS) for candidate in separated]
             if any(vector is None for vector in vectors):
                 return None, _decision_summary("unresolved", "unattributed-separated-voice")
-            matrix = np.dot(np.stack([anchors[s] for s in active]), np.stack(vectors).T)
+            matrix = anchor_matrix @ np.stack(vectors).T
             direct, swapped = float(matrix.trace()), float(np.fliplr(matrix).trace())
             order = [0, 1] if direct >= swapped else [1, 0]
             margin = abs(direct - swapped)
-            if margin < ASSIGN_MARGIN or np.min(matrix[[0, 1], order]) < ASSIGN_MIN:
-                return None, _decision_summary("unresolved", "ambiguous-speaker-attribution")
-            margins.append(round(margin, 4))
-            ramp = np.ones(len(chunk), dtype=np.float32)
+            scores = matrix[[0, 1], order]
+            windows.append({"relative_start_frame": a - first, "relative_end_frame": b - first,
+                            "input_gain": round(gain, 6), "assignment_margin": round(margin, 4),
+                            "assignment_cosines": [round(float(score), 4) for score in scores]})
+            if margin < ASSIGN_MARGIN or np.min(scores) < ASSIGN_MIN:
+                return None, _decision_summary("unresolved", "ambiguous-speaker-attribution", windows=windows)
+            # The separator can return independently normalized stems.
+            # Estimate positive levels against the source in the overlap itself.
+            candidates = separated[order, output_start - a:output_end - a].T.astype(np.float64)
+            target = samples[output_start:output_end].astype(np.float64)
+            coefficients, _, rank, _ = np.linalg.lstsq(candidates, target, rcond=1e-3)
+            residual = np.linalg.norm(target - candidates @ coefficients) / max(np.linalg.norm(target), 1e-12)
+            windows[-1].update(stem_gains=[round(float(g), 6) for g in coefficients],
+                               relative_mix_residual=round(float(residual), 4))
+            if rank != 2 or np.any(coefficients <= 0) or residual > MAX_RELATIVE_MIX_RESIDUAL:
+                return None, _decision_summary("unresolved", "inconsistent-separated-levels", windows=windows)
+            ramp = np.ones(output_end - output_start, dtype=np.float32)
             if index:
-                ramp[:2 * padding] = np.linspace(0, 1, 2 * padding)
+                width = begin + SEPARATOR_PADDING - output_start
+                ramp[:width] = np.linspace(0, 1, width)
             if index < count - 1:
-                ramp[-2 * padding:] = np.linspace(1, 0, 2 * padding)
-            aligned[:, a:b] += separated[order] * ramp
-            weights[a:b] += ramp
-    except (RuntimeError, ValueError):
-        return None, _decision_summary("unresolved", "local-separation-failed")
-    return aligned / weights, _decision_summary("estimated-separation", assignment_margins=margins)
-
+                width = output_end - (end - SEPARATOR_PADDING)
+                ramp[-width:] = np.linspace(1, 0, width)
+            rel = slice(output_start - first, output_end - first)
+            aligned[:, rel] += (candidates * coefficients).T * ramp
+            weights[rel] += ramp
+    except (RuntimeError, ValueError, np.linalg.LinAlgError):
+        return None, _decision_summary("unresolved", "local-separation-failed", windows=windows)
+    return aligned / weights, _decision_summary(
+        "estimated-separation", assignment_margins=[window["assignment_margin"] for window in windows], windows=windows)
 
 
 def _screen_segment(original, active, language, enabled, model, session):
@@ -185,6 +237,35 @@ def _suggest(vector, profiles, digest):
     return {"profile_id": profile_id, "similarity": round(score, 4), "status": "needs-review"}
 
 
+def _source_graph(source_id, source_digest, analysis_id, intervals, voices):
+    source = f"source:{source_id}"
+    analysis = f"analysis:{analysis_id}"
+    entities = [{"id": source, "kind": "media-source", "sha256": source_digest},
+                {"id": analysis, "kind": "speaker-analysis"}]
+    relations = [{"from": analysis, "to": source, "relation": "analyzes"}]
+    for voice in voices:
+        active = [r for r in intervals if voice["speaker"] in r["speakers"]]
+        fingerprint = sha256(identity.canonical([
+            "audioenhancermax.voice-observation/v1", source_digest, voice["speaker"],
+            [[r["start_frame"], r["end_frame"]] for r in active],
+        ])).hexdigest()
+        voice["evidence_fingerprint"] = fingerprint
+        entity = f"voice:{fingerprint}"
+        entities.append({"id": entity, "kind": "pseudonymous-voice", "solo_sha256": voice["audio_sha256"]})
+        relations.append({"from": analysis, "to": entity, "relation": "observes"})
+    by_speaker = {v["speaker"]: "voice:" + v["evidence_fingerprint"] for v in voices}
+    for r in intervals:
+        if not r["speakers"]:
+            continue
+        entity = f"{analysis}:frames:{r['start_frame']}-{r['end_frame']}"
+        entities.append({"id": entity, "kind": "speech-interval", "start_frame": r["start_frame"],
+                         "end_frame": r["end_frame"], "status": r["separation"]["status"]})
+        relations.append({"from": entity, "to": source, "relation": "occurs-in"})
+        for speaker in r["speakers"]:
+            relations.append({"from": by_speaker[speaker], "to": entity, "relation": "active-in"})
+    return {"schema": "audioenhancermax.media-voice-graph/v1", "entities": entities, "relations": relations}
+
+
 def analyze(project: dict, body: SpeakerAnalysis) -> dict:
     asset = next((item for item in project["assets"] if item["id"] == body.asset_id), None)
     if asset is None:
@@ -203,6 +284,9 @@ def analyze(project: dict, body: SpeakerAnalysis) -> dict:
     samples = resample_poly(original, 1, FRAME_RATIO).astype(np.float32)
     models = SpeakerModels()
     ranges = _ranges(models.diarize(samples, body.speaker_count), len(samples))
+    attribution = None
+    if body.speaker_count is None:
+        ranges, attribution = studio_speaker_labels.reconcile(samples, ranges, models)
     labels = sorted({speaker for _, _, active in ranges for speaker in active})
     if len(labels) > 10:
         raise ValueError("Select a shorter interval with up to 10 detected speakers.")
@@ -227,12 +311,13 @@ def analyze(project: dict, body: SpeakerAnalysis) -> dict:
         return engines
 
     intervals = []
-    for a, b, active in ranges:
+    for index, (a, b, active) in enumerate(ranges):
         if len(active) == 1:
             tracks[active[0]][a:b] = samples[a:b]
             separation = _decision_summary("source-single-speaker")
         elif active:
-            split, separation = _decode_overlap(samples[a:b], active, anchors, models)
+            context, core = _overlap_context(samples, ranges, index) if len(active) == 2 else (samples[a:b], None)
+            split, separation = _decode_overlap(context, active, anchors, models, core=core)
             if split is not None:
                 for speaker, signal in zip(active, split):
                     tracks[speaker][a:b] = signal
@@ -258,6 +343,7 @@ def analyze(project: dict, body: SpeakerAnalysis) -> dict:
             voices.append({"speaker": speaker, "id": token, "audio_sha256": sha256_file(path),
                            "peaks": _peaks(isolated), "can_enroll": anchors[speaker] is not None,
                            "profile_candidate": _suggest(anchors[speaker], profiles, source_digest)})
+        graph = _source_graph(body.asset_id, source_digest, analysis_id, intervals, voices)
         document = {key: project[key] for key in studio.StudioDocument.model_fields}
         claim = {
             "id": analysis_id, "created_at": studio.now(), "project_id": project["id"],
@@ -266,12 +352,20 @@ def analyze(project: dict, body: SpeakerAnalysis) -> dict:
             "source": {"id": body.asset_id, "original_sha256": source_digest,
                        "studio_pcm_sha256": asset.get("pcm_sha256"), "preview_sha256": sha256_file(stage / "source.wav")},
             "interval": {"start_frame": first, "end_frame": last, "sample_rate_hz": RATE, "end_exclusive": True},
-            "source_peaks": _peaks(samples), "voices": voices, "regions": intervals,
+            "source_peaks": _peaks(samples), "voices": voices, "regions": intervals, "graph": graph,
             "models": models.evidence, "language": body.language, "language_basis": "operator-declared",
-            "speaker_count_hint": body.speaker_count,
+            "speaker_count_hint": body.speaker_count, "label_attribution": attribution,
             "methods": {"mono": "mean-of-Studio-PCM-channels", "resampler": "scipy.signal.resample_poly",
                         "scipy": scipy_version, "decoder": "libsndfile " + sf.__libsndfile_version__,
-                        "embedding_minimum_seconds": 2, "chunk_max_seconds": 4,
+                        "embedding_minimum_seconds": 2, "chunk_max_seconds": CHUNK_MAX_FRAMES / RATE,
+                        "overlap_separation": "contextual-two-speaker-v2",
+                        "overlap_minimum_seconds": OVERLAP_MIN_FRAMES / RATE,
+                        "attribution_minimum_seconds": ATTRIBUTION_MIN_SECONDS,
+                        "context_max_seconds_per_side": CONTEXT_FRAMES / RATE,
+                        "context_allows_only_diarized_pair": True,
+                        "separator_target_peak": SEPARATOR_PEAK, "separator_max_gain": MAX_SEPARATOR_GAIN,
+                        "stem_level_method": "positive-gain-fit-to-source",
+                        "relative_mix_residual_ceiling": MAX_RELATIVE_MIX_RESIDUAL,
                         "crossfade_ms": 50, "assignment_cosine_floor": ASSIGN_MIN,
                         "assignment_margin_floor": ASSIGN_MARGIN, "profile_cosine_floor": MATCH_MIN,
                         "profile_margin_floor": 0.08},
@@ -308,6 +402,75 @@ def preview_path(project_id, analysis_id, token):
     if sha256_file(path) != wanted:
         raise ValueError("The saved speaker audio no longer matches its evidence.")
     return path
+
+
+def _transcript_utterances(segments, intervals, origin, voice_entity):
+    utterances = []
+    for segment in segments:
+        words = []
+        for word in segment.get("words", ()):
+            start = origin + round(word["start"] * RATE)
+            end = origin + round(word["end"] * RATE)
+            if start >= end or not word["word"]:
+                continue
+            covered = [r for r in intervals if r["start_frame"] < end and start < r["end_frame"]]
+            samples = sum(min(end, r["end_frame"]) - max(start, r["start_frame"]) for r in covered)
+            if samples * 2 < end - start:
+                continue
+            words.append({"text": word["word"], "start_frame": max(start, covered[0]["start_frame"]),
+                          "end_frame": min(end, covered[-1]["end_frame"]),
+                          "probability": word["probability"],
+                          "source_intervals": [[r["start_frame"], r["end_frame"]] for r in covered]})
+        if words:
+            utterances.append({"id": f"{voice_entity}:utterance:{len(utterances) + 1}", "voice": voice_entity,
+                               "text": " ".join(w["text"] for w in words),
+                               "start_frame": words[0]["start_frame"], "end_frame": words[-1]["end_frame"],
+                               "words": words})
+    return utterances
+
+
+def transcribe_voice(project_id, analysis_id, token, revision):
+    _require_revision(project_id, revision)
+    report = report_for(project_id, analysis_id)
+    claim = report["claim"]
+    if claim["revision"] != revision:
+        raise studio.StaleStudioProject("Open the matching analysis revision before transcribing a voice.")
+    voice = _voice(claim, token)
+    fingerprint = voice.get("evidence_fingerprint")
+    if fingerprint is None:
+        raise ValueError("Run speaker analysis again to create a voice evidence fingerprint.")
+    destination = _root(project_id) / analysis_id / f"{token}.transcript.json"
+    path = preview_path(project_id, analysis_id, token)
+    if destination.exists():
+        return _load_signed(destination, TRANSCRIPT)
+    regions = [r for r in claim["regions"] if voice["speaker"] in r["speakers"]
+               and r["separation"]["status"] in {"source-single-speaker", "estimated-separation"}]
+    entity = f"voice:{fingerprint}"
+    result = {"language": None, "model": None, "runtime": None}
+    utterances = []
+    if regions:
+        audio, rate = sf.read(path, dtype="float32")
+        if rate != RATE or audio.ndim != 1:
+            raise ValueError("The saved Solo is invalid.")
+        peak = float(np.max(np.abs(audio)))
+        if peak > 0:
+            audio *= min(64.0, 0.9 / peak)
+            language = claim["language"]
+            try:
+                result = transcription.transcribe_solo_audio(audio, language if language != "other" else None)
+            except RuntimeError as error:
+                raise ValueError("Local transcription failed. Verify the offline Whisper model is installed.") from error
+            utterances = _transcript_utterances(result["segments"], regions, claim["interval"]["start_frame"], entity)
+    evidence = _signed(TRANSCRIPT, {
+        "analysis_id": analysis_id, "analysis_signature": report["signature"]["value"], "revision": revision,
+        "source_sha256": claim["source"]["original_sha256"], "solo_sha256": voice["audio_sha256"],
+        "voice": entity, "language": result["language"], "model": result["model"], "runtime": result["runtime"],
+        "sample_rate_hz": RATE, "review_status": "unreviewed-machine-transcript", "created_at": studio.now(),
+        "utterances": utterances,
+    })
+    _require_revision(project_id, revision)
+    atomic_json(destination, evidence)
+    return evidence
 
 
 def decide(project_id, analysis_id, token, body):

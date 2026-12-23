@@ -8,6 +8,7 @@
     const status = text => { el('status').textContent = text; };
     let project, report, pending, scan, selection, selectedToken;
     let decisions = [];
+    let transcripts = new Map();
     let requestGeneration = 0;
 
     function make(tag, label) {
@@ -38,6 +39,7 @@
         scan = null;
         report = null;
         decisions = [];
+        transcripts = new Map();
         resetAudio();
         el('result').hidden = true;
         status('');
@@ -143,6 +145,37 @@
         }
     }
 
+    async function transcribe(voice, control) {
+        const generation = requestGeneration;
+        control.disabled = true;
+        status('Transcribing this Solo locally…');
+        try {
+            const receipt = await request(base() + encodeURIComponent(voice.id) + '/transcript',
+                json('POST', {revision: report.claim.revision}));
+            if (generation !== requestGeneration) return;
+            transcripts.set(voice.id, receipt);
+            render();
+        } catch (error) {
+            if (generation === requestGeneration) status(error.message);
+        } finally {
+            control.disabled = false;
+        }
+    }
+
+    function transcriptPanel(receipt, voice, interval) {
+        const panel = make('details');
+        panel.open = true;
+        panel.append(make('summary', 'Transcript · review required'));
+        if (!receipt.claim.utterances.length) panel.append(make('p', 'No supported words were transcribed for this Solo.'));
+        const relative = frame => (frame - interval.start_frame) / interval.sample_rate_hz;
+        for (const utterance of receipt.claim.utterances) {
+            const row = make('p', (utterance.start_frame / interval.sample_rate_hz).toFixed(2) + ' s · ' + utterance.text + ' ');
+            row.append(button('Listen', () => play(voice.id, [relative(utterance.start_frame), relative(utterance.end_frame)])));
+            panel.append(row);
+        }
+        return panel;
+    }
+
     function render() {
         const {voices, regions, interval, source_peaks, revision} = report.claim;
         const laneRoot = el('lanes');
@@ -163,6 +196,17 @@
                         () => decide(voice, 'confirm', profile_id)));
                 }
                 if (voice.can_enroll) track.header.append(button('Enroll local profile', () => decide(voice, 'enroll')));
+            }
+            if (voice.evidence_fingerprint) {
+                const fingerprint = make('span', 'Evidence ID ' + voice.evidence_fingerprint.slice(0, 12));
+                fingerprint.title = voice.evidence_fingerprint;
+                track.header.append(fingerprint);
+                const receipt = transcripts.get(voice.id);
+                if (receipt) track.node.append(transcriptPanel(receipt, voice, interval));
+                else {
+                    const control = button('Transcribe Solo', () => transcribe(voice, control));
+                    track.header.append(control);
+                }
             }
             laneRoot.append(track.node);
         });
@@ -196,7 +240,10 @@
             }
             return row;
         }));
-        status('Revision ' + revision + ' · ' + voices.length + ' voices · signed local audit');
+        const originalLabelCount = report.claim.label_attribution?.labels.length ?? voices.length;
+        const consolidated = originalLabelCount - voices.length;
+        status('Revision ' + revision + ' · ' + voices.length + ' voices' +
+            (consolidated > 0 ? ' · ' + consolidated + ' duplicate labels consolidated' : '') + ' · signed local audit');
         el('result').hidden = false;
     }
 
@@ -245,7 +292,7 @@
     el('report').addEventListener('click', () => {
         if (!report) return;
         const link = make('a');
-        link.href = URL.createObjectURL(new Blob([JSON.stringify({analysis: report, decisions}, null, 2)], {type: 'application/json'}));
+        link.href = URL.createObjectURL(new Blob([JSON.stringify({analysis: report, decisions, transcripts: [...transcripts.values()]}, null, 2)], {type: 'application/json'}));
         link.download = 'speaker-analysis-' + report.claim.id + '.json';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);

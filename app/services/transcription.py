@@ -179,6 +179,22 @@ def _transcribe_faster_whisper(
     }
 
 
+def transcribe_solo_audio(audio: np.ndarray, language: str | None) -> dict:
+    """Transcribe a local 16 kHz Solo without retrying when VAD finds no speech."""
+    from importlib.metadata import version
+
+    _init_model(local_only=True)
+    if _model is None or not (_model_label or "").startswith("faster-whisper "):
+        raise RuntimeError("The offline faster-whisper model is unavailable.")
+    segments, info = _model.transcribe(
+        audio, language=language, word_timestamps=True, vad_filter=True,
+        vad_parameters={"min_silence_duration_ms": 250, "speech_pad_ms": 120},
+        condition_on_previous_text=False, beam_size=5,
+    )
+    return {"segments": [_timed_segment(segment) for segment in segments],
+            "language": info.language, "model": _model_label, "runtime": version("faster-whisper")}
+
+
 def transcribe_caption_audio(audio_path: Path, progress) -> dict:
     """Detect language per speech region, keeping times in the original audio."""
     from faster_whisper.audio import decode_audio

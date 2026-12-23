@@ -190,6 +190,23 @@ def speaker_analysis_audio(request: Request, project_id: studio.IDENTITY, analys
     return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
+class SpeakerTranscriptRequest(studio.StudioModel):
+    revision: int = Field(ge=1)
+
+
+@router.post("/projects/{project_id}/speaker-analysis/{analysis_id}/{token}/transcript")
+def speaker_analysis_transcript(request: Request, project_id: studio.IDENTITY, analysis_id: studio.IDENTITY,
+                                token: studio.IDENTITY, body: SpeakerTranscriptRequest):
+    require_local(request)
+    if not speaker_analysis_slot.acquire(blocking=False):
+        raise HTTPException(429, "Wait for the current speaker operation to finish.")
+    try:
+        evidence = operation(studio_speakers.transcribe_voice, project_id, analysis_id, token, body.revision)
+    finally:
+        speaker_analysis_slot.release()
+    return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
+
+
 @router.post("/projects/{project_id}/speaker-analysis/{analysis_id}/{token}/decision")
 def speaker_analysis_decision(request: Request, project_id: studio.IDENTITY, analysis_id: studio.IDENTITY,
                               token: studio.IDENTITY, body: studio_speakers.SpeakerDecision):

@@ -7,6 +7,18 @@ Open **Studio → Analysis → Speaker analysis**. Pick a saved source and a 2�
 - **Local profiles** use a pseudonymous profile ID. Enroll with the speaker’s permission. Opt in to compare later files, listen to the result and confirm any proposed match. Similarity is a model score. The template is stored in the account’s private data folder. Removing a profile removes the template while retaining signed historical receipts.
 - **Download signed audit** saves a JSON report and the decisions made in this view. The signature is by the local Studio key. It binds the source and revision hashes, frame ranges, supported models and generated WAV checksums. Confirm signer trust independently for a handoff.
 
+## Voice attribution and evidence
+
+With the speaker count set to Auto, Studio can merge repeat labels using local embeddings from exclusive speech. A merged group needs both a strong match and similarity across its members. Any detected coactivity blocks the merge. The signed report includes the raw-to-resolved label map and the principal decisions. The embeddings used for this step are kept in memory.
+
+The report connects the original media, analysis, pseudonymous voices and timestamped speech intervals. A voice's Evidence ID is a SHA-256 fingerprint of the observation on that source, and the report separately binds the Solo checksum. Cross-file acoustic linking uses the optional, locally enrolled profile and a signed operator decision.
+
+Select **Transcribe Solo** to use an installed faster-whisper model offline. Studio links the resulting words to supported intervals and timestamps them on the source clock. Unresolved regions are left out. A transcript remains machine-generated until reviewed. The audit download includes the current analysis, operator decisions and signed transcripts retrieved in this view.
+
+## Brief overlaps
+
+For diarized overlaps of two voices lasting at least 200 ms, Studio can use up to one second of adjacent audio on each side. The context stops at a region assigned to any other voice. Studio normalizes the level for the local separator, fits positive stem gains against the source in the overlap and writes only the samples inside the overlap to Solo. Stable single-speaker references and the attribution thresholds still apply. The signed audit records the method, context window in frames relative to the overlap start, input gain, attribution scores, stem gains and relative mix residual. When an overlap cannot be attributed or three or more voices are detected, Studio marks it unresolved.
+
 ## Local setup
 
 Install `sherpa-onnx==1.12.40` in the direct development Python environment. In a direct macOS pilot build, set `AEMAX_STUDIO_SPEAKER_PILOT=1` during packaging to include the runtime. Put the model files under `models/studio-speakers` in the application data directory. Studio verifies the pinned SHA-256 values before using them.

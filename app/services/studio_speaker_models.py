@@ -64,8 +64,8 @@ class SpeakerModels:
             raise ValueError("The local speaker runtime rejected the installed model configuration.")
         return sherpa.OfflineSpeakerDiarization(config).process(samples).sort_by_start_time()
 
-    def embed(self, samples: np.ndarray) -> np.ndarray | None:
-        if len(samples) < RATE * 2 or float(np.max(np.abs(samples))) < 0.003:
+    def embed(self, samples: np.ndarray, *, minimum_seconds: float = 2) -> np.ndarray | None:
+        if len(samples) < RATE * minimum_seconds or float(np.max(np.abs(samples))) < 0.003:
             return None
         stream = self.extractor.create_stream()
         stream.accept_waveform(RATE, samples)

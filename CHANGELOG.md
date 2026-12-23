@@ -7,6 +7,8 @@ All notable changes to AudioEnhancerMAX are documented here. [Latest public rele
 - Add a local Studio Analysis pilot for diarization, source-aligned Solo and estimated two-speaker overlap separation.
 - Record indeterminate F18 screening by source interval. English single-speaker windows can include raw model output with the optional verified model.
 - Suggest cross-file voice profile matches only when requested. Require operator confirmation and preserve signed analysis and decision receipts.
+- Review automatic label merges in the signed audit. Detected simultaneous speech blocks a merge.
+- Transcribe a Solo track locally with an installed faster-whisper model and export signed, source-aligned word timestamps for human review.
 
 ## 4.2.73 / build 4.2.75 (2026-12-20)
 
