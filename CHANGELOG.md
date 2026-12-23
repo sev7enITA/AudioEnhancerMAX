@@ -2,7 +2,9 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
-## 4.2.74 / build 4.2.76 (Development)
+## 4.2.74 / build 4.2.77 (Development)
+
+- Fix JSON export and audit signing for overlap analysis windows that use local separator padding.
 
 - Add a local Studio Analysis pilot for diarization, source-aligned Solo and estimated two-speaker overlap separation.
 - Record indeterminate F18 screening by source interval. English single-speaker windows can include raw model output with the optional verified model.

@@ -83,6 +83,22 @@ def test_short_overlap_uses_pair_context_and_returns_only_original_interval():
     assert stems is None and decision["reason"] == "inconsistent-separated-levels"
 
 
+def test_overlap_window_evidence_can_be_serialized_for_the_signed_audit():
+    class Models:
+        def separate(self, chunk):
+            return np.stack((chunk, -chunk))
+
+        def embed(self, candidate, *, minimum_seconds):
+            return np.array([1.0, 0.0])
+
+    audio = _source_pair(16 * RATE).sum(0)
+    anchors = {0: np.array([1.0, 0.0]), 1: np.array([0.0, 1.0])}
+    _, evidence = speakers._decode_overlap(audio, [0, 1], anchors, Models(), core=(7 * RATE, 8 * RATE))
+    assert evidence["windows"][0]["relative_start_frame"] < 0
+    assert evidence["windows"][0]["relative_end_frame"] > RATE
+    speakers.identity.canonical(evidence)
+
+
 def test_screening_excludes_overlaps_and_italian_from_model(monkeypatch):
     def unexpected(*a, **k):
         raise AssertionError("Ineligible samples reached F18.")

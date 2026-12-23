@@ -134,7 +134,7 @@ def _decode_overlap(samples, active, anchors, models, *, core=None):
     maximum_core = CHUNK_MAX_FRAMES - 2 * SEPARATOR_PADDING
     length = last - first
     count = (length + maximum_core - 1) // maximum_core
-    boundaries = np.linspace(first, last, count + 1, dtype=int)
+    boundaries = np.linspace(first, last, count + 1, dtype=int).tolist()
     aligned = np.zeros((2, length), dtype=np.float32)
     weights = np.zeros(length, dtype=np.float32)
     windows = []
