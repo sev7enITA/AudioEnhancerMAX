@@ -216,7 +216,7 @@
             const description = region.speakers.map(s => names.get(s)).join(' + ') || 'No diarized speech';
             const separation = region.separation.status.replaceAll('-', ' ');
             const reason = region.screening.reason.replaceAll('-', ' ');
-            row.append(make('strong', seconds(region.start_frame) + '–' + seconds(region.end_frame) + ' s · ' + description));
+            row.append(make('strong', seconds(region.start_frame) + ' to ' + seconds(region.end_frame) + ' s · ' + description));
             row.append(make('span', ' · ' + separation + ' · F18 indeterminate (' + reason + ')'));
             const scored = (region.screening.windows || []).filter(w => Number.isFinite(w.raw_bona_fide_logit));
             if (scored.length) {
@@ -224,7 +224,7 @@
                 details.append(make('summary', 'Raw F18 scores'));
                 const baseTime = region.start_frame / interval.sample_rate_hz;
                 for (const window of scored) {
-                    const time = (baseTime + window.start_seconds).toFixed(3) + '–' +
+                    const time = (baseTime + window.start_seconds).toFixed(3) + ' to ' +
                         (baseTime + window.end_seconds).toFixed(3) + ' s';
                     details.append(make('p', time + ' · logit ' + window.raw_bona_fide_logit.toFixed(3)));
                 }

@@ -1,6 +1,6 @@
 # Studio Speaker Analysis pilot
 
-Open **Studio → Analysis → Speaker analysis**. Pick a saved source and a 2–60 second source interval. The waveform and Solo tracks share the same source clock. Speaker labels are scoped to one analysis. The optional voice-count hint accepts up to ten speakers in the interval.
+Open **Studio → Analysis → Speaker analysis**. Pick a saved source and a source interval of 2 to 60 seconds. The waveform and Solo tracks share the same source clock. Speaker labels are scoped to one analysis. The optional voice-count hint accepts up to ten speakers in the interval.
 
 - **Solo** plays original decoded speech in regions with one diarized speaker and an estimated separated signal where two overlap and can be attributed. Unresolved regions stay silent in Solo. The source remains available on the same clock.
 - **F18** screens eligible single-speaker English PCM from the source window. It records raw Nes2Net output and indeterminate status. Italian, mixed languages, overlaps and short windows abstain. Review clusters and take into account room acoustics, codecs and model errors.

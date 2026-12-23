@@ -4,7 +4,7 @@ Build 4.2.76 is a source preview of Studio Speaker Analysis for macOS. Download 
 
 ## What you can try
 
-- In Studio, select a 2–60 second source interval. Compare the original with source-aligned Solo tracks and inspect overlaps. In suitable two-speaker regions, Studio can estimate separate signals. Listen to the original for unresolved sections.
+- In Studio, select a source interval of 2 to 60 seconds. Compare the original with source-aligned Solo tracks and inspect overlaps. In suitable two-speaker regions, Studio can estimate separate signals. Listen to the original for unresolved sections.
 - Review automatic speaker-label merges, optional local profile matches, and the decisions recorded in the signed audit. Confirm proposed cross-file matches yourself before using them.
 - Use an installed faster-whisper model to transcribe a Solo track locally. The signed audit can link word timestamps to the source, speaker interval and project revision.
 - Eligible single-speaker English intervals can expose raw F18 screening output with the optional model. Treat the result as indeterminate.
