@@ -46,13 +46,30 @@
     });
 
     const selectedVoice = el('tts-voice');
+    const managedProfiles = el('voice-profile-manage');
     const withdraw = el('voice-profile-withdraw');
-    const profileId = () => selectedVoice.selectedOptions[0]?.dataset.profileId || '';
+    const profileId = () => managedProfiles.value;
     const exportVoice = el('voice-profile-export');
-    function updateWithdrawal() {
-        withdraw.disabled = !profileId();
-        exportVoice.disabled = !profileId();
+    function updateProfileActions() {
+        const option = managedProfiles.selectedOptions[0];
+        withdraw.disabled = !profileId() || option.disabled;
+        exportVoice.disabled = withdraw.disabled || option.dataset.source !== 'audioenhancer';
     }
+    window.addEventListener('voice-profiles-updated', event => {
+        const { profiles, selectedId } = event.detail;
+        const previous = selectedId || profileId();
+        managedProfiles.replaceChildren(new Option('Choose a saved profile', ''));
+        for (const profile of profiles) {
+            const label = profile.revoked_at ? `${profile.name} — consent withdrawn` : profile.name;
+            const option = new Option(label, profile.id);
+            option.disabled = Boolean(profile.revoked_at);
+            option.dataset.source = profile.source;
+            managedProfiles.appendChild(option);
+        }
+        managedProfiles.value = profiles.some(profile => profile.id === previous && !profile.revoked_at) ? previous : '';
+        updateProfileActions();
+    });
+    managedProfiles.addEventListener('change', updateProfileActions);
     exportVoice.addEventListener('click', () => {
         const id = profileId();
         if (!id || !window.confirm('Save a ZIP containing the local voice reference and transcript? Share it only where you have permission.')) return;
@@ -65,7 +82,7 @@
             link.download = 'AudioEnhancerMAX-voice.zip';
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 30000);
-        }).catch(error => { el('clone-status').textContent = error.message; }).finally(updateWithdrawal);
+        }).catch(error => { el('clone-status').textContent = error.message; }).finally(updateProfileActions);
     });
     el('voice-profile-import').addEventListener('change', event => {
         const file = event.currentTarget.files[0];
@@ -85,8 +102,13 @@
             return window.loadVoiceProfiles?.(result.id);
         }).catch(error => { el('clone-status').textContent = error.message; });
     });
-    selectedVoice.addEventListener('change', updateWithdrawal);
-    el('voice-clone-control').addEventListener('toggle', updateWithdrawal);
+    selectedVoice.addEventListener('change', () => {
+        const id = selectedVoice.selectedOptions[0]?.dataset.profileId;
+        if (id && [...managedProfiles.options].some(option => option.value === id && !option.disabled)) {
+            managedProfiles.value = id;
+            updateProfileActions();
+        }
+    });
     withdraw.addEventListener('click', () => {
         const id = profileId();
         if (!id || !window.confirm('Withdraw consent for future synthesis with this voice? Existing audio is kept.')) return;
@@ -94,7 +116,7 @@
         void json(`/profiles/${encodeURIComponent(id)}/withdraw-consent`, {}).then(() => {
             el('clone-status').textContent = 'Consent withdrawn. Future renders using this profile are blocked.';
             return window.loadVoiceProfiles?.();
-        }).catch(error => { el('clone-status').textContent = error.message; }).finally(updateWithdrawal);
+        }).catch(error => { el('clone-status').textContent = error.message; }).finally(updateProfileActions);
     });
 
     const narration = el('narration-form');

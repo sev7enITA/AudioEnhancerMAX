@@ -2616,6 +2616,9 @@ async function loadVoiceProfiles(selectProfileId = null) {
         const data = await response.json();
         state.voiceProfiles = data.profiles || [];
         state.voiceCloneAdapter = data.adapter || null;
+        window.dispatchEvent(new CustomEvent('voice-profiles-updated', {
+            detail: { profiles: state.voiceProfiles, selectedId: selectProfileId },
+        }));
         group.innerHTML = '';
         if (!state.voiceProfiles.length) {
             const empty = document.createElement('option');
