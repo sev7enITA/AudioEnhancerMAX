@@ -2696,6 +2696,8 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 <img class="icon-img btn-icon-svg" src="/static/img/icons/studio-mic.svg" alt="" aria-hidden="true">Create or improve from sample
                             </button>
                             <input type="file" id="clone-file-input" accept=".mp3,.wav,.m4a" aria-label="Choose a voice reference recording" hidden onchange="handleCloneUpload(event)">
+                            <button type="button" class="btn btn-secondary" id="voice-profile-export" disabled>Export selected local voice</button>
+                            <label class="btn btn-secondary">Import local voice ZIP<input id="voice-profile-import" type="file" accept=".zip,application/zip" hidden></label>
                             <button type="button" class="btn btn-secondary" id="voice-profile-withdraw" disabled>Withdraw consent for selected voice</button>
                             <button type="button" class="btn btn-secondary" id="btn-save-voice-settings" style="display:none" onclick="saveVoiceProfileSettings()">Save settings for this voice</button>
                         </div>

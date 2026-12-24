@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from http.client import IncompleteRead
+import re
 from pathlib import Path
 import shutil
 import ssl
@@ -47,13 +49,16 @@ class _LockedRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _download(asset: dict):
+def _download(asset: dict, offset: int = 0):
     url = asset["url"]
     _check_url(url)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cafile=certifi.where())
     opener = build_opener(ProxyHandler({}), _LockedRedirect(), HTTPSHandler(context=context))
-    return opener.open(Request(url, headers={"User-Agent": "AudioEnhancerMAX voice components", "Accept": "*/*"}), timeout=30)
+    headers = {"User-Agent": "AudioEnhancerMAX voice components", "Accept": "*/*", "Accept-Encoding": "identity"}
+    if offset:
+        headers["Range"] = f"bytes={offset}-"
+    return opener.open(Request(url, headers=headers), timeout=30)
 
 
 def _verified(path: Path, asset: dict) -> bool:
@@ -61,6 +66,32 @@ def _verified(path: Path, asset: dict) -> bool:
         return False
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest() == asset["sha256"]
+
+
+def _partial_path(asset: dict, target: Path) -> Path:
+    return target.with_name(f".{target.name}.resume-{asset['sha256'][:16]}")
+
+
+def _partial_size(asset: dict, target: Path) -> int:
+    partial = _partial_path(asset, target)
+    if partial.is_file() and not partial.is_symlink():
+        length = partial.stat().st_size
+        if 0 < length < asset["bytes"]:
+            return length
+    return 0
+
+
+def _write_component(reader, output, asset: dict, target: Path, already: int, advance) -> None:
+    remaining = asset["bytes"] - already
+    while remaining:
+        block = reader.read(min(_CHUNK, remaining))
+        if not block:
+            raise SetupError(f"Incomplete component: {target.name}. Retry setup to continue the transfer.")
+        output.write(block)
+        remaining -= len(block)
+        advance(len(block))
+    if reader.read(1):
+        raise ValueError(f"Incorrect size for {target.name}.")
 
 
 def _fetch(asset: dict, target: Path, source: Path | None, advance) -> None:
@@ -71,27 +102,50 @@ def _fetch(asset: dict, target: Path, source: Path | None, advance) -> None:
     if origin and not voice.matches_size(origin, asset):
         raise SetupError(f"The offline folder is missing a valid {Path(asset['path']).name}.")
     target.parent.mkdir(parents=True, exist_ok=True)
-    # A verified destination becomes visible only after the entire asset has been checked.
-    digest = hashlib.sha256()
-    with tempfile.NamedTemporaryFile(prefix=f".{target.name}.part-", dir=target.parent, delete=False) as output:
-        temporary = Path(output.name)
-        try:
-            with (origin.open("rb") if origin else _download(asset)) as reader:
-                remaining = asset["bytes"]
-                while remaining:
-                    block = reader.read(min(_CHUNK, remaining))
-                    if not block:
-                        raise SetupError(f"Incomplete component: {target.name}. Try setup again.")
-                    output.write(block)
-                    digest.update(block)
-                    remaining -= len(block)
-                    advance(len(block))
-                if reader.read(1) or digest.hexdigest() != asset["sha256"]:
-                    raise SetupError(f"Integrity check failed for {target.name}.")
-            output.close()
-            temporary.replace(target)
-        finally:
-            temporary.unlink(missing_ok=True)
+    if origin:
+        with tempfile.NamedTemporaryFile(prefix=f".{target.name}.part-", dir=target.parent, delete=False) as output:
+            staging = Path(output.name)
+            try:
+                with origin.open("rb") as reader:
+                    _write_component(reader, output, asset, target, 0, advance)
+                output.close()
+                if not _verified(staging, asset):
+                    raise ValueError(f"Integrity check failed for {target.name}.")
+                staging.replace(target)
+            except ValueError as exc:
+                raise SetupError(str(exc)) from exc
+            finally:
+                staging.unlink(missing_ok=True)
+        return
+
+    staging = _partial_path(asset, target)
+    already = _partial_size(asset, target)
+    if staging.is_symlink():
+        raise SetupError("The local voice setup directory contains an invalid partial file.")
+    if not already and staging.is_file() and _verified(staging, asset):
+        staging.replace(target)
+        advance(asset["bytes"])
+        return
+    try:
+        with (_download(asset, already) if already else _download(asset)) as reader:
+            status = getattr(reader, "status", 200)
+            if status == 206:
+                match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", reader.headers.get("Content-Range", ""))
+                if not match or tuple(map(int, match.groups())) != (already, asset["bytes"] - 1, asset["bytes"]):
+                    raise ValueError(f"Incorrect partial response for {target.name}.")
+            elif status == 200:
+                already = 0
+            else:
+                raise ValueError(f"Unexpected download response for {target.name}.")
+            with staging.open("ab" if already else "wb") as output:
+                advance(already)
+                _write_component(reader, output, asset, target, already, advance)
+        if not _verified(staging, asset):
+            raise ValueError(f"Integrity check failed for {target.name}.")
+        staging.replace(target)
+    except ValueError as exc:
+        staging.unlink(missing_ok=True)
+        raise SetupError(str(exc)) from exc
 
 
 def _assets() -> list[dict]:
@@ -132,7 +186,9 @@ def _provision(source: Path | None, advance) -> None:
                 shutil.rmtree(stage)
 
         pending = [a for a in lock["weights"] if not voice.matches_size(voice.model_asset_path(a), a)]
-        if shutil.disk_usage(root).free < _RUNTIME_HEADROOM + sum(a["bytes"] for a in pending):
+        pending_bytes = sum(a["bytes"] - (_partial_size(a, voice.model_asset_path(a)) if source is None else 0)
+                            for a in pending)
+        if shutil.disk_usage(root).free < _RUNTIME_HEADROOM + pending_bytes:
             raise SetupError("Free about 4 GB for a fresh installation, then try again.")
 
         if source is not None and not source.is_dir():
@@ -171,7 +227,7 @@ def _install(source: Path | None) -> None:
         _provision(source, _advance)
     except SetupError as exc:
         detail = str(exc)
-    except (URLError, TimeoutError):
+    except (URLError, TimeoutError, IncompleteRead):
         detail = "Public voice components could not be downloaded. Try again or use an offline folder."
     except (OSError, subprocess.SubprocessError, tarfile.TarError):
         detail = "The local runtime could not be installed or started. Check available space and try again."

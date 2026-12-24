@@ -1,6 +1,6 @@
 # AudioEnhancerMAX 4.3.0 Voice Production preview
 
-Build 4.3.1 for Apple Silicon macOS. This development build extends the Studio project model and local voice workflow. See [the changelog](../CHANGELOG.md#430--build-431-voice-production-development-preview).
+Build 4.3.2 for Apple Silicon macOS. This development build extends the Studio project model and local voice workflow. See [the changelog](../CHANGELOG.md#430--build-432-voice-production-development-preview).
 
 ## Workflows
 
@@ -8,8 +8,9 @@ Build 4.3.1 for Apple Silicon macOS. This development build extends the Studio p
 2. In **Studio → Export**, select the imported video clip, render the desired mix as WAV and prepare MP4. The preview copies compatible original streams and adds one alternate AAC track. Read the report for the source, render and delivery identities.
 3. In **Batch**, choose recordings, process them, and find the job again in Recent batches. In the native app, Folder intake lets you pick a folder and add stable files individually. Studio caches matching dialogue takes separately from batch recovery.
 4. In **Text to Speech**, open Voice Design or Audiobook and long narration. For a designed voice, review and save a reference before using the profile. For narration, add `# Chapter title` and optional `[voice:Character]` at the start of a paragraph. Choose cast voice IDs from the narrator menu.
-5. In **Speech to Text**, hold the dictation button and release to transcribe. The optional native shortcut is Control–Option–Command–D. The last recording remains available for a retry. The ordinary recording transcription tool accepts optional names and phrase replacements.
-6. In **Settings → Local model packs**, check pack availability before running optional features. Voice Design reuse requires both the Qwen3 VoiceDesign pack and the pinned Base model. Studio Speaker Analysis requires its separately installed weights. Subtitle suggestions require the supported host and installed Apple language packs. MP4 alternate audio and M4B assembly require local FFmpeg. Chapter WAV exports use the included runtime.
+5. In **Text to Speech → Voice clone**, move an authorized local reference between installations with Export voice bundle and Import voice bundle. Keep the ZIP private and confirm permission to use the voice when importing.
+6. In **Speech to Text**, hold the dictation button and release to transcribe. The optional native shortcut is Control–Option–Command–D. The last recording remains available for a retry. The ordinary recording transcription tool accepts optional names and phrase replacements.
+7. In **Settings → Local model packs**, check pack availability before running optional features. Voice Design reuse requires both the Qwen3 VoiceDesign pack and the pinned Base model. Studio Speaker Analysis requires its separately installed weights. Subtitle suggestions require the supported host and installed Apple language packs. MP4 alternate audio and M4B assembly require local FFmpeg. Chapter WAV exports use the included runtime. Interrupted downloads for supported pinned packs can resume from verified byte ranges.
 
 ## Local automation
 

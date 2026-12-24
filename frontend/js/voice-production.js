@@ -48,7 +48,43 @@
     const selectedVoice = el('tts-voice');
     const withdraw = el('voice-profile-withdraw');
     const profileId = () => selectedVoice.selectedOptions[0]?.dataset.profileId || '';
-    function updateWithdrawal() { withdraw.disabled = !profileId(); }
+    const exportVoice = el('voice-profile-export');
+    function updateWithdrawal() {
+        withdraw.disabled = !profileId();
+        exportVoice.disabled = !profileId();
+    }
+    exportVoice.addEventListener('click', () => {
+        const id = profileId();
+        if (!id || !window.confirm('Save a ZIP containing the local voice reference and transcript? Share it only where you have permission.')) return;
+        exportVoice.disabled = true;
+        void fetch(`${root}/profiles/${encodeURIComponent(id)}/bundle`).then(async response => {
+            if (!response.ok) throw new Error((await response.json()).detail || 'Could not export this voice.');
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'AudioEnhancerMAX-voice.zip';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }).catch(error => { el('clone-status').textContent = error.message; }).finally(updateWithdrawal);
+    });
+    el('voice-profile-import').addEventListener('change', event => {
+        const file = event.currentTarget.files[0];
+        event.currentTarget.value = '';
+        if (!file || !el('clone-consent').checked) {
+            if (file) el('clone-status').textContent = 'Confirm permission before importing a voice profile.';
+            return;
+        }
+        if (file.size > 16 * 1024 * 1024) { el('clone-status').textContent = 'Choose a voice bundle up to 16 MB.'; return; }
+        const form = new FormData();
+        form.append('file', file);
+        form.append('permission', 'true');
+        void fetch(`${root}/profiles/import`, {method:'POST', body:form}).then(async response => {
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.detail || 'Could not import this voice.');
+            el('clone-status').textContent = `Imported ${result.name}.`;
+            return window.loadVoiceProfiles?.(result.id);
+        }).catch(error => { el('clone-status').textContent = error.message; });
+    });
     selectedVoice.addEventListener('change', updateWithdrawal);
     el('voice-clone-control').addEventListener('toggle', updateWithdrawal);
     withdraw.addEventListener('click', () => {

@@ -11,6 +11,30 @@ from app.main import app
 from app.services import expressive_setup as setup, expressive_voice as voice
 
 
+def test_download_resumes_verified_range_without_replacing_previous_asset(tmp_path):
+    complete = b"verified-component"
+    asset = {"path": "model.bin", "bytes": len(complete), "sha256": hashlib.sha256(complete).hexdigest()}
+    destination = tmp_path / "model.bin"
+    destination.write_bytes(b"previous asset")
+    initial = 5
+    seen = []
+    with patch.object(setup, "_download", return_value=io.BytesIO(complete[:initial])):
+        with pytest.raises(setup.SetupError, match="Incomplete"):
+            setup._fetch(asset, destination, None, seen.append)
+    assert destination.read_bytes() == b"previous asset"
+    assert setup._partial_size(asset, destination) == initial
+    response = io.BytesIO(complete[initial:])
+    response.status = 206
+    response.headers = {"Content-Range": f"bytes {initial}-{len(complete) - 1}/{len(complete)}"}
+    resumed = []
+    with patch.object(setup, "_download", return_value=response) as download:
+        setup._fetch(asset, destination, None, resumed.append)
+        download.assert_called_once_with(asset, initial)
+    assert destination.read_bytes() == complete
+    assert sum(resumed) == len(complete)
+    assert not setup._partial_path(asset, destination).exists()
+
+
 def test_public_download_integrity_failure_keeps_previous_asset(tmp_path):
     destination = tmp_path / "model"
     destination.write_bytes(b"previous")

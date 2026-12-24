@@ -1,10 +1,10 @@
 """Local-only API for the voice production tools."""
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from app.services import folder_intake, local_dictation, longform_voice, model_workspace, studio_dubbing, voice_design
+from app.services import folder_intake, local_dictation, longform_voice, model_workspace, studio_dubbing, voice_design, voice_profile_bundle
 from app.services.artifact_store import sha256_file
 from app.services.project_studio_routes import operation, require_local
 
@@ -126,3 +126,17 @@ def withdraw_profile_consent(request: Request, identity: str):
 
     require_local(request)
     return operation(revoke_voice_profile, identity)
+
+
+@router.get("/profiles/{identity}/bundle")
+def export_profile_bundle(request: Request, identity: str):
+    require_local(request)
+    return Response(operation(voice_profile_bundle.export, identity), media_type="application/zip",
+                    headers={"Content-Disposition": 'attachment; filename="AudioEnhancerMAX-voice.zip"',
+                             "Cache-Control": "no-store"})
+
+
+@router.post("/profiles/import")
+def import_profile_bundle(request: Request, permission: bool = Form(...), file: UploadFile = File(...)):
+    require_local(request)
+    return operation(voice_profile_bundle.import_profile, file.file.read(voice_profile_bundle.MAX_BYTES + 1), permission)

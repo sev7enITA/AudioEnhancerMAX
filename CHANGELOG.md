@@ -2,7 +2,7 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
-## 4.3.0 / build 4.3.1 (Voice Production development preview)
+## 4.3.0 / build 4.3.2 (Voice Production development preview)
 
 ### Studio dubbing and delivery
 
@@ -20,6 +20,8 @@ All notable changes to AudioEnhancerMAX are documented here. [Latest public rele
 - Render a TXT or Markdown manuscript by chapter with per-character casting, reusable takes, progress and restart recovery. Export chapter WAVs, cue sheet and a receipt. A local FFmpeg installation enables chaptered M4B assembly.
 - Dictate locally with push-to-talk, recover the last recording, and copy the reviewed transcript. An optional macOS shortcut requires Accessibility permission from the operator.
 - Query model inventory, batch history, narration status and a redacted Studio dub plan through a local read-only MCP stdio command.
+- Transfer authorized local voice profiles as verified bundles. Import requires a new consent confirmation.
+- Resume supported pinned model downloads when a network transfer is interrupted. Keep the existing installation until replacements pass verification.
 - Inspect installed model packs, requirements, provenance and pinned speaker files in Settings. Qwen3, speaker analysis and separation retain their model-specific install requirements.
 
 ## 4.2.74 / build 4.2.77 (Development)
