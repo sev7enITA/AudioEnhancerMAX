@@ -29,6 +29,13 @@ from AppKit import (
     NSColor,
     NSEvent,
     NSEventMaskMagnify,
+    NSEventMaskKeyDown,
+    NSEventMaskKeyUp,
+    NSEventModifierFlagCommand,
+    NSEventModifierFlagControl,
+    NSEventModifierFlagOption,
+    NSEventModifierFlagShift,
+    NSEventTypeKeyDown,
     NSEventMaskPressure,
     NSEventMaskSmartMagnify,
     NSEventTypePressure,
@@ -412,6 +419,9 @@ class NativeAppDelegate(
         self._studio_force_pressed = False
         self._studio_toolbar_state = None
         self._studio_toolbar_controller = None
+        self._global_dictation_monitor = None
+        self._local_dictation_monitor = None
+        self._dictation_held = False
         return self
 
     def applicationDidFinishLaunching_(self, _notification):
@@ -452,6 +462,8 @@ class NativeAppDelegate(
         )
         controller.addUserScript_(toolbar_script)
         controller.addScriptMessageHandler_name_(self, STUDIO_TOOLBAR_HANDLER)
+        controller.addScriptMessageHandler_name_(self, "aemWatchFolder")
+        controller.addScriptMessageHandler_name_(self, "aemDictationShortcut")
         self._studio_toolbar_controller = controller
         self.web_view = WKWebView.alloc().initWithFrame_configuration_(frame, configuration)
         self.web_view.setNavigationDelegate_(self)
@@ -700,11 +712,18 @@ class NativeAppDelegate(
     def userContentController_didReceiveScriptMessage_(self, controller, message):
         if (
             self._terminating or controller != self._studio_toolbar_controller
-            or message.name() != STUDIO_TOOLBAR_HANDLER or not self._is_workstation_page(message.webView())
+            or message.name() not in {STUDIO_TOOLBAR_HANDLER, "aemWatchFolder", "aemDictationShortcut"}
+            or not self._is_workstation_page(message.webView())
         ):
             return
         frame = message.frameInfo()
         if not frame.isMainFrame() or not self._matches_workstation_url(frame.request().URL()):
+            return
+        if message.name() == "aemWatchFolder":
+            self._choose_batch_folder()
+            return
+        if message.name() == "aemDictationShortcut":
+            self._configure_dictation_shortcut(str(message.body()) == "enable")
             return
         try:
             state = _studio_toolbar_snapshot(message.body())
@@ -712,6 +731,85 @@ class NativeAppDelegate(
             LOGGER.debug("Ignored malformed Studio toolbar snapshot")
             return
         self._set_studio_toolbar_state(state)
+
+    @objc.python_method
+    def _dispatch_dictation(self, event, detail):
+        if self._is_workstation_page(self.web_view):
+            args = json.dumps([event, detail])
+            self.web_view.evaluateJavaScript_completionHandler_(
+                f"(([name,detail])=>window.dispatchEvent(new CustomEvent(name,{{detail}})))({args});", None,
+            )
+
+    @objc.python_method
+    def _configure_dictation_shortcut(self, enable):
+        for name in ("_global_dictation_monitor", "_local_dictation_monitor"):
+            monitor = getattr(self, name)
+            if monitor is not None:
+                NSEvent.removeMonitor_(monitor)
+                setattr(self, name, None)
+        if self._dictation_held:
+            self._dictation_held = False
+            self._dispatch_dictation("aem-dictation-key", "stop")
+        if not enable:
+            self._dispatch_dictation("aem-dictation-status", {"active": False})
+            return
+        from Quartz import AXIsProcessTrusted
+
+        if not AXIsProcessTrusted():
+            self._dispatch_dictation("aem-dictation-status", {"active": False, "requires_accessibility": True})
+            return
+        mask = NSEventMaskKeyDown | NSEventMaskKeyUp
+        self._global_dictation_monitor = NSEvent.addGlobalMonitorForEventsMatchingMask_handler_(mask, self._dictation_key)
+
+        def in_app(event):
+            self._dictation_key(event)
+            return event
+
+        self._local_dictation_monitor = NSEvent.addLocalMonitorForEventsMatchingMask_handler_(mask, in_app)
+        self._dispatch_dictation("aem-dictation-status", {"active": self._global_dictation_monitor is not None})
+
+    @objc.python_method
+    def _dictation_key(self, event):
+        # Physical D is stable on macOS, regardless of the active keyboard layout.
+        if event.keyCode() != 2 or not self._is_workstation_page(self.web_view):
+            return
+        if event.type() == NSEventTypeKeyDown:
+            required = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagCommand
+            modifiers = event.modifierFlags() & (required | NSEventModifierFlagShift)
+            if modifiers == required and not event.isARepeat() and not self._dictation_held:
+                self._dictation_held = True
+                self._dispatch_dictation("aem-dictation-key", "start")
+        elif self._dictation_held:
+            self._dictation_held = False
+            self._dispatch_dictation("aem-dictation-key", "stop")
+
+    @objc.python_method
+    def _choose_batch_folder(self):
+        from app.services.folder_intake import register_native
+
+        if self._open_panel is not None:
+            return
+        panel = NSOpenPanel.alloc().init()
+        panel.setCanChooseDirectories_(True)
+        panel.setCanChooseFiles_(False)
+        panel.setAllowsMultipleSelection_(False)
+        panel.setMessage_("Select the source folder AudioEnhancerMAX may read for batch intake.")
+        self._open_panel = (panel, None)
+
+        def selected(result):
+            self._open_panel = None
+            if not self._is_workstation_page(self.web_view):
+                return
+            payload = None
+            try:
+                if result == NSModalResponseOK and panel.URL() is not None:
+                    payload = register_native(Path(str(panel.URL().path())))
+            except (OSError, ValueError):
+                payload = {"error": "Could not open this folder for local intake."}
+            script = "window.dispatchEvent(new CustomEvent('aem-watch-folder', {detail:" + json.dumps(payload) + "}));"
+            self.web_view.evaluateJavaScript_completionHandler_(script, None)
+
+        panel.beginSheetModalForWindow_completionHandler_(self.window, selected)
 
     @objc.python_method
     def _forward_studio_gesture(self, event):
@@ -1020,8 +1118,11 @@ class NativeAppDelegate(
 
     def applicationWillTerminate_(self, _notification):
         self._terminating = True
+        self._configure_dictation_shortcut(False)
         if self._studio_toolbar_controller is not None:
             self._studio_toolbar_controller.removeScriptMessageHandlerForName_(STUDIO_TOOLBAR_HANDLER)
+            self._studio_toolbar_controller.removeScriptMessageHandlerForName_("aemWatchFolder")
+            self._studio_toolbar_controller.removeScriptMessageHandlerForName_("aemDictationShortcut")
             self._studio_toolbar_controller = None
         if self._workspace_notification_center is not None:
             self._workspace_notification_center.removeObserver_(self)

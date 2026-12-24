@@ -369,6 +369,8 @@ async function checkSystemHealth() {
 // ==========================================================
 
 function switchPanel(panelId, navItem) {
+    if (panelId === 'batch-panel') void refreshBatchHistory();
+    if (panelId === 'settings-panel') void window.aemVoiceProduction?.showModels();
     const nextPanel = panelId === 'speech-editor-panel' ? 'upload-panel' : panelId;
     const target = document.getElementById(nextPanel);
     if (!target) return;
@@ -2209,9 +2211,16 @@ async function startTranscription() {
     try {
         const language = document.getElementById('stt-language').value || null;
         const format = document.getElementById('stt-format').value;
+        const hints = document.getElementById('stt-vocabulary')?.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean) || [];
+        const pairs = document.getElementById('stt-replacements')?.value.split(/\r?\n/).filter(line => line.trim())
+            .map(line => line.split('=').map(part => part.trim())) || [];
+        if (pairs.some(pair => pair.length !== 2 || !pair[0]) || new Set(pairs.map(pair => pair[0].toLowerCase())).size !== pairs.length) {
+            throw new Error('Use distinct corrections in the form heard phrase = correct phrase.');
+        }
+        const vocabulary = hints.length || pairs.length ? {hints, replacements:Object.fromEntries(pairs)} : null;
 
-        // --- Check for partial transcript from previous session ---
-        try {
+        // Existing cached transcripts never stand in for a new vocabulary request.
+        if (!vocabulary) try {
             const resumeRes = await fetch(`/api/transcribe/resume/${state.fileId}`);
             const resumeData = await resumeRes.json();
             if (resumeData.has_partial && resumeData.complete) {
@@ -2242,10 +2251,11 @@ async function startTranscription() {
                 file_id: state.fileId,
                 language: language,
                 output_format: format,
+                vocabulary,
             }),
         });
 
-        if (!response.ok) throw new Error('Transcription failed to start');
+        if (!response.ok) throw new Error('Transcription failed to start. Check the vocabulary and source audio.');
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -2622,7 +2632,7 @@ async function loadVoiceProfiles(selectProfileId = null) {
                 const profileState = profile.finetune_workflow === 'makemyvoice-managed'
                     ? `fine-tune data ${progress}%`
                     : 'zero-shot reference';
-                option.textContent = `${profile.name} - Personal (${profile.seconds.toFixed(0)}s, ${profileState})${profile.available ? '' : ' - unavailable'}`;
+                option.textContent = `${profile.name} - Personal (${profile.seconds.toFixed(0)}s, ${profileState})${profile.revoked_at ? ' - consent withdrawn' : profile.available ? '' : ' - unavailable'}`;
                 group.appendChild(option);
             }
         }
@@ -3145,6 +3155,7 @@ async function saveCurrentAsPreset() {
 // ==========================================================
 
 function initBatchUpload() {
+    document.getElementById('batch-history-refresh')?.addEventListener('click', refreshBatchHistory);
     const zone = document.getElementById('batch-upload-zone');
     const input = document.getElementById('batch-file-input');
 
@@ -3188,16 +3199,24 @@ async function handleBatchFiles(files) {
     }
 
     renderBatchList();
-    document.getElementById('btn-batch-process').disabled = state.batchFiles.length === 0;
+    document.getElementById('btn-batch-process').disabled = !state.batchFiles.some(file => file.fileId);
 }
+
+window.addEventListener('aem-folder-ingested', event => {
+    const item = event.detail;
+    if (!item?.file_id) return;
+    state.batchFiles.push({fileId:item.file_id, name:item.filename, status:'pending'});
+    renderBatchList();
+    document.getElementById('btn-batch-process').disabled = false;
+});
 
 function renderBatchList() {
     const list = document.getElementById('batch-file-list');
     list.innerHTML = state.batchFiles.map((f, i) => `
         <div class="batch-file-item">
             <span>${i + 1}.</span>
-            <span style="flex:1">${f.name}</span>
-            <span class="batch-file-status ${f.status}">${f.status}</span>
+            <span style="flex:1">${escapeHtml(f.name)}</span>
+            <span class="batch-file-status ${escapeHtml(f.status)}">${escapeHtml(f.status)}</span>
         </div>
     `).join('');
 }
@@ -3218,7 +3237,7 @@ async function startBatchProcessing() {
         if (!res.ok) throw new Error('Batch start failed');
 
         const data = await res.json();
-        // Poll for progress
+        await refreshBatchHistory();
         await pollBatchStatus(data.job_id);
 
     } catch (e) {
@@ -3226,27 +3245,85 @@ async function startBatchProcessing() {
     }
 }
 
+async function refreshBatchHistory() {
+    const history = document.getElementById('batch-history');
+    const status = document.getElementById('batch-history-status');
+    try {
+        const response = await fetch('/api/batch', {cache: 'no-store'});
+        if (!response.ok) throw new Error('Batch history is unavailable');
+        const {jobs} = await response.json();
+        history.replaceChildren();
+        status.textContent = jobs.length ? '' : 'No saved batches.';
+        for (const job of jobs) {
+            const section = document.createElement('details');
+            const label = document.createElement('summary');
+            label.textContent = `${new Date(job.created_at).toLocaleString()} · ${job.status} · ${job.processed_files}/${job.total_files} · ${job.failed_files} failed`;
+            const results = document.createElement('ul');
+            for (const id of job.file_ids) {
+                const result = job.results[id];
+                const item = document.createElement('li');
+                item.textContent = `${id} · ${result?.status || 'waiting'}`;
+                if (result?.error) item.append(` · ${result.error}`);
+                if (result?.output_url?.startsWith('/outputs/')) {
+                    const link = document.createElement('a');
+                    link.href = result.output_url;
+                    link.download = '';
+                    link.textContent = 'Download';
+                    item.append(' · ', link);
+                }
+                results.append(item);
+            }
+            section.append(label, results);
+            if (job.can_resume) {
+                const resume = document.createElement('button');
+                resume.type = 'button';
+                resume.className = 'btn btn-secondary';
+                resume.textContent = 'Resume remaining files';
+                resume.addEventListener('click', async () => {
+                    resume.disabled = true;
+                    try {
+                        const reply = await fetch(`/api/batch/${encodeURIComponent(job.job_id)}/resume`, {method: 'POST'});
+                        if (!reply.ok) throw new Error('Could not resume this batch');
+                        void pollBatchStatus(job.job_id);
+                        await refreshBatchHistory();
+                    } catch (error) {
+                        status.textContent = error.message;
+                        resume.disabled = false;
+                    }
+                });
+                section.append(resume);
+            }
+            history.append(section);
+        }
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+
 async function pollBatchStatus(jobId) {
     const poll = async () => {
         try {
-            const res = await fetch(`/api/batch/${jobId}`);
+            const res = await fetch(`/api/batch/${encodeURIComponent(jobId)}`, {cache:'no-store'});
+            if (!res.ok) throw new Error('Could not read the batch job');
             const data = await res.json();
-
-            // Update file statuses
-            state.batchFiles.forEach(f => {
-                if (f.fileId && data.results[f.fileId]) {
-                    f.status = data.results[f.fileId].status;
-                }
-            });
-            renderBatchList();
-
-            if (data.status !== 'completed') {
-                setTimeout(poll, 2000);
-            } else {
-                showToast('success', `Batch processing complete! ${data.processed_files}/${data.total_files} files done.`);
+            for (const file of state.batchFiles) {
+                if (file.fileId && data.results[file.fileId]) file.status = data.results[file.fileId].status;
             }
-        } catch (e) {
-            showToast('error', 'Lost connection to batch job');
+            renderBatchList();
+            if (['pending', 'processing'].includes(data.status)) {
+                setTimeout(poll, 2000);
+                return;
+            }
+            await refreshBatchHistory();
+            if (data.status === 'interrupted') {
+                showToast('info', 'Batch interrupted. Resume it from Recent batches.');
+            } else if (data.failed_files) {
+                showToast('warning', `${data.failed_files} files need attention. Open Recent batches to retry.`);
+            } else {
+                showToast('success', `Batch complete. ${data.processed_files} files processed.`);
+            }
+        } catch (error) {
+            showToast('error', error.message);
         }
     };
     await poll();

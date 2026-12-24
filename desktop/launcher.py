@@ -180,6 +180,10 @@ def _write_state(state_path: Path, port: int) -> None:
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["--voice-production-mcp"]:
+        from desktop.voice_production_mcp import main as serve_voice_production
+
+        return serve_voice_production(sys.argv[2:])
     multiprocessing.freeze_support()
     if sys.argv[1:2] == ["--verify-offline-inventory"]:
         from app.services.offline_inventory import main as verify_inventory

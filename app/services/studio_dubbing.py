@@ -1,7 +1,7 @@
 """Generate and audition a scene's translated dialogue against a fixed Studio revision."""
 from collections import defaultdict
 from contextlib import ExitStack
-from functools import lru_cache, partial
+from functools import lru_cache
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -11,15 +11,14 @@ import shutil
 import subprocess
 import tempfile
 from time import time
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import uuid4
 
 import numpy as np
 from pydantic import Field
 
-from app.models.schemas import DialogueRequest
 from app.models.studio_dialogue import ClipId, DialogueSource, DubbingEvidence, TurnDraft
-from app.services import dialogue, ipa_voice, project_studio as studio, studio_dialogue, studio_effects, tts
+from app.services import dialogue, ipa_voice, project_studio as studio, studio_dialogue, studio_effects, studio_voice_checks, tts
 from app.services.artifact_store import atomic_json, sha256_file
 
 MAX_TURNS = 24
@@ -37,12 +36,17 @@ class DubbingDraft(studio.StudioModel):
     language: TargetLanguage
     turns: list[DubTurn] = Field(min_length=1, max_length=MAX_TURNS)
     suggestion_id: studio.IDENTITY | None = None
+    quality_check: bool = False
+    bounded_tempo: bool = False
+    background_track_id: ClipId | None = None
+    source_mode: Literal["dialogue", "captions"] = "dialogue"
 
 
 class TranslateScene(studio.StudioModel):
     revision: int = Field(ge=1)
     scene_start: studio.SECONDS
     language: TargetLanguage
+    source_mode: Literal["dialogue", "captions"] = "dialogue"
 
 
 class ApplyDubbing(studio.StudioModel):
@@ -215,6 +219,20 @@ def fit(clip: dict, frames: np.ndarray, index: int) -> tuple[np.ndarray, int, in
     return np.pad(frames, (offset, padding)), offset, padding
 
 
+def fit_speed(clip: dict, original: np.ndarray, *, allow_tempo: bool) -> tuple[np.ndarray, float | None]:
+    if not allow_tempo:
+        return original, None
+    from app.services.expressive_voice import _tempo
+
+    space = round(clip["out_point"] * dialogue.RATE) - round(clip["in_point"] * dialogue.RATE)
+    ratio = len(original) / max(space, 1)
+    if not 1 < ratio <= 1.15:
+        return original, None
+    factor = min(1.15, ratio + 0.008)
+    adjusted = _tempo(original.astype(np.float32) / 32768, dialogue.RATE, factor)
+    return dialogue._pcm(adjusted, dialogue.RATE), factor
+
+
 def check_fitted_take(source: DialogueSource, pcm: np.ndarray):
     take = source.take
     proof = take.dubbing
@@ -225,7 +243,8 @@ def check_fitted_take(source: DialogueSource, pcm: np.ndarray):
         proof.end_frame <= proof.start_frame or take.previous_source_sha256 != proof.source_sha256
         or proof.target_language != take.voice.language or len(pcm) != last + proof.padding_frames
         or abs(2 * (len(pcm) - first) - (proof.end_frame - proof.start_frame)) > 2
-        or dialogue._pcm_sha256(pcm[first:last]) != proof.spoken_pcm_sha256
+        or dialogue._pcm_sha256(pcm[first:last]) != (proof.fitted_pcm_sha256 or proof.spoken_pcm_sha256)
+        or (proof.method == "bounded-tempo-pad-v1") != bool(proof.fitted_pcm_sha256 and proof.tempo_factor)
         or np.any(pcm[:first]) or np.any(pcm[last:])
         or suggested != bool(proof.suggested_text_sha256 and proof.translation_engine and proof.translation_engine_version)
         or (suggested and (proof.script_origin == "local_translation") !=
@@ -244,25 +263,24 @@ def verify_portable_lineage(assets: list[dict]):
 
 
 def selected_voices() -> dict:
-    return {voice["id"]: voice for voice in (*ipa_voice.available_voices(), *tts.get_available_voices())}
+    from app.services.expressive_voice import available_voices
+
+    return {voice["id"]: voice for voice in (*ipa_voice.available_voices(), *tts.get_available_voices(),
+                                              *available_voices())}
 
 
-def prepare_turn(directory, identity, revision, scene, clip, old, target, selected, receipt, index, version, build):
+def prepare_turn(directory, identity, revision, scene, clip, old, target, selected, receipt, index, version, build,
+                 *, cache: Path | None = None, inspect: bool = False, allow_tempo: bool = False):
     turn = target.turn
     if (turn.voice_id not in selected or turn.voice_profile_id
             or turn.language.lower() != selected[turn.voice_id]["language"].lower()):
         raise ValueError(f"Turn {index}. Select an installed voice in the target language.")
     draft = TurnDraft(turn=turn, pronunciation=target.pronunciation, pronunciation_ipa=target.pronunciation_ipa)
-    request = DialogueRequest(turns=[turn], pronunciation=draft.pronunciation, pronunciation_ipa=draft.pronunciation_ipa)
-    synthesize = partial(tts._synthesize_passage, offline=True)
-    rendered = dialogue.render_dialogue(
-        request, version=version, build=build, render_turn=partial(dialogue._synthesize_turn, synthesize=synthesize),
+    record, report, frames, reused = studio_voice_checks.verified_turn(
+        cache or directory / "checkpoints", draft, version, build,
     )
-    with ExitStack() as stack:
-        record, report, frames = next(dialogue.verified_render_turns(
-            stack, rendered["render_id"], [turn], draft.pronunciation, draft.pronunciation_ipa,
-        ))
-    fitted, offset, padding = fit(clip, frames, index)
+    spoken, tempo = fit_speed(clip, frames, allow_tempo=allow_tempo)
+    fitted, offset, padding = fit(clip, spoken, index)
     suggestion = receipt.get("hashes", {}).get(clip["id"])
     origin = "editor_supplied"
     if suggestion:
@@ -276,12 +294,18 @@ def prepare_turn(directory, identity, revision, scene, clip, old, target, select
         translation_engine=TRANSLATION_ENGINE if suggestion else None,
         translation_engine_version=receipt.get("engine_version") if suggestion else None,
         start_frame=start, end_frame=end, source_offset_frames=offset, padding_frames=padding,
-        spoken_frames=len(frames), spoken_pcm_sha256=record["pcm_sha256"],
+        spoken_frames=len(spoken), spoken_pcm_sha256=record["pcm_sha256"],
+        method="bounded-tempo-pad-v1" if tempo else "natural-rate-pad-v1",
+        fitted_pcm_sha256=dialogue._pcm_sha256(spoken) if tempo else None, tempo_factor=tempo,
     )
-    return studio_dialogue.stage_turn(
+    staged = studio_dialogue.stage_turn(
         directory, draft, record, report, fitted, f"Dubbed turn {index} · {turn.language}.wav",
         previous=old["sha256"], dubbing=evidence,
     )
+    quality = studio_voice_checks.inspect_take(spoken, draft) if inspect else None
+    return (*staged, {"clip_id": clip["id"], "reused": reused, "quality": quality,
+                      "spoken_seconds": len(spoken) / dialogue.RATE, "tempo_factor": tempo,
+                      "available_seconds": (len(fitted) - offset) / dialogue.RATE})
 
 
 def replace_sources(project: dict, replacements: dict) -> dict:
@@ -309,12 +333,17 @@ def compare(project: dict, scene_start: float, draft: DubbingDraft, identity: st
     prepared = preview_dir(project["id"], identity)
     prepared.mkdir(parents=True, mode=0o700)
     files = {mode: directory / f"{identity}-{mode}.wav" for mode in ("original", "dubbed")}
-    replacements, pcm_paths = {}, {}
+    replacements, pcm_paths, checks = {}, {}, []
+    cache = studio.project_path(project["id"]) / "dubbing-checkpoints"
     try:
         voices = selected_voices()
         for index, (clip, old) in enumerate(slots, 1):
-            item, _, pcm = prepare_turn(prepared, identity, project["revision"], scene, clip, old, turns[clip["id"]], voices,
-                                        receipt, index, version, build)
+            item, _, pcm, check = prepare_turn(
+                prepared, identity, project["revision"], scene, clip, old, turns[clip["id"]], voices,
+                receipt, index, version, build, cache=cache, inspect=draft.quality_check,
+                allow_tempo=draft.bounded_tempo,
+            )
+            checks.append(check)
             replacements[clip["id"]] = item
             pcm_paths[item["id"]] = pcm
             progress(0.7 * index / len(slots))
@@ -345,6 +374,9 @@ def compare(project: dict, scene_start: float, draft: DubbingDraft, identity: st
             "original_languages": original_languages, "target_language": target,
             "variants": outcomes, "original_turns": original_turns, "dubbed_turns": dubbed_turns,
             "shared_clips": shared_clips, "effects": studio_effects.effect_evidence(project, window),
+            "turn_checks": [{**check, "quality": {key: value for key, value in check["quality"].items()
+                                                  if key != "recognized_text"} if check["quality"] else None}
+                            for check in checks],
         }
         atomic_json(directory / f"{identity}.json", report)
         atomic_json(prepared / "takes.json", replacements)
@@ -354,7 +386,7 @@ def compare(project: dict, scene_start: float, draft: DubbingDraft, identity: st
             file.unlink(missing_ok=True)
         raise
     return {"extension": "wav", "preview_id": identity, "scene": scene, "target_language": target,
-            "original_languages": original_languages, "variants": outcomes,
+            "original_languages": original_languages, "variants": outcomes, "turn_checks": checks,
             "clipped": any(item["clipped"] for item in outcomes.values())}
 
 

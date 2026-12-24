@@ -289,6 +289,21 @@
 
     el('source').addEventListener('change', rangeForSource);
     form.addEventListener('change', () => { clear(); updateAvailability(); });
+    el('label-captions').addEventListener('click', async () => {
+        if (!report || pending) return;
+        pending = true;
+        const button = el('label-captions');
+        button.disabled = true;
+        try {
+            const result = await window.aemStudioLabelCaptions(base() + 'caption-labels', report.claim.revision);
+            status(`${result.assigned} source subtitles now have suggested speaker labels. Review them before dubbing.`);
+        } catch (error) {
+            status(error.message);
+        } finally {
+            pending = false;
+            button.disabled = false;
+        }
+    });
     el('report').addEventListener('click', () => {
         if (!report) return;
         const link = make('a');

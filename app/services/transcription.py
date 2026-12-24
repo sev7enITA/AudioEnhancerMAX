@@ -72,6 +72,7 @@ def transcribe(
     sr: int,
     language: Optional[str] = None,
     model_size: str = "medium",
+    *, initial_prompt: str | None = None,
 ) -> dict:
     """
     Transcribe audio to text with word-level timestamps.
@@ -96,7 +97,8 @@ def transcribe(
 
     try:
         logger.info(f"Starting transcription ({len(audio)/sr:.1f}s, {sr}Hz)...")
-        result = _transcribe_faster_whisper(temp_path, language)
+        result = _transcribe_faster_whisper(temp_path, language,
+                                           **({"initial_prompt": initial_prompt} if initial_prompt else {}))
         logger.info(f"Transcription complete: {len(result.get('text', ''))} chars, language={result.get('language')}")
     except Exception as e:
         logger.error("Bundled faster-whisper transcription failed: %s", e)
@@ -127,6 +129,7 @@ def _transcribe_faster_whisper(
     language: Optional[str] = None,
     *,
     condition_on_previous_text: bool = True,
+    initial_prompt: str | None = None,
 ) -> dict:
     """Transcribe using faster-whisper."""
     source = str(audio_path) if isinstance(audio_path, Path) else audio_path
@@ -145,6 +148,7 @@ def _transcribe_faster_whisper(
         ),
         beam_size=5,
         condition_on_previous_text=condition_on_previous_text,
+        **({"initial_prompt": initial_prompt} if initial_prompt else {}),
     )
 
     text_parts = []
@@ -165,6 +169,7 @@ def _transcribe_faster_whisper(
             vad_filter=False,
             beam_size=5,
             condition_on_previous_text=condition_on_previous_text,
+            **({"initial_prompt": initial_prompt} if initial_prompt else {}),
         )
 
         for segment in segments_iter2:
@@ -226,6 +231,7 @@ def transcribe_streaming(
     language: Optional[str] = None,
     model_size: str = "medium",
     output_path: Optional[Path] = None,
+    vocabulary=None,
 ):
     """
     Streaming transcription generator - yields segments incrementally.
@@ -261,6 +267,7 @@ def transcribe_streaming(
                 offset=0.20,
             ),
             beam_size=5,
+            **({"initial_prompt": vocabulary.prompt} if vocabulary and vocabulary.prompt else {}),
         )
 
         all_segments = []
@@ -280,8 +287,10 @@ def transcribe_streaming(
                     for w in segment.words
                 ]
 
+            if vocabulary:
+                seg_data = vocabulary.correct(seg_data)
             all_segments.append(seg_data)
-            all_text.append(segment.text.strip())
+            all_text.append(seg_data["text"])
 
             # Progress based on audio position
             progress = min(0.99, segment.end / audio_duration) if audio_duration > 0 else 0
@@ -305,6 +314,7 @@ def transcribe_streaming(
             segments_iter2, info = _model.transcribe(
                 str(temp_path), language=language,
                 word_timestamps=True, vad_filter=False, beam_size=5,
+                **({"initial_prompt": vocabulary.prompt} if vocabulary and vocabulary.prompt else {}),
             )
             for segment in segments_iter2:
                 seg_data = {
@@ -313,8 +323,10 @@ def transcribe_streaming(
                     "text": segment.text.strip(),
                     "confidence": round(segment.avg_logprob, 3),
                 }
+                if vocabulary:
+                    seg_data = vocabulary.correct(seg_data)
                 all_segments.append(seg_data)
-                all_text.append(segment.text.strip())
+                all_text.append(seg_data["text"])
 
                 if output_path:
                     _save_partial_transcript(output_path, all_segments, all_text, info.language, audio_duration)

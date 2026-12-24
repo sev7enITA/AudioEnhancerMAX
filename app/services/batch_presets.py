@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
-from app.config import PRESETS_DIR
+from app.config import DATA_DIR, PRESETS_DIR
+from app.services.artifact_store import atomic_json
 from app.models.schemas import ProcessingOptions
 
 logger = logging.getLogger(__name__)
@@ -215,6 +216,7 @@ class BatchJob:
             "file_ids": self.file_ids,
             "total_files": len(self.file_ids),
             "processed_files": len(self.results),
+            "failed_files": sum(item["status"] == "error" for item in self.results.values()),
             "status": self.status,
             "progress": self.progress,
             "results": self.results,
@@ -222,42 +224,59 @@ class BatchJob:
         }
 
 
-# In-memory batch job tracker
-_batch_jobs: Dict[str, BatchJob] = {}
+BATCH_DIR = DATA_DIR / "batch-jobs"
+BATCH_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
-def create_batch_job(
-    job_id: str,
-    file_ids: List[str],
-    options: ProcessingOptions,
-) -> BatchJob:
-    """Create a new batch processing job."""
-    job = BatchJob(job_id, file_ids, options)
-    _batch_jobs[job_id] = job
+def _batch_path(job_id: str) -> Path:
+    if not BATCH_ID.fullmatch(job_id):
+        raise ValueError("Invalid batch identity")
+    return BATCH_DIR / f"{job_id}.json"
+
+
+def save_batch_job(job: BatchJob) -> None:
+    atomic_json(_batch_path(job.job_id), {
+        "schema_version": 1,
+        **job.to_dict(),
+        "options": job.options.model_dump(mode="json"),
+    })
+
+
+def create_batch_job(job_id: str, file_ids: list[str], options: ProcessingOptions) -> BatchJob:
+    job = BatchJob(job_id, list(dict.fromkeys(file_ids)), options)
+    save_batch_job(job)
     return job
 
 
-def get_batch_job(job_id: str) -> Optional[BatchJob]:
-    """Get a batch job by ID."""
-    return _batch_jobs.get(job_id)
+def get_batch_job(job_id: str) -> BatchJob | None:
+    try:
+        record = json.loads(_batch_path(job_id).read_bytes())
+        if record["schema_version"] != 1 or record["job_id"] != job_id:
+            return None
+        file_ids = record["file_ids"]
+        results = record["results"]
+        if (not file_ids or len(file_ids) > 250 or len(file_ids) != len(set(file_ids))
+                or any(not BATCH_ID.fullmatch(file_id) for file_id in file_ids)
+                or not isinstance(results, dict) or not results.keys() <= set(file_ids)
+                or any(result["status"] not in {"completed", "error"} for result in results.values())):
+            return None
+        job = BatchJob(job_id, file_ids, ProcessingOptions.model_validate(record["options"]))
+        job.created_at = record["created_at"]
+        job.status = record["status"]
+        job.results = results
+        job.progress = len(results) / len(file_ids)
+        return job
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
 
 
-def update_batch_progress(
-    job_id: str,
-    file_id: str,
-    result: dict,
-) -> None:
-    """Update batch job progress after processing a file."""
-    job = _batch_jobs.get(job_id)
-    if job:
-        job.results[file_id] = result
-        job.progress = len(job.results) / len(job.file_ids)
-        if len(job.results) == len(job.file_ids):
-            job.status = "completed"
-        else:
-            job.status = "processing"
+def update_batch_progress(job: BatchJob, file_id: str, result: dict) -> None:
+    job.results[file_id] = result
+    job.progress = len(job.results) / len(job.file_ids)
+    job.status = "completed" if len(job.results) == len(job.file_ids) else "processing"
+    save_batch_job(job)
 
 
-def list_batch_jobs() -> List[dict]:
-    """List all batch jobs."""
-    return [job.to_dict() for job in _batch_jobs.values()]
+def list_batch_jobs(limit: int = 30) -> list[BatchJob]:
+    paths = sorted(BATCH_DIR.glob("*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
+    return [job for path in paths[:limit] if (job := get_batch_job(path.stem)) is not None]

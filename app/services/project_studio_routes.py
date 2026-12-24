@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+import json
 import logging
 import mimetypes
 from pathlib import Path
@@ -24,7 +25,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_speakers
+from app.services import studio_caption_dubbing, studio_speakers, studio_video_delivery
 from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_selection, studio_similarity, studio_timeline_values
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
@@ -125,7 +126,7 @@ class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
     kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
                   "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery",
-                  "signed-studio-wav", "fcpxml-delivery", "audioseal-delivery", "reviewer-delivery"]
+                  "signed-studio-wav", "fcpxml-delivery", "audioseal-delivery", "reviewer-delivery", "video-delivery"]
     format: Literal["wav", "flac"] = "wav"
     asset_id: studio.IDENTITY | None = None
     scene_start: studio.SECONDS = 0
@@ -135,6 +136,7 @@ class StudioJob(studio.StudioModel):
     delivery_policy: studio_delivery_policy.ArchivePolicy | None = None
     render_job_id: studio.IDENTITY | None = None
     reviewer_delivery: studio_handoff.ReviewerDelivery | None = None
+    video_delivery: studio_video_delivery.VideoDelivery | None = None
 
 
 class SourceComparison(studio.StudioModel):
@@ -180,6 +182,12 @@ def speaker_analysis(request: Request, project_id: studio.IDENTITY, body: studio
     finally:
         speaker_analysis_slot.release()
     return JSONResponse(evidence, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/projects/{project_id}/speaker-analysis/{analysis_id}/caption-labels")
+def label_captions(request: Request, project_id: studio.IDENTITY, analysis_id: studio.IDENTITY, body: ReviewClipRequest):
+    require_local(request)
+    return operation(studio_speakers.label_source_captions, project_id, analysis_id, body.revision)
 
 
 @router.get("/projects/{project_id}/speaker-analysis/{analysis_id}/{token}.wav")
@@ -501,21 +509,36 @@ def ai_governance_report(request: Request, project_id: studio.IDENTITY, revision
 
 
 @router.get("/projects/{project_id}/dubbing")
-def dubbing_scene(request: Request, project_id: studio.IDENTITY, revision: int, scene_start: studio.SECONDS = 0):
+def dubbing_scene(request: Request, project_id: studio.IDENTITY, revision: int, scene_start: studio.SECONDS = 0,
+                  source_mode: Literal["dialogue", "captions"] = "dialogue"):
     require_local(request)
-    return operation(studio_dubbing.scene_plan, project_id, revision, scene_start)
+    source = studio_caption_dubbing.plan if source_mode == "captions" else studio_dubbing.scene_plan
+    return operation(source, project_id, revision, scene_start)
 
 
 @router.post("/projects/{project_id}/dubbing/translate")
 def translate_dubbing(request: Request, project_id: studio.IDENTITY, body: studio_dubbing.TranslateScene):
     require_local(request)
-    return operation(studio_dubbing.suggest, project_id, body)
+    service = studio_caption_dubbing.translated if body.source_mode == "captions" else studio_dubbing.suggest
+    return operation(service, project_id, body)
+
+
+@router.post("/projects/{project_id}/dubbing/import-srt")
+def paired_dubbing_srt(request: Request, project_id: studio.IDENTITY, revision: int = Form(..., ge=1),
+                       scene_start: float = Form(0, ge=0, le=7200), file: UploadFile = File(...)):
+    require_local(request)
+    content = file.file.read(studio_captions.MAX_CAPTION_BYTES + 1)
+    if len(content) > studio_captions.MAX_CAPTION_BYTES:
+        raise HTTPException(422, "Choose an SRT file up to 4 MB.")
+    return operation(studio_caption_dubbing.paired_srt, project_id, revision, scene_start, content)
 
 
 @router.post("/projects/{project_id}/dubbing/apply")
-def apply_dubbing(request: Request, project_id: studio.IDENTITY, body: studio_dubbing.ApplyDubbing):
+def apply_dubbing(request: Request, project_id: studio.IDENTITY, body: studio_dubbing.ApplyDubbing,
+                  source_mode: Literal["dialogue", "captions"] = "dialogue"):
     require_local(request)
-    return operation(studio_dubbing.apply, project_id, body)
+    service = studio_caption_dubbing.apply if source_mode == "captions" else studio_dubbing.apply
+    return operation(service, project_id, body)
 
 
 @router.post("/projects/{project_id}/effects/preview")
@@ -689,12 +712,27 @@ def export_captions(request: Request, project_id: studio.IDENTITY, fmt: studio_c
                              "Cache-Control": "no-store", "X-Subtitle-Timing-Downgraded": str(downgraded)})
 
 
+PERSISTED_JOBS = {"render", "dubbing-comparison", "video-delivery"}
+
+
+def _job_path(project_id: str, identity: str):
+    return studio.project_path(project_id) / "production-jobs" / f"{identity}.json"
+
+
 def job_info(project_id: str, identity: str) -> dict:
     with jobs_lock:
         job = jobs.get(identity)
-        if job is None or job["project_id"] != project_id:
-            raise HTTPException(404, "Studio job not found.")
-        return dict(job)
+        if job is not None and job["project_id"] == project_id:
+            return dict(job)
+    try:
+        job = json.loads(_job_path(project_id, identity).read_bytes())
+    except (OSError, ValueError):
+        job = None
+    if not job or job["project_id"] != project_id or job["id"] != identity:
+        raise HTTPException(404, "Studio job not found.")
+    if job["status"] == "running":
+        job.update(status="interrupted", error="Studio closed while this job was running. Start the job again to reuse valid takes.")
+    return job
 
 
 def execute_job(identity: str, project: dict, body: StudioJob, original: dict | None = None,
@@ -749,8 +787,9 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
         elif body.kind == "dubbing-comparison":
             from app.main import APP_BUILD as running_build
 
-            outcome = studio_dubbing.compare(project, body.scene_start, body.dubbing, identity, root,
-                                             update, APP_VERSION, running_build)
+            service = studio_caption_dubbing if body.dubbing.source_mode == "captions" else studio_dubbing
+            outcome = service.compare(project, body.scene_start, body.dubbing, identity, root,
+                                      update, APP_VERSION, running_build)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
             outcome.update(original_url=f"{url}?variant=original", dubbed_url=f"{url}?variant=dubbed",
                            report_url=f"{url}?report=true")
@@ -786,6 +825,11 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
             outcome = studio_fcpxml.export_package(project, root, identity, update)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
             outcome.update(url=url, report_url=f"{url}?report=true")
+        elif body.kind == "video-delivery":
+            outcome = studio_video_delivery.deliver(project, source_render, body.asset_id, body.video_delivery,
+                                                    root, identity, update)
+            url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
+            outcome.update(url=url, report_url=f"{url}?report=true")
         elif body.kind == "signed-studio-wav":
             outcome = studio_credentials.sign(project, source_render, root, identity, APP_VERSION)
             url = f"/api/studio/projects/{project_id}/jobs/{identity}/file"
@@ -819,13 +863,23 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
     else:
         with jobs_lock:
             jobs[identity].update(status="complete", progress=1, result=outcome)
+    finally:
+        if body.kind in PERSISTED_JOBS:
+            with jobs_lock:
+                record = dict(jobs[identity])
+            try:
+                atomic_json(_job_path(project_id, identity), record)
+            except OSError:
+                LOG.exception("Could not retain Studio production job %s", identity)
 
 
 @router.post("/projects/{project_id}/jobs", status_code=202)
 def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
     require_local(request)
     source_render = None
-    if body.kind in {"signed-studio-wav", "audioseal-delivery"}:
+    if body.kind in {"signed-studio-wav", "audioseal-delivery", "video-delivery"}:
+        if body.kind == "video-delivery" and (body.asset_id is None or body.video_delivery is None):
+            raise HTTPException(422, "Choose a video source and the alternate audio language.")
         if not body.render_job_id or body.format != "wav" or body.delivery_policy:
             raise HTTPException(422, "Select a completed Studio WAV render for this delivery.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
@@ -881,6 +935,13 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
                 del jobs[stale]
         jobs[identity] = {"id": identity, "project_id": project_id, "kind": body.kind, "asset_id": body.asset_id,
                           "status": "running", "progress": 0, "revision": body.revision}
+    if body.kind in PERSISTED_JOBS:
+        try:
+            atomic_json(_job_path(project_id, identity), job_info(project_id, identity))
+        except OSError as error:
+            with jobs_lock:
+                jobs.pop(identity, None)
+            raise HTTPException(507, "Studio could not save the render job. Check local storage.") from error
     executor.submit(execute_job, identity, project, body, original, source_render)
     return job_info(project_id, identity)
 

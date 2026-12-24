@@ -104,7 +104,7 @@ class IPAEvidence(BaseModel):
 
 class DubbingEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    method: Literal["natural-rate-pad-v1"] = "natural-rate-pad-v1"
+    method: Literal["natural-rate-pad-v1", "bounded-tempo-pad-v1"] = "natural-rate-pad-v1"
     comparison_id: ClipId
     project_revision: int = Field(ge=1)
     scene: SceneContext
@@ -123,6 +123,19 @@ class DubbingEvidence(BaseModel):
     padding_frames: int = Field(ge=0)
     spoken_frames: int = Field(gt=0)
     spoken_pcm_sha256: Digest
+    fitted_pcm_sha256: Digest | None = None
+    tempo_factor: float | None = Field(default=None, gt=1, le=1.15)
+
+
+class CaptionTakeOrigin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cue_id: ClipId
+    source_clip_ids: list[ClipId] = Field(max_length=256)
+    source_sha256: Digest | None
+    cue_sha256: Digest
+    project_revision: int = Field(ge=1)
+    start_frame: int = Field(ge=0)
+    end_frame: int = Field(gt=0)
 
 
 class TakeEvidence(BaseModel):
@@ -141,6 +154,7 @@ class TakeEvidence(BaseModel):
     continuity: ContinuityEvidence | None = None
     pronunciation: IPAEvidence | None = None
     dubbing: DubbingEvidence | None = None
+    caption_origin: CaptionTakeOrigin | None = None
     governance: RenderGovernance | None = None
     dialogue_decision: DecisionEvidence | None = None
 

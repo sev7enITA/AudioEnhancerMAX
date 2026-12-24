@@ -41,7 +41,7 @@ def media_staging(stack: ExitStack, project_id: str) -> Path:
     return Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=".dialogue-", dir=media)))
 
 
-def stage_turn(directory, draft, record, report, frames, name, previous=None, *, dubbing=None):
+def stage_turn(directory, draft, record, report, frames, name, previous=None, *, dubbing=None, caption_origin=None):
     identity = uuid4().hex
     original = directory / (identity + ".wav")
     pcm = directory / (identity + "-pcm.wav")
@@ -58,7 +58,7 @@ def stage_turn(directory, draft, record, report, frames, name, previous=None, *,
             "render_sha256": report["audio_sha256"], "previous_source_sha256": previous,
             "continuity": record.get("continuity"),
             "pronunciation": record.get("pronunciation"),
-            "dubbing": dubbing,
+            "dubbing": dubbing, "caption_origin": caption_origin,
             "governance": dialogue_governance.clip_binding(report["render_id"], record),
             "dialogue_decision": dialogue_governance.source_decision(report["render_id"], record),
         },

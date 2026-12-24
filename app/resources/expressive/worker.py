@@ -51,6 +51,7 @@ def main():
     parser.add_argument("--reference-request", type=Path)
     parser.add_argument("--reference-dir", type=Path)
     parser.add_argument("--seed", type=int, default=665063)
+    parser.add_argument("--design-seed", type=int)
     args = parser.parse_args()
 
     if not mx.metal.is_available():
@@ -65,6 +66,8 @@ def main():
         _read_reference_passages(model, args.reference_request, args.reference_dir, args.language, args.seed)
         return
 
+    if args.design_seed is not None:
+        mx.random.seed(args.design_seed)
     max_tokens = 4096
     results = model.generate_voice_design(
         text=args.text_file.read_text(encoding="utf-8"),

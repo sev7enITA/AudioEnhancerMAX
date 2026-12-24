@@ -388,6 +388,45 @@ def report_for(project_id, analysis_id):
     return _load_signed(_root(project_id) / analysis_id / "report.json", SCHEMA)
 
 
+def label_source_captions(project_id: str, analysis_id: str, revision: int) -> dict:
+    from app.services.studio_dialogue import current_project, document_for
+
+    project = current_project(project_id, revision)
+    claim = report_for(project_id, analysis_id)["claim"]
+    if (claim["project_id"], claim["revision"]) != (project_id, revision):
+        raise studio.StaleStudioProject("Run speaker analysis on the current caption revision before proposing labels.")
+    asset = studio.read_asset(project_id, claim["source"]["id"])
+    if asset["sha256"] != claim["source"]["original_sha256"]:
+        raise ValueError("The source differs from the signed speaker analysis.")
+    studio.checked_pcm(project_id, asset)
+    document = document_for(project)
+    assigned = 0
+    for cue in document.captions:
+        if cue.asset_id != asset["id"] or cue.speaker:
+            continue
+        start, end = round(cue.start * RATE), round(cue.end * RATE)
+        candidates = set()
+        covered = 0
+        for interval in claim["regions"]:
+            overlap = min(interval["end_frame"], end) - max(interval["start_frame"], start)
+            if overlap <= 0 or not interval["speakers"]:
+                continue
+            candidates.update(interval["speakers"])
+            covered += overlap
+        if len(candidates) != 1 or covered < (end - start) * 0.8:
+            continue
+        candidate = next(iter(candidates))
+        number = next(index for index, value in enumerate(claim["voices"], 1) if value["speaker"] == candidate)
+        cue.speaker = f"Voice {number} · {analysis_id[:8]}"
+        cue.reviewed = False
+        cue.reviewed_at = None
+        assigned += 1
+    if not assigned:
+        raise ValueError("No unlabelled caption matches one speaker for enough of its duration.")
+    updated = studio.save_project(project_id, revision, document, f"Proposed {assigned} speaker caption labels")
+    return {"project": updated, "assigned": assigned, "analysis_id": analysis_id}
+
+
 def _voice(claim, token):
     voice = next((item for item in claim["voices"] if item["id"] == token), None)
     if voice is None:

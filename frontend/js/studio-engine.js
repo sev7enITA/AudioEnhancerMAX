@@ -104,13 +104,24 @@
     });
     const dubbing = window.aemStudioDubbing({
         snapshot:effectSnapshot,
-        planScene:async scene => {
+        planScene:async (scene, source) => {
             await flush();
-            return request(`${location()}/dubbing?revision=${project.revision}&scene_start=${encodeURIComponent(scene)}`);
+            return request(`${location()}/dubbing?revision=${project.revision}&scene_start=${encodeURIComponent(scene)}&source_mode=${source}`);
         },
         suggest:body => request(`${location()}/dubbing/translate`, body),
+        importSrt:(file, revision, scene) => {
+            const form = new FormData();
+            form.append('file', file);
+            form.append('revision', revision);
+            form.append('scene_start', scene);
+            return fetch(`${location()}/dubbing/import-srt`, {method:'POST', body:form}).then(async response => {
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || 'Could not align the imported subtitles.');
+                return result;
+            });
+        },
         compare:(scene_start, draft) => runJob('dubbing-comparison', null, 'wav', {scene_start, dubbing:draft}),
-        apply:(preview_id, revision) => changeSavedProject(`${location()}/dubbing/apply`,
+        apply:(preview_id, revision, source) => changeSavedProject(`${location()}/dubbing/apply?source_mode=${source}`,
             {preview_id, revision}, () => selected),
     });
     const comparison = window.aemStudioComparison({
@@ -1211,7 +1222,7 @@
         renderedWav = null;
         el('studio-sign-render').hidden = true;
         el('studio-audioseal-delivery').hidden = true;
-        for (const id of ['studio-signed-wav', 'studio-signed-report', 'studio-marked-wav', 'studio-marked-report']) {
+        for (const id of ['studio-signed-wav', 'studio-signed-report', 'studio-marked-wav', 'studio-marked-report', 'studio-video-download', 'studio-video-report']) {
             const link = el(id);
             link.removeAttribute('href');
             link.hidden = true;
@@ -1233,6 +1244,29 @@
         }
         tell(`AudioSeal signal measured in ${result.marked_window_count} marked window(s). Listen before sharing.`);
     }
+
+    async function deliverVideo() {
+        const source = renderedWav;
+        await flush();
+        if (!source || renderedWav !== source || source.revision !== project.revision) {
+            throw new Error('Render the current revision as WAV first.');
+        }
+        const clip = project.clips.find(item => item.id === selected);
+        const asset = project.assets.find(item => item.id === clip?.asset_id && item.video);
+        if (!asset) throw new Error('Select the source video clip on the timeline.');
+        const language = el('studio-video-language').value.trim().toLowerCase();
+        if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Enter a two or three letter language code.');
+        const result = await runJob('video-delivery', asset.id, 'wav', {render_job_id:source.job, video_delivery:{language}});
+        if (!result || renderedWav !== source) return;
+        for (const [id, url] of [['studio-video-download', result.url], ['studio-video-report', result.report_url]]) {
+            const link = el(id);
+            link.href = url;
+            link.hidden = false;
+        }
+        tell(`MP4 ready · ${result.audio_tracks} selectable audio tracks`);
+    }
+
+    el('studio-video-export').addEventListener('click', () => void deliverVideo().catch(error => tell(error.message)));
 
     async function signStudioWav() {
         const source = renderedWav;
@@ -1391,6 +1425,21 @@
         change({...project, markers:[...markers, {...previous, time, label:`Scene · ${name.trim()}`}]}, 'Set scene start', false);
         await flush();
     }
+
+    window.aemStudioLabelCaptions = async (url, revision) => {
+        if (captions.hasDraft() || navigating) throw new Error('Save or discard the current subtitle edit first.');
+        const root = location();
+        await flush();
+        if (location() !== root || revision !== project.revision) throw new Error('Run the analysis again on the current revision.');
+        const result = await request(url, {revision});
+        if (location() === root && project.revision === revision) {
+            project = result.project;
+            clearPreview();
+            clearDownloads();
+            refresh();
+        }
+        return result;
+    };
 
     async function changeSavedProject(url, body, selectedAfter, method = 'POST') {
         if (navigating || recorder || microphonePending) throw new Error('Finish the current Studio operation first.');

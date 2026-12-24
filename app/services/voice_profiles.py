@@ -224,7 +224,7 @@ def _public_profile(profile: dict[str, Any], capability: dict[str, Any]) -> dict
         "settings": {**DEFAULT_SETTINGS, **profile.get("settings", {})},
         "samples": stats["samples"],
         "seconds": stats["seconds"],
-        "zero_shot_ready": stats["seconds"] >= 2 and capability.get("available", False),
+        "zero_shot_ready": not profile.get("revoked_at") and stats["seconds"] >= 2 and capability.get("available", False),
         "finetune_ready": stats["finetune_ready"],
         "finetune_progress": stats["finetune_progress"],
         "finetune_target_seconds": finetune_target_seconds,
@@ -237,7 +237,8 @@ def _public_profile(profile: dict[str, Any], capability: dict[str, Any]) -> dict
         "engine_version": capability.get("version"),
         "execution": capability.get("execution", "local"),
         "adapter": capability.get("adapter", "makemyvoice-subprocess-v1"),
-        "available": bool(capability.get("available")) and stats["samples"] > 0,
+        "available": not profile.get("revoked_at") and bool(capability.get("available")) and stats["samples"] > 0,
+        "revoked_at": profile.get("revoked_at"),
         "detail": capability.get("detail", ""),
     }
 
@@ -268,6 +269,20 @@ def get_voice_profile(profile_id: str, *, internal: bool = False) -> dict[str, A
     if internal:
         return profile
     return _public_profile(profile, clone_adapter_capabilities())
+
+
+def revoke_voice_profile(profile_id: str) -> dict[str, Any]:
+    profile_id = _require_profile_id(profile_id)
+    with _registry_lock:
+        registry = _load_registry()
+        profile = registry["profiles"].get(profile_id)
+        if profile is None:
+            raise FileNotFoundError("Voice profile not found.")
+        if not profile.get("revoked_at"):
+            profile["revoked_at"] = _now()
+            profile["updated_at"] = profile["revoked_at"]
+            _save_registry(registry)
+        return {"id": profile_id, "revoked_at": profile["revoked_at"]}
 
 
 def update_voice_profile(profile_id: str, name: str | None, settings: dict[str, Any]) -> dict[str, Any]:
@@ -394,6 +409,8 @@ def enroll_voice_profile(
             profile = registry["profiles"].get(profile_id)
             if profile is None:
                 raise ValueError("voice profile not found")
+            if profile.get("revoked_at"):
+                raise ValueError("Consent was withdrawn for this profile. Use a new profile with updated permission.")
         else:
             base = _slug(name)
             profile_id = f"voice_{base}_{uuid.uuid4().hex[:6]}"[:64]
@@ -464,6 +481,8 @@ def _reference_entries(profile: dict[str, Any]) -> tuple[Path, list[dict[str, An
 
 def build_profile_reference(profile_id: str, target_seconds: float = 8.0) -> tuple[np.ndarray, int, str, dict[str, Any]]:
     profile = get_voice_profile(profile_id, internal=True)
+    if profile.get("revoked_at"):
+        raise ValueError("Consent was withdrawn for this voice profile.")
     root, entries = _reference_entries(profile)
     chosen: list[tuple[np.ndarray, str]] = []
     total = 0.0
@@ -533,6 +552,8 @@ def synthesize_voice_profile(text: str, profile_id: str, speed: float = 1.0) -> 
         if completed.returncode != 0 or not output_path.is_file():
             detail = completed.stderr.strip() or completed.stdout.strip()
             raise RuntimeError(f"Voice cloning failed: {detail[-800:]}")
+        if get_voice_profile(profile_id, internal=True).get("revoked_at"):
+            raise ValueError("Consent was withdrawn while this voice was rendering.")
         audio, output_sr = sf.read(output_path, dtype="float32")
         metadata = {}
         try:

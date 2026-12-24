@@ -1380,6 +1380,7 @@
                                         <details open><summary>Intervals and F18 evidence</summary>
                                             <ul id="studio-speaker-intervals" class="studio-explore-list"></ul>
                                         </details>
+                                        <button id="studio-speaker-label-captions" type="button" class="studio-button">Propose labels for source subtitles</button>
                                         <button id="studio-speaker-report" type="button" class="studio-button">Download signed audit</button>
                                     </div>
                                     <details id="studio-speaker-profiles">
@@ -1652,6 +1653,14 @@
                                             <a id="studio-effect-compare-report" class="studio-button" download>Comparison report</a>
                                         </div>
                                     </div>
+                                </section>
+                                <section aria-labelledby="studio-video-delivery-heading">
+                                    <h3 id="studio-video-delivery-heading">Video with alternate audio</h3>
+                                    <p class="studio-panel-description">Select an MP4 or MOV clip, render the current Studio mix as WAV, then add it as a selectable track using a local FFmpeg installation.</p>
+                                    <label>Language code <input id="studio-video-language" value="en" maxlength="3" required></label>
+                                    <button type="button" class="studio-button" id="studio-video-export">Prepare MP4</button>
+                                    <a class="studio-button" id="studio-video-download" download hidden>Download MP4</a>
+                                    <a class="studio-button" id="studio-video-report" download hidden>Video delivery report</a>
                                 </section>
                                 <section aria-labelledby="studio-export-subtitles">
                                     <h3 id="studio-export-subtitles">Subtitles</h3>
@@ -1976,11 +1985,17 @@
                 <h2 id="studio-dub-title">Dub scene</h2>
                 <form id="studio-dub-form">
                     <div class="studio-inline studio-dub-controls">
+                        <label>Source <select id="studio-dub-source"><option value="dialogue">Dialogue clips</option><option value="captions">Reviewed subtitles</option></select></label>
                         <label>Scene <select id="studio-dub-scene"></select></label>
                         <label>Target language <select id="studio-dub-language"></select></label>
                         <button type="button" class="studio-button" id="studio-dub-translate">Suggest translation</button>
                     </div>
                     <p class="studio-panel-description">Each line keeps its original time slot. Shorten lines that exceed the slot at the voice's natural speed.</p>
+                    <label class="studio-inline"><input id="studio-dub-fit" type="checkbox"> Allow up to 15% faster delivery when a Dialogue take is too long</label>
+                    <label class="studio-inline" id="studio-dub-background-label" hidden>Alternate-track background <select id="studio-dub-background"></select></label>
+                    <label class="studio-inline">Import aligned SRT <input id="studio-dub-srt" type="file" accept=".srt"></label>
+                    <label class="studio-inline"><input id="studio-dub-quality" type="checkbox"> Check speech with local transcription</label>
+                    <div class="studio-inline" id="studio-dub-cast" aria-label="Cast by speaker"></div>
                     <div id="studio-dub-turns"></div>
                     <p class="studio-panel-description" id="studio-dub-status" role="status"></p>
                     <div id="studio-dub-result" hidden>
@@ -2204,6 +2219,20 @@
                 </button>
             </div>
         </div>
+        <section class="tool-surface mt-16" id="batch-watch" hidden aria-labelledby="batch-watch-title">
+            <h2 id="batch-watch-title">Watch a local folder</h2>
+            <p>Stable recordings appear here. Review and add them to the batch when ready.</p>
+            <button type="button" class="btn btn-secondary" id="batch-watch-pick">Choose folder</button>
+            <button type="button" class="btn btn-secondary" id="batch-watch-stop" disabled>Stop watching</button>
+            <p id="batch-watch-status" role="status"></p>
+            <ul id="batch-watch-files" class="batch-file-list"></ul>
+        </section>
+        <section class="tool-surface mt-16" aria-labelledby="batch-history-title">
+            <h2 id="batch-history-title">Recent batches</h2>
+            <button type="button" class="btn btn-secondary" id="batch-history-refresh">Refresh</button>
+            <p id="batch-history-status" role="status"></p>
+            <div class="batch-file-list" id="batch-history"></div>
+        </section>
     </div>
 
     <!-- --- SPEECH-TO-TEXT PANEL --- -->
@@ -2212,6 +2241,17 @@
             <div class="tool-heading-icon"><img src="/static/img/icons/workspace-transcribe.svg" alt=""></div>
             <div><h1 id="stt-title">Speech to Text</h1><p id="transcription-engine-description">Transcribe audio on this Mac with automatic language detection.</p></div>
         </header>
+        <section class="tool-surface" aria-labelledby="dictation-title">
+            <h2 id="dictation-title">Local dictation</h2>
+            <div class="tool-actions">
+                <button class="btn btn-secondary" type="button" id="dictation-hold">Hold to dictate</button>
+                <button class="btn btn-secondary" type="button" id="dictation-shortcut" hidden>Enable global shortcut</button>
+                <button class="btn btn-secondary" type="button" id="dictation-copy" disabled>Copy text</button>
+                <button class="btn btn-secondary" type="button" id="dictation-restore">Find last recording</button>
+            </div>
+            <p id="dictation-status" role="status">Record for up to 60 seconds.</p>
+            <textarea id="dictation-text" aria-label="Dictation text" rows="3"></textarea>
+        </section>
         <div class="requires-file-notice tool-source-notice" id="stt-no-file">
             <img src="/static/img/icons/workspace-import.svg" alt="">
             <span>Open a recording to transcribe it.</span>
@@ -2247,6 +2287,11 @@
                     <label for="stt-filename">Output filename</label>
                     <input type="text" id="stt-filename" class="setting-input" placeholder="transcript">
                 </div>
+                <details>
+                    <summary>Recognition vocabulary</summary>
+                    <label class="speech-field">Names or terms, one per line <textarea id="stt-vocabulary" rows="3" maxlength="1500"></textarea></label>
+                    <label class="speech-field">Corrections, one pair per line <textarea id="stt-replacements" rows="3" maxlength="1500" placeholder="heard name = correct name"></textarea></label>
+                </details>
                 <button class="btn btn-primary" id="btn-transcribe" type="button" onclick="startTranscription()" disabled>
                     <img class="icon-img btn-icon-svg" src="/static/img/icons/workspace-transcribe.svg" alt="">Transcribe audio
                 </button>
@@ -2592,6 +2637,41 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                     </div>
                 </details>
 
+                <details class="speech-tool" id="voice-design-control">
+                    <summary>Voice Design</summary>
+                    <form id="voice-design-form" class="speech-tool-content">
+                        <label class="speech-field">Name <input name="name" required maxlength="80"></label>
+                        <label class="speech-field">Voice description <textarea name="description" rows="2" required maxlength="500" minlength="3" placeholder="Describe accent, tone and delivery"></textarea></label>
+                        <label class="speech-field">Preview script <textarea name="script" rows="2" required maxlength="400" minlength="4"></textarea></label>
+                        <div class="studio-inline">
+                            <label>Language <select name="language"><option value="en-US">English</option><option value="it-IT">Italiano</option></select></label>
+                            <label>Seed <input name="seed" type="number" min="0" max="2147483647" placeholder="Random"></label>
+                            <button class="btn btn-secondary" type="submit">Render voice preview</button>
+                        </div>
+                        <p id="voice-design-status" role="status"></p>
+                        <audio id="voice-design-preview" controls hidden aria-label="Designed voice preview"></audio>
+                        <button class="btn btn-primary" type="button" id="voice-design-save" disabled>Save this voice reference</button>
+                    </form>
+                </details>
+                <details class="speech-tool" id="narration-control">
+                    <summary>Audiobook and long narration</summary>
+                    <div class="speech-tool-content">
+                        <form id="narration-form">
+                            <label class="speech-field">Book title <input name="title" required maxlength="100"></label>
+                            <label class="speech-field">Manuscript <textarea name="script" rows="8" maxlength="160000" required placeholder="# Chapter 1"></textarea></label>
+                            <label class="speech-field">Import TXT or Markdown <input id="narration-import" type="file" accept=".txt,.md,text/plain"></label>
+                            <label class="speech-field">Default narrator <select name="voice_id" id="narration-voice" required></select></label>
+                            <label class="speech-field">Character casting <textarea name="cast" rows="2" placeholder="Name = voice ID"></textarea></label>
+                            <label class="speech-field">Pronunciation replacements <textarea name="pronunciation" rows="2" maxlength="4000"></textarea></label>
+                            <div class="studio-inline">
+                                <button class="btn btn-secondary" type="submit">Render by chapter</button>
+                                <button class="btn btn-secondary" type="button" id="narration-refresh">Refresh jobs</button>
+                            </div>
+                        </form>
+                        <p id="narration-status" role="status"></p>
+                        <ul id="narration-jobs" class="batch-file-list"></ul>
+                    </div>
+                </details>
                 <details class="speech-tool" id="voice-clone-control">
                     <summary><img src="/static/img/icons/studio-mic.svg" alt="" aria-hidden="true">Personal Voice Studio</summary>
                     <div class="speech-tool-content speech-personal">
@@ -2616,6 +2696,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                                 <img class="icon-img btn-icon-svg" src="/static/img/icons/studio-mic.svg" alt="" aria-hidden="true">Create or improve from sample
                             </button>
                             <input type="file" id="clone-file-input" accept=".mp3,.wav,.m4a" aria-label="Choose a voice reference recording" hidden onchange="handleCloneUpload(event)">
+                            <button type="button" class="btn btn-secondary" id="voice-profile-withdraw" disabled>Withdraw consent for selected voice</button>
                             <button type="button" class="btn btn-secondary" id="btn-save-voice-settings" style="display:none" onclick="saveVoiceProfileSettings()">Save settings for this voice</button>
                         </div>
                     </div>
@@ -2788,6 +2869,12 @@ Start with a description. Refine styles, instruments and arrangement as needed."
         <p class="panel-subtitle">Configure AudioEnhancerMAX</p>
     </div>
     <div class="panel-body settings-grid">
+        <section class="settings-group" aria-labelledby="model-workspace-title">
+            <h3 id="model-workspace-title">Local model packs</h3>
+            <p id="model-workspace-status" role="status"></p>
+            <button type="button" class="btn btn-sm btn-secondary" id="model-workspace-refresh">Verify local files</button>
+            <div id="model-workspace-list"></div>
+        </section>
         <div class="settings-group">
             <h3>Usage profile</h3>
             <div class="setting-item">
@@ -3249,6 +3336,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
 <script src="/static/js/studio-speakers.js"></script>
 <script src="/static/js/studio-explore.js"></script>
 <script src="/static/js/studio-captions.js"></script>
+<script src="/static/js/voice-production.js"></script>
 <script src="/static/js/studio-dialogue.js"></script>
 <script src="/static/js/studio-effects.js"></script>
 <script src="/static/js/studio-dubbing.js"></script>

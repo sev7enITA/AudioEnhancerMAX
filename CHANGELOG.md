@@ -2,6 +2,26 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
+## 4.3.0 / build 4.3.1 (Voice Production development preview)
+
+### Studio dubbing and delivery
+
+- Build a dub from Dialogue clips or reviewed subtitle cues. Cast voices by speaker and language, edit a localized line, and import paired SRT cues with matching timing.
+- Bring high-coverage single-speaker labels from signed Speaker Analysis into source subtitles for editorial review. Keep ambiguous and overlapping speaker regions available for manual review.
+- Keep existing Dialogue slots fixed. Allow optional pitch-preserving speed-up up to 15% for overlong Dialogue lines, with measured timings and an error when the full take will still not fit.
+- Reuse verified, unmodified takes across retries. Preview both versions, check generated speech against the script using local Whisper, and keep a report tied to the auditioned project revision.
+- Start subtitle dubbing as a separate editable speech track, muted on insertion so the original mix stays playable. Export an alternate-audio MP4 from a verified Studio WAV and compatible imported MP4 or MOV.
+
+### Batch, voice production and models
+
+- Save batch status on disk and resume interrupted batches or retry failed recordings from the Batch panel. Use a native-selected folder to monitor stable local files and add individual recordings to a batch.
+- Use recognition vocabulary in streaming transcription and preserve the original recognition text and timing when a correction changes the displayed text.
+- Design Italian and English voices with editable instructions and a seed. Save an auditioned Qwen3 reference for reuse with the installed local Base model. Withdraw consent for a personal voice profile to block new renders in AudioEnhancerMAX.
+- Render a TXT or Markdown manuscript by chapter with per-character casting, reusable takes, progress and restart recovery. Export chapter WAVs, cue sheet and a receipt. A local FFmpeg installation enables chaptered M4B assembly.
+- Dictate locally with push-to-talk, recover the last recording, and copy the reviewed transcript. An optional macOS shortcut requires Accessibility permission from the operator.
+- Query model inventory, batch history, narration status and a redacted Studio dub plan through a local read-only MCP stdio command.
+- Inspect installed model packs, requirements, provenance and pinned speaker files in Settings. Qwen3, speaker analysis and separation retain their model-specific install requirements.
+
 ## 4.2.74 / build 4.2.77 (Development)
 
 - Fix JSON export and audit signing for overlap analysis windows that use local separator padding.

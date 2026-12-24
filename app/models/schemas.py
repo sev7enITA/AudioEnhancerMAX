@@ -6,6 +6,7 @@ from typing import Optional, List, Dict, Any, Literal
 from enum import Enum
 
 from app.models.ai_governance import VoiceLicenseDeclaration
+from app.services.speech_vocabulary import Vocabulary
 
 
 class ContentType(str, Enum):
@@ -106,6 +107,7 @@ class TranscriptionRequest(BaseModel):
     file_id: str
     language: Optional[str] = None  # Auto-detect if None
     output_format: TranscriptFormat = TranscriptFormat.TXT
+    vocabulary: Vocabulary | None = None
 
 
 class TranscriptionSegment(BaseModel):

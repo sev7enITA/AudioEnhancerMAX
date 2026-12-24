@@ -61,7 +61,8 @@ from app.release import APP_VERSION, APP_BUILD as DEFAULT_APP_BUILD, RELEASE_CHA
 
 APP_BUILD = os.getenv("AEMAX_BUILD_NUMBER", DEFAULT_APP_BUILD)
 _PROCESSING_FILES: set[str] = set()
-_BATCH_TASKS: set[asyncio.Task] = set()
+_BATCH_TASKS: dict[str, asyncio.Task] = {}
+_BATCH_LOCK = asyncio.Lock()
 _ROADMAP_VOTES_LOCK = Lock()
 SAFE_FILE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 STREAMABLE_AUDIO_VERSIONS = {"original", "processed"}
@@ -162,6 +163,8 @@ app.mount("/img", StaticFiles(directory=str(FRONTEND_DIR / "img")), name="public
 app.mount("/outputs", StaticFiles(directory=str(OUTPUT_DIR)), name="outputs")
 from app.services.project_studio_routes import router as studio_router
 app.include_router(studio_router)
+from app.services.voice_production_routes import router as voice_production_router
+app.include_router(voice_production_router)
 if not APP_STORE_MODE:
     from desktop.companion.control import router as companion_router
     app.include_router(companion_router)
@@ -1421,14 +1424,14 @@ async def transcribe_audio(request: TranscriptionRequest):
 
     try:
         result = await asyncio.to_thread(
-            _transcribe_sync, source_path, request.language, request.output_format
+            _transcribe_sync, source_path, request.language, request.output_format, request.vocabulary
         )
         return result
     except Exception as e:
         raise HTTPException(500, f"Transcription failed: {str(e)}")
 
 
-def _transcribe_sync(source_path, language, output_format):
+def _transcribe_sync(source_path, language, output_format, vocabulary=None):
     """Synchronous transcription worker - runs in a separate thread."""
     import time as _time
     from app.services.timing_engine import timing_engine
@@ -1438,7 +1441,11 @@ def _transcribe_sync(source_path, language, output_format):
     from app.services.transcription import transcribe, format_as_srt, format_as_vtt, format_as_json
 
     t0 = _time.monotonic()
-    result = transcribe(audio, sr, language=language)
+    result = transcribe(audio, sr, language=language,
+                        **({"initial_prompt": vocabulary.prompt} if vocabulary and vocabulary.prompt else {}))
+    if vocabulary:
+        result["segments"] = [vocabulary.correct(segment) for segment in result["segments"]]
+        result["text"] = " ".join(segment["text"] for segment in result["segments"])
     elapsed = _time.monotonic() - t0
 
     # Record timing for future estimates
@@ -1493,7 +1500,7 @@ async def transcribe_audio_stream(request: TranscriptionRequest):
         audio_duration = len(audio) / sr
 
         # Incremental output file
-        output_path = OUTPUT_DIR / f"{file_id}_transcript.json"
+        output_path = None if request.vocabulary else OUTPUT_DIR / f"{file_id}_transcript.json"
 
         t0 = _time.monotonic()
 
@@ -1507,6 +1514,7 @@ async def transcribe_audio_stream(request: TranscriptionRequest):
                     audio, sr,
                     language=request.language,
                     output_path=output_path,
+                    **({"vocabulary": request.vocabulary} if request.vocabulary else {}),
                 ):
                     result_queue.put(event)
             except Exception as e:
@@ -2319,57 +2327,108 @@ async def remove_preset(preset_id: str):
 # Routes - Batch Processing
 # ══════════════════════════════════════════════════════════
 
+def _batch_status(job) -> dict:
+    payload = job.to_dict()
+    active = job.job_id in _BATCH_TASKS
+    if not active and job.status in {"pending", "processing"}:
+        payload["status"] = "interrupted"
+    payload["can_resume"] = not active and (
+        payload["status"] == "interrupted" or payload["failed_files"] > 0
+    )
+    return payload
+
+
+def _schedule_batch(job) -> None:
+    if job.job_id in _BATCH_TASKS:
+        raise HTTPException(409, "This batch is already queued or running")
+    task = asyncio.create_task(_process_batch(job))
+    _BATCH_TASKS[job.job_id] = task
+
+    def finished(completed: asyncio.Task) -> None:
+        _BATCH_TASKS.pop(job.job_id, None)
+        if not completed.cancelled() and (error := completed.exception()) is not None:
+            logger.error("Batch %s stopped: %s", job.job_id, error)
+
+    task.add_done_callback(finished)
+
+
 @app.post("/api/batch")
 async def start_batch(request: BatchRequest):
     from app.services.batch_presets import create_batch_job, load_preset, get_builtin_presets
 
-    job_id = str(uuid.uuid4())[:12]
-    file_ids = [_require_file_id(file_id) for file_id in request.file_ids]
-    if not file_ids:
-        raise HTTPException(400, "Batch requires at least one file")
-
-    # If preset_id is provided, load its options
+    file_ids = list(dict.fromkeys(_require_file_id(file_id) for file_id in request.file_ids))
+    if not 1 <= len(file_ids) <= 250:
+        raise HTTPException(400, "Batch requires between 1 and 250 distinct files")
     options = request.options
     if request.preset_id:
-        for bp in get_builtin_presets():
-            if bp["id"] == request.preset_id:
-                options = ProcessingOptions(**bp["options"])
-                break
-        else:
-            preset = load_preset(request.preset_id)
-            if preset:
-                options = ProcessingOptions(**preset["options"])
+        preset = next((item for item in get_builtin_presets() if item["id"] == request.preset_id), None)
+        preset = preset or load_preset(request.preset_id)
+        if preset is None:
+            raise HTTPException(404, "Batch preset not found")
+        options = ProcessingOptions.model_validate(preset["options"])
+    job = create_batch_job(str(uuid.uuid4())[:12], file_ids, options)
+    _schedule_batch(job)
+    return {"job_id": job.job_id, "status": "started", "total_files": len(job.file_ids)}
 
-    create_batch_job(job_id, file_ids, options)
 
-    task = asyncio.create_task(_process_batch(job_id, file_ids, options))
-    _BATCH_TASKS.add(task)
-    task.add_done_callback(_BATCH_TASKS.discard)
+@app.get("/api/batch")
+async def batch_history(request: Request):
+    from app.services.batch_presets import list_batch_jobs
 
-    return {"job_id": job_id, "status": "started", "total_files": len(file_ids)}
+    _require_local_credentials_request(request, "Batch history")
+    return {"jobs": [_batch_status(job) for job in await asyncio.to_thread(list_batch_jobs)]}
 
 
 @app.get("/api/batch/{job_id}")
 async def get_batch_status(job_id: str):
     from app.services.batch_presets import get_batch_job
-    job_id = _require_file_id(job_id)
-    job = get_batch_job(job_id)
-    if not job:
+
+    job = get_batch_job(_require_file_id(job_id))
+    if job is None:
         raise HTTPException(404, "Batch job not found")
-    return job.to_dict()
+    return _batch_status(job)
 
 
-async def _process_batch(job_id: str, file_ids: List[str], options: ProcessingOptions):
-    """Process batch files sequentially."""
-    from app.services.batch_presets import update_batch_progress
+@app.post("/api/batch/{job_id}/resume", status_code=202)
+async def resume_batch(request: Request, job_id: str):
+    from app.services.batch_presets import get_batch_job, save_batch_job
 
-    for file_id in file_ids:
-        try:
-            req = ProcessingRequest(file_id=file_id, options=options)
-            result = await process_audio(req)
-            update_batch_progress(job_id, file_id, {"status": "completed", "output_url": result["output_url"]})
-        except Exception as e:
-            update_batch_progress(job_id, file_id, {"status": "error", "error": str(e)})
+    _require_local_credentials_request(request, "Batch recovery")
+    job = get_batch_job(_require_file_id(job_id))
+    if job is None:
+        raise HTTPException(404, "Batch job not found")
+    if not _batch_status(job)["can_resume"]:
+        raise HTTPException(409, "This batch has no interrupted or failed files to resume")
+    job.results = {file_id: result for file_id, result in job.results.items() if result["status"] == "completed"}
+    job.progress = len(job.results) / len(job.file_ids)
+    job.status = "pending"
+    save_batch_job(job)
+    _schedule_batch(job)
+    return _batch_status(job)
+
+
+async def _process_batch(job):
+    from app.services.batch_presets import save_batch_job, update_batch_progress
+
+    async with _BATCH_LOCK:
+        job.status = "processing"
+        save_batch_job(job)
+        for file_id in job.file_ids:
+            if file_id in job.results:
+                continue
+            try:
+                result = await process_audio(ProcessingRequest(file_id=file_id, options=job.options))
+                outcome = {"status": "completed", "output_url": result["output_url"],
+                           "revision": result["revision"], "sha256": result["artifact_sha256"]}
+            except HTTPException as error:
+                outcome = {"status": "error", "error": str(error.detail)}
+            except Exception:
+                logger.exception("Batch processing failed for %s", file_id)
+                outcome = {"status": "error", "error": "Processing failed. Check the local app log."}
+            update_batch_progress(job, file_id, outcome)
+        if job.status != "completed":
+            job.status = "completed"
+            save_batch_job(job)
 
 
 # ══════════════════════════════════════════════════════════

@@ -103,6 +103,9 @@ def paola_model_dir() -> Path | None:
 
 
 def is_available(voice_id: str = "") -> bool:
+    if voice_id.startswith("qwen3_custom_"):
+        from app.services.voice_design import voices
+        return any(voice["id"] == voice_id for voice in voices())
     if not _runtime_available():
         return False
     if voice_id == PAOLA_ID:
@@ -121,6 +124,8 @@ def continuity_available() -> bool:
 
 
 def available_voices() -> list[dict]:
+    from app.services.voice_design import voices as designed_voices
+
     continuity = continuity_available()
     voices = [
         {"id": key, "name": name, "language": locale, "engine": ENGINE, "continuity": continuity}
@@ -128,7 +133,7 @@ def available_voices() -> list[dict]:
     ] if is_available() else []
     if is_available(PAOLA_ID):
         voices.append({"id": PAOLA_ID, "name": EVE_NAME, "language": "it-IT", "engine": ENGINE})
-    return voices
+    return voices + designed_voices()
 
 
 def run_offline(python: Path, args: list[str], timeout: int) -> None:
@@ -242,6 +247,9 @@ def context_passages(passages: list[str], voice_id: str, folder: Path, seed: int
 
 
 def synthesize(text: str, voice_id: str, style: str, speed: float) -> tuple:
+    if voice_id.startswith("qwen3_custom_"):
+        from app.services.voice_design import PREFIX, synthesize as synthesize_design
+        return synthesize_design(voice_id.removeprefix(PREFIX), text, speed)
     if voice_id == PAOLA_ID:
         return _synthesize_paola(text, speed)
     if voice_id not in _VOICES:
