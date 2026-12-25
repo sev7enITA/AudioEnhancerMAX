@@ -11,6 +11,18 @@ import kotlin.math.sin
 /** JVM integration tests exercise the production TLS client and DSP against a real isolated Mac backend.
  * They do not stand in for Android device/Keystore/lifecycle tests. */
 class IntegrationTest {
+    @Test fun nativeStudioTransferBindsIntentAndRecordingChecksum() = runBlocking {
+        val path = System.getenv("AEMAX_TEST_PAIRING")
+        assumeTrue("Provide an isolated gateway fixture", path != null && File(path).exists())
+        val pairing = Pairing.parse(File(path!!).readText())
+        val client = CompanionClient(pairing, UUID.randomUUID().toString())
+        assertTrue(client.request("/v1/status").json()["studio_handoff"].asBoolean)
+        val bytes = Wave(FloatArray(4800), 48000, 1).encode()
+        val receipt = client.request("/v1/files", "POST", bytes, "wav", studioHandoff = true).json()
+        assertEquals("studio", receipt["intent"].asString)
+        assertEquals(sha256(bytes), receipt["sha256"].asString)
+    }
+
     @Test fun pinnedClientAndMacProcessingPreserveStereoAndBindReport()=runBlocking {
         val path=System.getenv("AEMAX_TEST_PAIRING")
         assumeTrue("Provide an isolated gateway fixture",path!=null && File(path).exists())
