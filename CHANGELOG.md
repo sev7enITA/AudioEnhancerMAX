@@ -2,6 +2,11 @@
 
 All notable changes to AudioEnhancerMAX are documented here.
 
+## Android Companion 4.3.1 / build 27 (QA)
+
+- Send the selected source or edit to a paired Mac for Studio work. Check the Mac receipt and checksum before reporting the transfer as complete.
+- Include the existing Music Brief presets and keep the editor usable when the optional presets cannot be loaded.
+
 ## [3.9.0 / build 3.9.2] - 2026-10-27
 
 ### Added

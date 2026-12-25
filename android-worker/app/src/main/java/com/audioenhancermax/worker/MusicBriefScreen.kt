@@ -88,9 +88,11 @@ internal fun MusicBriefScreen(vm: CompanionViewModel, importBrief: () -> Unit, s
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val presets = remember(context) {
-        context.assets.open("music-brief-presets.json").bufferedReader().use {
-            Gson().fromJson(it, Array<BriefPreset>::class.java).toList()
-        }
+        runCatching {
+            context.assets.open("music-brief-presets.json").bufferedReader().use {
+                Gson().fromJson(it, Array<BriefPreset>::class.java).toList()
+            }
+        }.getOrDefault(emptyList())
     }
     val draft = vm.music
     val clipSeconds = vm.wave?.duration?.roundToInt()?.takeIf { it in 5..600 }
