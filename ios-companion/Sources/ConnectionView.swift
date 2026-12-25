@@ -262,6 +262,12 @@ struct ConnectionView: View {
                 } else {
                     Button("Send to Mac", systemImage: "arrow.up.right") { Task { await model.processOnMac() } }
                         .buttonStyle(.borderedProminent).disabled(!model.connected || model.busy)
+                    if model.supportsStudioHandoff {
+                        Button("Send to Mac Studio", systemImage: "waveform.badge.plus") {
+                            Task { await model.sendToMacStudio() }
+                        }
+                        .buttonStyle(.bordered).disabled(!model.connected || model.busy)
+                    }
                 }
             }
             if model.busy { ProgressView(model.macState) }

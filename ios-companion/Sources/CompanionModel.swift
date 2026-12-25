@@ -33,6 +33,7 @@ private struct ResultReceipt: Codable {
     @Published var busy=false
     @Published var error:String?
     @Published var connected=false
+    @Published private(set) var supportsStudioHandoff = false
     @Published var macName="Saved Mac"
     @Published var macEndpoint=""
     @Published private(set) var macBuild = ""
@@ -51,6 +52,7 @@ private struct ResultReceipt: Codable {
         } else {
             macBuild = ""
         }
+        supportsStudioHandoff = status["studio_handoff"] as? Bool == true
         macEndpoint=api.pairing.endpoint;connected=true
     }
     func refreshConnection() async {
@@ -452,21 +454,51 @@ private struct ResultReceipt: Codable {
         do{try await checkConnection(client);macState="Connected · encrypted"}catch{connected=false;macState="Mac unavailable";self.error=error.localizedDescription}
     }
     func disconnect(){stopWorker();connected=false;macEndpoint="";macBuild="";latencyMs=nil;client?.invalidate();client=nil;PairingStore.clear();clearPendingJob();macState="Not connected";workUsage = WorkerUsage()}
+    private func uploadSelectedAudio(_ selectedURL: URL, to client: CompanionClient,
+                                     studioHandoff: Bool = false) async throws -> (fileID: String, digest: String) {
+        let size = try selectedURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max
+        guard size <= 20 * 1024 * 1024 else {
+            throw CompanionError.message("This edit exceeds the Mac transfer limit of 20 MiB. Send a shorter revision.")
+        }
+        macState = "Sending \(transferSelection) to \(macName)…"
+        let (audio, digest) = try await Task.detached(priority: .userInitiated) {
+            let bytes = try Data(contentsOf: selectedURL)
+            return (bytes, Self.sha256(bytes))
+        }.value
+        let (data, _) = try await client.request("/v1/files", method: "POST", body: audio,
+                                                 extension: "wav", studioHandoff: studioHandoff)
+        guard let imported = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let fileID = imported["id"] as? String else { throw CompanionError.message("Mac import failed.") }
+        if studioHandoff {
+            guard imported["intent"] as? String == "studio", imported["sha256"] as? String == digest else {
+                throw CompanionError.message("Mac Studio did not confirm the requested transfer and its checksum.")
+            }
+        } else if let reportedHash = imported["sha256"] as? String, reportedHash != digest {
+            throw CompanionError.message("Mac upload integrity check failed.")
+        }
+        return (fileID, digest)
+    }
+
+    func sendToMacStudio() async {
+        guard !busy, connected, supportsStudioHandoff, let client,
+              let selectedURL = (sendResult ? resultURL : originalURL) else { return }
+        stopWorker()
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await uploadSelectedAudio(selectedURL, to: client, studioHandoff: true)
+            macState = "Verified · open the source in Studio from Connections on Mac"
+        } catch {
+            macState = "Studio transfer failed"
+            self.error = error.localizedDescription
+        }
+    }
+
     func processOnMac() async {
         guard !busy,let client,let selectedURL=(sendResult ? resultURL:originalURL) else{return};stopWorker();busy=true;defer{busy=false}
         let profile=remoteProfile
         do {
-            guard (try selectedURL.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? Int.max)<=20*1024*1024 else{throw CompanionError.message("This edit exceeds the Mac transfer limit of 20 MiB. Improve a shorter range and send that result; local export supports the full recording.")}
-            macState="Sending \(transferSelection) to \(macName)…"
-            let (audio,digest)=try await Task.detached(priority:.userInitiated){
-                let bytes=try Data(contentsOf:selectedURL)
-                return (bytes,Self.sha256(bytes))
-            }.value
-            let (data,_)=try await client.request("/v1/files",method:"POST",body:audio,extension:"wav")
-            guard let imported=try JSONSerialization.jsonObject(with:data) as? [String:Any],let fileID=imported["id"] as? String else{throw CompanionError.message("Mac import failed.")}
-            if let reportedHash=imported["sha256"] as? String,reportedHash != digest {
-                throw CompanionError.message("Mac upload integrity check failed.")
-            }
+            let (fileID, digest) = try await uploadSelectedAudio(selectedURL, to: client)
             macState="Starting the Mac job…"
             let job=try await client.json("/v1/jobs",method:"POST",body:["file_id":fileID,"profile":profile])
             guard let id=job["id"] as? String else{throw CompanionError.message("Missing job identity.")}

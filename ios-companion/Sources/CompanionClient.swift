@@ -63,7 +63,7 @@ final class CompanionClient: @unchecked Sendable {
         session=URLSession(configuration:config,delegate:delegate,delegateQueue:nil)
     }
     func invalidate(){session.invalidateAndCancel()}
-    func request(_ path:String,method:String="GET",body:Data?=nil,extension ext:String?=nil) async throws -> (Data,HTTPURLResponse) {
+    func request(_ path:String,method:String="GET",body:Data?=nil,extension ext:String?=nil, studioHandoff:Bool=false) async throws -> (Data,HTTPURLResponse) {
         guard path.hasPrefix("/v1/"),let url=URL(string:pairing.endpoint+path) else {throw CompanionError.message("Invalid request.")}
         var req=URLRequest(url:url);req.httpMethod=method;req.httpBody=body
         req.setValue("Bearer \(pairing.token)",forHTTPHeaderField:"Authorization")
@@ -73,6 +73,10 @@ final class CompanionClient: @unchecked Sendable {
         req.setValue(String(ProcessInfo.processInfo.activeProcessorCount),forHTTPHeaderField:"X-Device-Cores")
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
         if let ext { req.setValue(ext,forHTTPHeaderField:"X-Audio-Extension");req.setValue("application/octet-stream",forHTTPHeaderField:"Content-Type") }
+        if studioHandoff {
+            guard path == "/v1/files", method == "POST", ext == "wav" else { throw CompanionError.message("Invalid Studio transfer.") }
+            req.setValue("studio", forHTTPHeaderField: "X-AEMAX-Intent")
+        }
         let (data,response)=try await session.data(for:req)
         guard let http=response as? HTTPURLResponse else {throw CompanionError.message("Invalid Mac response.")}
         guard http.statusCode==200 else {
