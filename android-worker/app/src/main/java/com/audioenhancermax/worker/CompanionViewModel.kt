@@ -84,6 +84,7 @@ class CompanionViewModel(app:Application):AndroidViewModel(app) {
     private var nearbyExpiry: Job? = null
     private var nearbyAttempt: NearbyAttempt? = null
     private var presence:Job?=null
+    var supportsStudioHandoff by mutableStateOf(false); private set
     private suspend fun readConnection(api: CompanionClient): Pair<JsonObject,Long> {
         val began=android.os.SystemClock.elapsedRealtime()
         val state=api.request("/v1/status").json()
@@ -97,6 +98,7 @@ class CompanionViewModel(app:Application):AndroidViewModel(app) {
         if (name != macName) prefs.edit().putString("macName", name).apply()
         macName=name
         macAcceptsWorker = state.get("trusted_lan_processing")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+        supportsStudioHandoff = state.get("studio_handoff")?.asBoolean == true
         macEndpoint=api.pairing.endpoint;connected=true
     }
     private suspend fun checkConnection(api:CompanionClient) {
@@ -619,19 +621,47 @@ class CompanionViewModel(app:Application):AndroidViewModel(app) {
     fun disconnect(){
         stopWorker()
         connected=false;macEndpoint="";latencyMs=null;macAcceptsWorker=null;client=null;paired=false
+        supportsStudioHandoff = false
         secure.clear();prefs.edit().remove("macName").apply();macName="Saved Mac";macState="Not connected"
         workerUsage=WorkerUsage();workerNotice=null
         clearPendingJob()
     }
-    fun processOnMac(profile:String) = action {
-        stopWorker();val api=requireNotNull(client){"Pair with a Mac first"};val selected=if(sendResult)requireNotNull(result){"Improve audio first"} else original;require(selected.exists()){"Import audio first"}
+    private suspend fun uploadSelection(api: CompanionClient, studioHandoff: Boolean): Pair<String, String> {
+        val selected = if (sendResult) requireNotNull(result) { "Improve audio first" } else original
+        require(selected.exists()) { "Import audio first" }
+        require(selected.length() <= 20 * 1024 * 1024) { "This edit exceeds the Mac transfer limit of 20 MiB. Send a shorter revision." }
+        macState = "Sending $transferSelection to $macName…"
+        val (bytes, digest) = withContext(Dispatchers.IO) { selected.readBytes().let { it to sha256(it) } }
+        val uploaded = api.request("/v1/files", "POST", bytes, "wav", studioHandoff = studioHandoff).json()
+        val reported = uploaded["sha256"]?.asString
+        if (studioHandoff) {
+            require(uploaded["intent"]?.asString == "studio" && reported == digest) {
+                "Mac Studio did not confirm the requested transfer and its checksum."
+            }
+        } else {
+            require(reported == null || reported == digest) { "Mac upload integrity check failed" }
+        }
+        return uploaded["id"].asString to digest
+    }
+
+    fun sendToMacStudio() = action {
+        stopWorker()
+        val api = requireNotNull(client) { "Pair with a Mac first" }
+        require(connected && supportsStudioHandoff) { "Connect to a Mac with Studio transfers enabled." }
         try {
-            require(selected.length()<=20*1024*1024){"This edit exceeds the Mac transfer limit of 20 MiB. Select and improve a shorter range, then send the result. Local export supports the full imported recording."}
-            macState="Sending $transferSelection to $macName…"
-            val (bytes,digest)=withContext(Dispatchers.IO){ selected.readBytes().let{it to sha256(it)} }
-            val uploaded=api.request("/v1/files","POST",bytes,"wav").json()
-            require(uploaded["sha256"]?.asString?.let {it==digest} != false) {"Mac upload integrity check failed"}
-            val file=uploaded["id"].asString
+            uploadSelection(api, studioHandoff = true)
+            macState = "Verified · open the source in Studio from Connections on Mac"
+        } catch (error: Exception) {
+            macState = "Studio transfer failed"
+            throw error
+        }
+    }
+
+    fun processOnMac(profile:String) = action {
+        stopWorker()
+        val api = requireNotNull(client) { "Pair with a Mac first" }
+        try {
+            val (file, digest) = uploadSelection(api, studioHandoff = false)
             macState="Starting the Mac job…"
             val id=api.request("/v1/jobs","POST",gson.toJson(mapOf("file_id" to file,"profile" to profile)).toByteArray()).json()["id"].asString
             val offset=if (sendResult) comparison?.sourceStart else 0.0

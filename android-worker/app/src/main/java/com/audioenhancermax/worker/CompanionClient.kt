@@ -76,7 +76,7 @@ data class ApiResponse(val bytes:ByteArray,val taskID:String?=null,val filter:St
 }
 class CompanionClient(val pairing:Pairing,private val device:String,private val assessment:(()->String)?=null) {
     private val ssl=pinnedTls(pairing.fingerprint)
-    suspend fun request(path:String,method:String="GET",body:ByteArray?=null,extension:String?=null):ApiResponse=withContext(Dispatchers.IO) {
+    suspend fun request(path:String,method:String="GET",body:ByteArray?=null,extension:String?=null,studioHandoff:Boolean=false):ApiResponse=withContext(Dispatchers.IO) {
         require(path.startsWith("/v1/"))
         val connection=URL(pairing.endpoint+path).openConnection() as HttpsURLConnection
         connection.sslSocketFactory=ssl.socketFactory
@@ -88,6 +88,10 @@ class CompanionClient(val pairing:Pairing,private val device:String,private val 
         connection.setRequestProperty("X-Device-Cores",Runtime.getRuntime().availableProcessors().toString())
         connection.setRequestProperty("X-Device-ID",device);connection.setRequestProperty("Content-Type","application/json")
         if(extension!=null){connection.setRequestProperty("X-Audio-Extension",extension);connection.setRequestProperty("Content-Type","application/octet-stream")}
+        if (studioHandoff) {
+            require(path == "/v1/files" && method == "POST" && extension == "wav")
+            connection.setRequestProperty("X-AEMAX-Intent", "studio")
+        }
         try {
             if (method=="POST") {connection.doOutput=true;val data=body ?: byteArrayOf();connection.setFixedLengthStreamingMode(data.size);connection.outputStream.use { it.write(data) }}
             val code=connection.responseCode

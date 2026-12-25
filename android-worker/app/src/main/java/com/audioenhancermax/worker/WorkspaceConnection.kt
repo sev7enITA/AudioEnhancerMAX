@@ -284,6 +284,11 @@ private fun MacTransferPanel(vm: CompanionViewModel, share: (File) -> Unit) {
         }
         Button(onClick = { vm.processOnMac(profile) }, enabled = vm.connected && !vm.busy && !vm.hasPendingJob,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Send to Mac") }
+        if (vm.supportsStudioHandoff && !vm.hasPendingJob) {
+            OutlinedButton(onClick = { vm.sendToMacStudio() }, enabled = vm.connected && !vm.busy) {
+                Text("Send to Mac Studio")
+            }
+        }
         if (vm.hasPendingJob) OutlinedButton(onClick = { vm.recover() }, enabled = vm.connected && !vm.busy,
             modifier = Modifier.fillMaxWidth()) { Text("Recover job") }
         if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
