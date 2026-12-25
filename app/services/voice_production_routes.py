@@ -4,7 +4,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from app.services import folder_intake, local_dictation, longform_voice, model_workspace, studio_dubbing, voice_design, voice_profile_bundle
+from app.services import folder_intake, local_dictation, longform_voice, manuscript_import, model_workspace, studio_dubbing, studio_stems, studio_voice_conversion, voice_design, voice_profile_bundle
 from app.services.artifact_store import sha256_file
 from app.services.project_studio_routes import operation, require_local
 
@@ -15,6 +15,18 @@ router = APIRouter(prefix="/api/voice-production")
 def list_models(request: Request, verify: bool = False):
     require_local(request)
     return operation(model_workspace.inventory, verify)
+
+
+@router.post("/models/stems/install")
+def install_stem_model(request: Request):
+    require_local(request)
+    return operation(studio_stems.install)
+
+
+@router.get("/conversion/targets")
+def conversion_targets(request: Request):
+    require_local(request)
+    return studio_voice_conversion.targets()
 
 
 @router.post("/design")
@@ -47,6 +59,12 @@ def accept(request: Request, identity: str, body: AcceptDesign):
 def list_books(request: Request):
     require_local(request)
     return {"jobs": operation(longform_voice.recent), "voices": list(studio_dubbing.selected_voices().values())}
+
+
+@router.post("/narration/import")
+def import_manuscript(request: Request, file: UploadFile = File(...)):
+    require_local(request)
+    return operation(manuscript_import.preview, file.filename or "", file.file.read(manuscript_import.MAX_BYTES + 1))
 
 
 @router.post("/narration", status_code=202)

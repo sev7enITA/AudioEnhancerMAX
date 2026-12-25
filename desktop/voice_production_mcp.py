@@ -21,21 +21,38 @@ TOOLS = {
 }
 
 
+WRITES = {
+    "resume_batch": ("Resume a specifically authorized saved batch.", "/api/batch/{}/resume", ID),
+    "resume_narration": ("Resume a specifically authorized saved narration.", "/api/voice-production/narration/{}/resume", re.compile(r"[a-f0-9]{32}")),
+}
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
 
-def _get(port: int, path: str) -> dict:
+def _get(port: int, path: str, *, write: bool = False) -> dict:
     opener = build_opener(ProxyHandler({}), NoRedirect())
-    with opener.open(Request(f"http://127.0.0.1:{port}{path}", headers={"Accept": "application/json"}), timeout=12) as response:
+    request = Request(f"http://127.0.0.1:{port}{path}", headers={"Accept": "application/json"},
+                      data=b"" if write else None)
+    with opener.open(request, timeout=12) as response:
         body = response.read(4 * 1024**2 + 1)
     if len(body) > 4 * 1024**2:
         raise ValueError("The local response exceeds the read limit.")
     return json.loads(body)
 
 
-def call(port: int, name: str, arguments: dict) -> dict:
+def call(port: int, name: str, arguments: dict, allowed_writes: dict | None = None) -> dict:
+    if name in WRITES:
+        job = arguments.get("job_id")
+        _, route, pattern = WRITES[name]
+        if set(arguments) != {"job_id"} or not isinstance(job, str) or not pattern.fullmatch(job):
+            raise ValueError("Provide a saved job identity.")
+        if job not in (allowed_writes or {}).get(name, ()):
+            raise ValueError("This saved job was not authorized when the local MCP client was started.")
+        state = _get(port, route.format(job), write=True)
+        return {key: state[key] for key in ("id", "job_id", "status", "total", "complete", "progress") if key in state}
     if name == "list_model_packs":
         return _get(port, "/api/voice-production/models")
     if name == "list_batches":
@@ -60,7 +77,7 @@ def call(port: int, name: str, arguments: dict) -> dict:
     raise ValueError("Unknown local voice production tool.")
 
 
-def response(message: dict, port: int) -> dict | None:
+def response(message: dict, port: int, allowed_writes: dict | None = None) -> dict | None:
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid request"}}
     if "id" not in message:
@@ -76,10 +93,15 @@ def response(message: dict, port: int) -> dict | None:
             "type": "object", "properties": props, "additionalProperties": False,
             "required": ["project_id", "revision"] if props else [],
         }, "annotations": {"readOnlyHint": True}} for name, (desc, props) in TOOLS.items()]}
+        result["tools"].extend({"name": name, "description": desc, "inputSchema": {
+            "type": "object", "properties": {"job_id": {"type": "string", "pattern": f"^{pattern.pattern}$"}},
+            "additionalProperties": False, "required": ["job_id"],
+        }, "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}}
+            for name, (desc, _, pattern) in WRITES.items() if (allowed_writes or {}).get(name))
     elif method == "tools/call":
         try:
             params = message.get("params") or {}
-            data = call(port, params["name"], params.get("arguments") or {})
+            data = call(port, params["name"], params.get("arguments") or {}, allowed_writes)
             result = {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}]}
         except (HTTPError, KeyError, TypeError, ValueError, OSError) as error:
             result = {"isError": True, "content": [{"type": "text", "text": str(error)}]}
@@ -91,13 +113,19 @@ def response(message: dict, port: int) -> dict | None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Serve local voice workflow status over MCP stdio.")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--allow-resume-batch", action="append", default=[], metavar="JOB_ID")
+    parser.add_argument("--allow-resume-narration", action="append", default=[], metavar="JOB_ID")
     configured = parser.parse_args(argv)
+    allowed_writes = {"resume_batch": set(configured.allow_resume_batch),
+                      "resume_narration": set(configured.allow_resume_narration)}
+    if any(not WRITES[name][2].fullmatch(job) for name, values in allowed_writes.items() for job in values):
+        parser.error("Resume scopes require a valid saved job identity.")
     if not 1024 <= configured.port <= 65535:
         parser.error("Enter the local AudioEnhancerMAX port from 1024 to 65535.")
     for line in sys.stdin:
         try:
             message = json.loads(line)
-            reply = response(message, configured.port)
+            reply = response(message, configured.port, allowed_writes)
         except ValueError:
             reply = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid JSON"}}
         if reply is not None:

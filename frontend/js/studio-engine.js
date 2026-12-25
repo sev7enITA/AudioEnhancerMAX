@@ -876,7 +876,7 @@
         const revision = project.revision;
         const response = await busy({
             preview:'Preparing mix preview…', render:'Rendering audio…', consolidate:'Collecting original sources…',
-            transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…',
+            transcribe:'Transcribing locally…', captions:'Generating subtitles locally…', silences:'Finding silent gaps…', isolate:'Separating voice…', 'split-stems':'Extracting voice and background locally…', 'voice-conversion':'Converting this source with local RVC…',
             'effect-comparison':'Rendering both versions of the scene…',
             'dubbing-comparison':'Generating and aligning local dialogue…',
             'revision-comparison':'Rendering aligned passages locally…',
@@ -1245,6 +1245,48 @@
         tell(`AudioSeal signal measured in ${result.marked_window_count} marked window(s). Listen before sharing.`);
     }
 
+    const videoAdditional = el('studio-video-additional');
+    let videoTrackProject;
+    function syncVideoTracks() {
+        if (project?.id !== videoTrackProject) {
+            videoAdditional.replaceChildren();
+            videoTrackProject = project?.id;
+        }
+    }
+
+    async function addVideoTrack() {
+        syncVideoTracks();
+        if (!videoTrackProject || videoAdditional.childElementCount >= 7) throw new Error('You can add up to seven saved WAVs.');
+        const projectId = videoTrackProject;
+        const {renders} = await request(`/api/studio/projects/${projectId}/video-renders`);
+        if (project?.id !== projectId) return;
+        const candidates = renders.filter(item => item.id !== renderedWav?.job);
+        if (!candidates.length) throw new Error('Render another language as WAV in this project first.');
+        const row = document.createElement('div');
+        row.className = 'studio-inline';
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', 'Saved Studio WAV');
+        select.add(new Option('Choose a saved WAV', ''));
+        for (const item of candidates) select.add(new Option(`Revision ${item.revision} · ${item.seconds.toFixed(2)} s · ${item.id.slice(0, 8)}`, item.id));
+        const language = document.createElement('input');
+        language.maxLength = 3;
+        language.placeholder = 'Language code';
+        language.setAttribute('aria-label', 'Alternate audio language code');
+        const remove = document.createElement('button');
+        remove.className = 'studio-button';
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', () => row.remove());
+        row.append(select, language, remove);
+        videoAdditional.append(row);
+    }
+
+    el('studio-video-add-track').addEventListener('click', event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        void addVideoTrack().catch(error => tell(error.message)).finally(() => { button.disabled = false; });
+    });
+
     async function deliverVideo() {
         const source = renderedWav;
         await flush();
@@ -1256,7 +1298,15 @@
         if (!asset) throw new Error('Select the source video clip on the timeline.');
         const language = el('studio-video-language').value.trim().toLowerCase();
         if (!/^[a-z]{2,3}$/.test(language)) throw new Error('Enter a two or three letter language code.');
-        const result = await runJob('video-delivery', asset.id, 'wav', {render_job_id:source.job, video_delivery:{language}});
+        syncVideoTracks();
+        const additional_tracks = [...videoAdditional.children].map(row => {
+            const code = row.querySelector('input').value.trim().toLowerCase();
+            const render_job_id = row.querySelector('select').value;
+            if (!render_job_id || !/^[a-z]{2,3}$/.test(code)) throw new Error('Choose a saved WAV and language code for every track.');
+            return {render_job_id, language:code, title:`Studio mix (${code})`};
+        });
+        const video_delivery = {language, title:`Studio mix (${language})`, additional_tracks};
+        const result = await runJob('video-delivery', asset.id, 'wav', {render_job_id:source.job, video_delivery});
         if (!result || renderedWav !== source) return;
         for (const [id, url] of [['studio-video-download', result.url], ['studio-video-report', result.report_url]]) {
             const link = el(id);
@@ -1267,6 +1317,39 @@
     }
 
     el('studio-video-export').addEventListener('click', () => void deliverVideo().catch(error => tell(error.message)));
+
+    const conversionForm = el('studio-conversion-form');
+    const conversionStatus = el('studio-conversion-status');
+    const conversionButton = conversionForm.querySelector('button');
+    el('studio-conversion').addEventListener('toggle', async event => {
+        if (!event.currentTarget.open) return;
+        conversionButton.disabled = true;
+        try {
+            const response = await fetch('/api/voice-production/conversion/targets', {cache:'no-store'});
+            if (!response.ok) throw new Error('Could not inspect local RVC configuration.');
+            const {configured, models} = await response.json();
+            conversionForm.elements.model.replaceChildren(...models.map(id => new Option(id, id)));
+            conversionForm.elements.second_model.replaceChildren(new Option('Single voice', ''), ...models.map(id => new Option(id, id)));
+            conversionButton.disabled = !configured || !models.length;
+            conversionStatus.textContent = conversionButton.disabled
+                ? 'Install the optional RVC Project CLI and register local target weights. See the release notes.' : '';
+        } catch (error) { conversionStatus.textContent = error.message; }
+    });
+    conversionForm.addEventListener('submit', event => {
+        event.preventDefault();
+        const clip = project?.clips.find(item => item.id === selected);
+        if (!clip) { conversionStatus.textContent = 'Select an isolated spoken source in Studio.'; return; }
+        const fields = conversionForm.elements;
+        const voice_conversion = {model:fields.model.value, second_model:fields.second_model.value || null,
+            mix:Number(fields.mix.value) / 100, permission:fields.permission.checked};
+        fields.permission.checked = false;
+        conversionButton.disabled = true;
+        void runJob('voice-conversion', clip.asset_id, 'wav', {voice_conversion}).then(result => {
+            if (!result) return;
+            acceptAsset(result.asset, false);
+            conversionStatus.textContent = 'Converted source added. Audition it before applying it to the timeline.';
+        }).catch(error => { conversionStatus.textContent = error.message; }).finally(() => { conversionButton.disabled = false; });
+    });
 
     async function signStudioWav() {
         const source = renderedWav;
@@ -1735,11 +1818,16 @@
             const beat = 60 / project.bpm;
             updateClip({...clip, start:Math.round(clip.start / beat) * beat}, 'Aligned clip to beat');
         }
-        const jobs = {'remove-silences':'silences','isolate-voice':'isolate',transcribe:'transcribe'};
+        const jobs = {'remove-silences':'silences','isolate-voice':'isolate','split-stems':'split-stems',transcribe:'transcribe'};
         if (!jobs[kind]) return;
         const result = await runJob(jobs[kind], clip.asset_id);
         if (!result) return;
         const current = project.clips.find(item => item.id === clip.id);
+        if (kind === 'split-stems') {
+            for (const asset of Object.values(result.stems)) acceptAsset(asset, false);
+            tell('Voice and background assets are ready. Audition them before using them in a mix.');
+            return;
+        }
         if (kind === 'isolate-voice') {
             acceptAsset(result, false);
             tell('Voice asset added. Use Add to place it on the timeline.');

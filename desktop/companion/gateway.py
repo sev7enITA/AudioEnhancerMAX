@@ -426,6 +426,7 @@ class Gateway:
                         "id": file_id,
                         "device": source["device_name"],
                         "status": job["status"] if job else "imported",
+                        "intent": source.get("intent"),
                         "size_bytes": source["info"]["size_bytes"],
                         "filename": source["info"]["filename"],
                         "source_sha256": source["sha256"],
@@ -576,11 +577,15 @@ class Gateway:
                 "performance": "not measured",
                 "profiles": ["voice", "level"],
                 "revision_receipts": True,
+                "studio_handoff": True,
             }
         device = headers.get("X-Device-ID", "")
         if not DEVICE_ID.fullmatch(device):
             raise APIError(400, "Missing or invalid companion device identity")
         if method == "POST" and path == "/v1/files":
+            intent = headers.get("X-AEMAX-Intent", "")
+            if intent not in ("", "studio"):
+                raise APIError(400, "Unknown audio transfer intent")
             ext = headers.get("X-Audio-Extension", "").lower()
             if ext != "wav":
                 raise APIError(
@@ -636,11 +641,13 @@ class Gateway:
                         "device_name": device_name(headers),
                         "sha256": source_hash,
                         "shape": source_shape,
+                        "intent": intent,
                     }
                     self.total_bytes += len(body)
                 return {
                     "id": identifier,
                     "duration": result.get("duration_seconds"),
+                    "intent": intent,
                     "sha256": source_hash,
                 }
             finally:

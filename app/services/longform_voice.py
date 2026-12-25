@@ -54,7 +54,11 @@ def chapter_plan(request: BookRequest, voices: dict) -> list[dict]:
                 chapters.append({"title": title, "turns": lines})
             title, lines = heading[1][:120], []
             continue
-        tag = CAST_TAG.match(line)
+        if line.startswith((r"\# ", r"\## ", r"\[voice:")):
+            line = line[1:]
+            tag = None
+        else:
+            tag = CAST_TAG.match(line)
         voice = request.voice_id
         if tag:
             if tag[1] not in request.cast:

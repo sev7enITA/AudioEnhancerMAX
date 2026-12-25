@@ -1566,6 +1566,18 @@
                                         <summary>Clip actions</summary>
                                         <div class="studio-action-list">
                                             <button type="button" class="studio-button" data-studio-action="isolate-voice" hidden>Isolate voice</button>
+                                            <button type="button" class="studio-button" data-studio-action="split-stems">Extract voice and background</button>
+                                            <details id="studio-conversion" class="speech-tool">
+                                                <summary>Convert a voice with local RVC</summary>
+                                                <form id="studio-conversion-form" class="speech-tool-content">
+                                                    <label>Target voice <select name="model" required></select></label>
+                                                    <label>Second target for output blend <select name="second_model"></select></label>
+                                                    <label>Second target mix <input name="mix" type="number" min="0" max="100" value="50" step="1"> %</label>
+                                                    <label><input name="permission" type="checkbox" required> I have permission to use this recording and the target voices.</label>
+                                                    <button type="submit" class="studio-button" disabled>Convert selected source</button>
+                                                    <p id="studio-conversion-status" role="status"></p>
+                                                </form>
+                                            </details>
                                             <button type="button" class="studio-button" data-studio-action="remove-silences">Remove silences</button>
                                             <button type="button" class="studio-button" data-studio-action="align-beat">Align to beat</button>
                                             <button type="button" class="studio-button" data-studio-action="transcribe">Transcribe</button>
@@ -1656,8 +1668,10 @@
                                 </section>
                                 <section aria-labelledby="studio-video-delivery-heading">
                                     <h3 id="studio-video-delivery-heading">Video with alternate audio</h3>
-                                    <p class="studio-panel-description">Select an MP4 or MOV clip, render the current Studio mix as WAV, then add it as a selectable track using a local FFmpeg installation.</p>
+                                    <p class="studio-panel-description">Select an MP4 or MOV clip at the start of the timeline. Render a WAV for each language, then combine the saved renders using local FFmpeg.</p>
                                     <label>Language code <input id="studio-video-language" value="en" maxlength="3" required></label>
+                                    <div id="studio-video-additional"></div>
+                                    <button type="button" class="studio-button" id="studio-video-add-track">Add saved WAV</button>
                                     <button type="button" class="studio-button" id="studio-video-export">Prepare MP4</button>
                                     <a class="studio-button" id="studio-video-download" download hidden>Download MP4</a>
                                     <a class="studio-button" id="studio-video-report" download hidden>Video delivery report</a>
@@ -2659,7 +2673,7 @@ Start with a description. Refine styles, instruments and arrangement as needed."
                         <form id="narration-form">
                             <label class="speech-field">Book title <input name="title" required maxlength="100"></label>
                             <label class="speech-field">Manuscript <textarea name="script" rows="8" maxlength="160000" required placeholder="# Chapter 1"></textarea></label>
-                            <label class="speech-field">Import TXT or Markdown <input id="narration-import" type="file" accept=".txt,.md,text/plain"></label>
+                            <label class="speech-field">Import TXT, Markdown, EPUB or PDF <input id="narration-import" type="file" accept=".txt,.md,.epub,.pdf,text/plain,application/epub+zip,application/pdf"></label>
                             <label class="speech-field">Default narrator <select name="voice_id" id="narration-voice" required></select></label>
                             <label class="speech-field">Character casting <textarea name="cast" rows="2" placeholder="Name = voice ID"></textarea></label>
                             <label class="speech-field">Pronunciation replacements <textarea name="pronunciation" rows="2" maxlength="4000"></textarea></label>

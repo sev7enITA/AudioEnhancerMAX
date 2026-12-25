@@ -108,7 +108,7 @@ if DISTRIBUTION == "app-store":
 hiddenimports = []
 for package in ("uvicorn", "backports", "app", "desktop"):
     hiddenimports.extend(collect_submodules(package))
-hiddenimports.extend(["AppKit", "Cocoa", "Foundation", "WebKit", "objc", "Quartz"])
+hiddenimports.extend(["AppKit", "Cocoa", "Foundation", "WebKit", "objc", "Quartz", "Quartz.PDFKit"])
 if DISTRIBUTION == "direct":
     hiddenimports.append("Security")
 speaker_pilot = DISTRIBUTION == "direct" and os.getenv("AEMAX_STUDIO_SPEAKER_PILOT") == "1"

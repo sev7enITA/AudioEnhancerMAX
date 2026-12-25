@@ -180,6 +180,10 @@ def _write_state(state_path: Path, port: int) -> None:
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["--manuscript-pdf"]:
+        from app.services.manuscript_import import pdf_worker
+
+        return pdf_worker()
     if sys.argv[1:2] == ["--voice-production-mcp"]:
         from desktop.voice_production_mcp import main as serve_voice_production
 

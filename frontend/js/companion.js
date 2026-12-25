@@ -280,7 +280,8 @@
         for (const item of items) {
             const row = document.createElement('li');
             const description = document.createElement('p');
-            const parts = [item.device, transferStates[item.status] || item.status];
+            const parts = [item.device, item.intent === 'studio' && item.status === 'imported'
+                ? 'Ready for Studio' : transferStates[item.status] || item.status];
             if (item.revision) parts.push(`Revision ${item.revision.slice(0, 8)}`);
             if (item.message) parts.push(item.message);
             description.textContent = parts.join(' · ');

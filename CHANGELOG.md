@@ -2,6 +2,15 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
+## 4.3.1 / build 4.3.3 (Voice Production development preview)
+
+- Deliver up to eight alternate-language audio tracks in a single MP4. Match each saved WAV to the source recording and its timeline placement, preserve encoded source streams, and record a receipt for each language.
+- Preview editable manuscripts from EPUB reading sections and PDF pages with selectable text before rendering narration. Identify empty sections and keep the original document outside narration storage.
+- Extract time-aligned voice and background assets using the optional pinned UVR pack. Use the existing Studio mix and audition tools to review the estimated stems.
+- Convert isolated speech with the optional registered local RVC Project CLI. Blend two converted outputs at a chosen ratio and save the result as a new Studio asset.
+- Receive an explicitly marked Studio transfer from a supported paired iOS Companion. The Mac operator opens the verified recording from Connections.
+- Resume specifically authorized batch or narration jobs through local MCP. The default profile exposes read-only tools.
+
 ## 4.3.0 / build 4.3.2 (Voice Production development preview)
 
 ### Studio dubbing and delivery

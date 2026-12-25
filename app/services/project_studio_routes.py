@@ -25,7 +25,7 @@ from app.release import APP_VERSION
 from app.services import project_studio as studio
 from app.services import studio_approvals, studio_captions, studio_comparison, studio_signer_trust
 from app.services import studio_redaction, studio_delivery_policy, studio_credentials, content_credentials, studio_fcpxml
-from app.services import studio_caption_dubbing, studio_speakers, studio_video_delivery
+from app.services import studio_caption_dubbing, studio_speakers, studio_stems, studio_video_delivery, studio_voice_conversion
 from app.services import studio_audioseal, studio_handoff, studio_listening_package, studio_selection, studio_similarity, studio_timeline_values
 from app.services import audio_preview, dialogue, studio_dialogue, studio_dubbing, studio_effects
 from app.services.artifact_store import atomic_json
@@ -124,7 +124,7 @@ class WorkspaceSource(studio.StudioModel):
 
 class StudioJob(studio.StudioModel):
     revision: int = Field(ge=1)
-    kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate",
+    kind: Literal["preview", "render", "consolidate", "transcribe", "silences", "subtitles", "captions", "isolate", "split-stems", "voice-conversion",
                   "effect-comparison", "dubbing-comparison", "revision-comparison", "redacted-delivery",
                   "signed-studio-wav", "fcpxml-delivery", "audioseal-delivery", "reviewer-delivery", "video-delivery"]
     format: Literal["wav", "flac"] = "wav"
@@ -137,6 +137,7 @@ class StudioJob(studio.StudioModel):
     render_job_id: studio.IDENTITY | None = None
     reviewer_delivery: studio_handoff.ReviewerDelivery | None = None
     video_delivery: studio_video_delivery.VideoDelivery | None = None
+    voice_conversion: studio_voice_conversion.Conversion | None = None
 
 
 class SourceComparison(studio.StudioModel):
@@ -712,7 +713,7 @@ def export_captions(request: Request, project_id: studio.IDENTITY, fmt: studio_c
                              "Cache-Control": "no-store", "X-Subtitle-Timing-Downgraded": str(downgraded)})
 
 
-PERSISTED_JOBS = {"render", "dubbing-comparison", "video-delivery"}
+PERSISTED_JOBS = {"render", "dubbing-comparison", "video-delivery", "voice-conversion", "split-stems"}
 
 
 def _job_path(project_id: str, identity: str):
@@ -735,8 +736,32 @@ def job_info(project_id: str, identity: str) -> dict:
     return job
 
 
+def _wav_render(job: dict) -> bool:
+    result = job.get("result") or {}
+    return (job["kind"] == "render" and job["status"] == "complete" and result.get("extension") == "wav"
+            and bool(result.get("report_sha256")))
+
+
+@router.get("/projects/{project_id}/video-renders")
+def list_video_renders(request: Request, project_id: studio.IDENTITY):
+    require_local(request)
+    operation(studio.get_project, project_id)
+    paths = sorted(_job_path(project_id, "unused").parent.glob("*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
+    renders = []
+    for path in paths[:150]:
+        try:
+            job = job_info(project_id, path.stem)
+        except HTTPException as error:
+            if error.status_code != 404:
+                raise
+            continue
+        if _wav_render(job):
+            renders.append({"id": job["id"], "revision": job["revision"], "seconds": job["result"]["duration"]})
+    return {"renders": renders[:40]}
+
+
 def execute_job(identity: str, project: dict, body: StudioJob, original: dict | None = None,
-                source_render: dict | None = None):
+                source_render: dict | list[dict] | None = None):
     project_id = project["id"]
     root = studio.project_path(project_id) / "output"
 
@@ -845,6 +870,10 @@ def execute_job(identity: str, project: dict, body: StudioJob, original: dict | 
                            internal_report_url=f"{url}?report=true&detail=internal")
         elif body.kind == "silences":
             outcome = studio.detect_silences(project_id, body.asset_id, update)
+        elif body.kind == "voice-conversion":
+            outcome = studio_voice_conversion.convert_asset(project_id, body.asset_id, body.voice_conversion, update)
+        elif body.kind == "split-stems":
+            outcome = studio_stems.split_asset(project_id, body.asset_id, update)
         elif body.kind == "isolate":
             outcome = studio.isolate_voice(project_id, body.asset_id, update)
         elif body.kind == "subtitles":
@@ -884,11 +913,16 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
             raise HTTPException(422, "Select a completed Studio WAV render for this delivery.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
         source_render = job_info(project_id, body.render_job_id)
-        result = source_render.get("result") or {}
-        if (source_render["kind"] != "render" or source_render["status"] != "complete"
-                or source_render["revision"] != body.revision or result.get("extension") != "wav"
-                or not result.get("report_sha256")):
+        if not _wav_render(source_render) or source_render["revision"] != body.revision:
             raise HTTPException(409, "Render the current revision as WAV before preparing this delivery.")
+        if body.kind == "video-delivery":
+            identities = [body.render_job_id, *(item.render_job_id for item in body.video_delivery.additional_tracks)]
+            if len(set(identities)) != len(identities):
+                raise HTTPException(422, "Choose a distinct saved WAV for each language.")
+            additional = [job_info(project_id, identity) for identity in identities[1:]]
+            if any(not _wav_render(job) or job["revision"] > body.revision for job in additional):
+                raise HTTPException(409, "Choose completed Studio WAV renders from this project.")
+            source_render = [source_render, *additional]
     elif body.delivery_policy:
         if body.kind != "render":
             raise HTTPException(422, "The selected delivery policy only applies to an audio render.")
@@ -905,6 +939,10 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
         if body.reviewer_delivery is None or not body.reviewer_delivery.disclosure_reviewed:
             raise HTTPException(422, "Confirm that the intended recipient may receive the complete Studio package.")
         project = operation(studio_dialogue.current_project, project_id, body.revision)
+    elif body.kind == "voice-conversion":
+        if body.voice_conversion is None:
+            raise HTTPException(422, "Choose an authorized RVC target.")
+        project = operation(studio_dialogue.current_project, project_id, body.revision)
     elif body.kind == "dubbing-comparison":
         if body.dubbing is None:
             raise HTTPException(422, "Enter the localized dialogue for this scene.")
@@ -917,7 +955,7 @@ def start_job(request: Request, project_id: studio.IDENTITY, body: StudioJob):
             raise HTTPException(422, "Choose an original revision and a listening interval.")
         original = operation(studio.get_project, project_id, body.comparison.original_revision)
         operation(studio_comparison.frame_window, original, project, body.comparison)
-    if body.kind in {"transcribe", "silences", "subtitles", "captions", "isolate"}:
+    if body.kind in {"transcribe", "silences", "subtitles", "captions", "isolate", "split-stems", "voice-conversion"}:
         if body.asset_id is None:
             raise HTTPException(422, "Select a clip first.")
         operation(studio.read_asset, project_id, body.asset_id)

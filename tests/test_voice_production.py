@@ -178,3 +178,19 @@ def test_mux_preserves_picture_and_adds_selectable_audio(tmp_path):
     with av.open(str(source)) as src, av.open(str(output)) as dst:
         assert [bytes(packet) for packet in src.demux(video=0)] == [bytes(packet) for packet in dst.demux(video=0)]
         assert dst.streams.audio[1].metadata["language"] == "ita"
+    second = tmp_path / "other.wav"
+    marker = np.zeros(24000)
+    marker[10000:10008] = 0.25
+    sf.write(second, marker, 48000)
+    combined = tmp_path / "multilingual.mp4"
+    tracks = [(sound, studio_video_delivery.AudioLabel(language="fr", title="French review")),
+              (second, studio_video_delivery.AudioLabel(language="es", title="Spanish review"))]
+    multiple = studio_video_delivery.mux_tracks(source, tracks, combined, lambda _: None)
+    assert multiple["audio_tracks"] == 3 and multiple["alternate_languages"] == ["fra", "spa"]
+    assert multiple["verbatim_stream_packet_sha256"] == result["verbatim_stream_packet_sha256"]
+    with av.open(str(combined)) as dst:
+        assert [audio.metadata["handler_name"] for audio in list(dst.streams.audio)[1:]] == ["French review", "Spanish review"]
+    saved = sha256_file(combined)
+    with pytest.raises(ValueError, match="distinct language"):
+        studio_video_delivery.mux_tracks(source, [tracks[0], tracks[0]], combined, lambda _: None)
+    assert saved == sha256_file(combined)

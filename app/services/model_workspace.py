@@ -4,7 +4,7 @@ from importlib.util import find_spec
 import shutil
 
 from app.config import APP_STORE_MODE, BUNDLED_WHISPER_MODEL_DIR, DATA_DIR, bundled_whisper_model_available
-from app.services import expressive_setup, expressive_voice, studio_speaker_models
+from app.services import expressive_setup, expressive_voice, studio_speaker_models, studio_stems
 
 
 def inventory(verify: bool = False) -> dict:
@@ -38,6 +38,11 @@ def inventory(verify: bool = False) -> dict:
                  "state": "present" if expressive_voice.paola_model_dir() else "local model required",
                  "license": "Model and runtime notices apply", "source": "https://huggingface.co/" + expressive_voice.PAOLA_MODEL,
                  "runtime": "Apple Silicon, local Metal", "revision": expressive_voice.PAOLA_REVISION},
+                {"id": "studio-stems", "name": "UVR Source Separation", "use": "Voice and background stems from existing media",
+                 "state": "ready" if studio_stems.available(verify) else "local model required",
+                 "bytes": studio_stems.MODEL["bytes"], "license": "Third-party model terms apply",
+                 "source": studio_stems.MODEL_SOURCE, "runtime": "CPU, sherpa-onnx",
+                 "install_stems": not APP_STORE_MODE and find_spec("sherpa_onnx") is not None},
                 {"id": "speaker", "name": "Studio Speaker Analysis", "use": "Speaker turns and overlapping speech",
                  "state": "runtime present" if find_spec("sherpa_onnx") else "optional runtime required",
                  "license": "Terms vary by component", "runtime": "CPU, sherpa-onnx and ONNX Runtime",

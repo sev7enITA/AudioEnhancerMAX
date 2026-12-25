@@ -194,10 +194,31 @@
     el('narration-import').addEventListener('change', async event => {
         const file = event.currentTarget.files[0];
         if (!file) return;
-        if (file.size > 640000) { narrationStatus.textContent = 'Choose a manuscript up to 160,000 characters.'; return; }
-        const script = await file.text();
-        if (script.length > 160000) { narrationStatus.textContent = 'Choose a shorter manuscript.'; return; }
-        narration.elements.script.value = script;
+        try {
+            if (/\.(epub|pdf)$/i.test(file.name)) {
+                if (file.size > 16 * 1024 * 1024) throw new Error('Choose an EPUB or PDF up to 16 MB.');
+                const form = new FormData();
+                form.append('file', file);
+                narrationStatus.textContent = 'Extracting the text on this Mac…';
+                const response = await fetch(`${root}/narration/import`, {method:'POST', body:form});
+                const imported = await response.json();
+                if (!response.ok) throw new Error(imported.detail || 'Could not extract the manuscript.');
+                narration.elements.script.value = imported.script;
+                if (!narration.elements.title.value) narration.elements.title.value = imported.title;
+                const empty = imported.empty_sections;
+                narrationStatus.textContent = `Imported ${imported.sections} sections. Review the text and chapter breaks before rendering.`
+                    + (empty.length ? ` No selectable text in sections ${empty.join(', ')}.` : '');
+            } else {
+                if (file.size > 640000) throw new Error('Choose a manuscript up to 160,000 characters.');
+                const script = await file.text();
+                if (script.length > 160000) throw new Error('Choose a shorter manuscript.');
+                narration.elements.script.value = script;
+            }
+        } catch (error) {
+            narrationStatus.textContent = error.message;
+        } finally {
+            event.target.value = '';
+        }
     });
     narration.addEventListener('submit', event => {
         event.preventDefault();
@@ -250,6 +271,21 @@
                         files.append(row);
                     }
                     item.append(files);
+                }
+                if (pack.install_stems && pack.state !== 'ready') {
+                    const install = document.createElement('button');
+                    install.type = 'button';
+                    install.className = 'btn btn-secondary';
+                    install.textContent = 'Download separation model';
+                    install.addEventListener('click', () => {
+                        install.disabled = true;
+                        status.textContent = 'Downloading and verifying the pinned model…';
+                        void json('/models/stems/install', {}).then(() => showModels(true)).catch(error => {
+                            status.textContent = error.message;
+                            install.disabled = false;
+                        });
+                    });
+                    item.append(install);
                 }
                 list.append(item);
             }
