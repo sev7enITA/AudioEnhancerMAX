@@ -1,5 +1,10 @@
 # AudioEnhancerMAX iOS Companion 4.1.7 (18)
 
+## 4.3.1 / build 20 (Simulator QA)
+
+**Send to Mac Studio** sends the selected recording or edited revision to a compatible paired Mac. The Companion verifies the checksum and Studio intent returned by the Mac. Open the source in Studio from the Mac's **Connections** view.
+
+
 Native SwiftUI development build for iOS and iPadOS 17+. Installing it on a physical device requires development signing and provisioning.
 
 ## Current features
