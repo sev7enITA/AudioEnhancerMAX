@@ -17,6 +17,13 @@ AudioEnhancerMAX is a local-first audio workstation for Apple Silicon Mac, with 
 
 *Studio during playback in Mac beta 4.1.5, build 4.1.9.*
 
+## Voice Production 4.3.1 development preview
+
+- **Desktop Mac, build 4.3.3.** Export several dialogue languages in one MP4. Narrate an EPUB or a PDF with selectable text. Extract aligned voice and background assets locally. Resume explicitly authorized batch and narration jobs over MCP.
+- **Mobile Companion QA, iOS build 20 and Android build 27.** Send the source or edited WAV to Studio on a paired Mac and verify the checksum and transfer intent. Android restores the Music Brief presets.
+
+[Desktop and mobile feature guide, including Italian](https://www.fabriziodegni.com/AudioEnhancerMAX/whats-new-4-3-1.html) · [GitHub source preview](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.3.1-dev.1) · [Changelog](CHANGELOG.md#431-development-preview-2026-12-25)
+
 ## What's new in Mac 4.2.7 Stable
 
 - **Review in the timeline.** Edit cues and word timings alongside the tracks. Source-linked timings follow clip cuts. Persistent undo and redo let you revisit changes after reopening a project.

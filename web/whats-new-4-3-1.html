@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AudioEnhancerMAX 4.3.1 | Voice Production preview</title>
+  <meta name="description" content="AudioEnhancerMAX 4.3.1 development preview for Mac and mobile Companion. Multilingual MP4, document narration, offline stems, Studio handoff and scoped local automation.">
+  <link rel="canonical" href="https://www.fabriziodegni.com/AudioEnhancerMAX/whats-new-4-3-1.html">
+  <style>
+    :root{color-scheme:dark;--canvas:#0d1318;--panel:#172127;--stroke:#304149;--text:#eff4f5;--muted:#c0ccd1;--link:#9aeadb;--tag:#173d35}
+    *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--text);font:1rem/1.6 system-ui,sans-serif}
+    .wrap{width:min(72rem,calc(100% - 2.5rem));margin-inline:auto}a{color:var(--link);text-underline-offset:.2em}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+    nav{display:flex;flex-wrap:wrap;gap:.65rem 1.4rem;padding:1.15rem 0;border-bottom:1px solid var(--stroke)}
+    header{padding:clamp(2rem,7vw,5rem) 0 1.5rem;max-width:60rem}h1{font-size:clamp(2.4rem,7vw,5rem);line-height:1.04;letter-spacing:-.05em;margin:.55em 0 .23em}h2{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15;margin:1.4em 0 .45em}h3{margin:0 0 .45rem;font-size:1.24rem;line-height:1.25}p{margin:.5em 0 1em;color:var(--muted)}
+    .tag{display:inline-block;background:var(--tag);color:var(--link);padding:.25rem .65rem;border-radius:.35rem;font-size:.88rem;font-weight:650}.intro{font-size:clamp(1.12rem,2vw,1.35rem)}
+    .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.card{background:var(--panel);border:1px solid var(--stroke);border-radius:.7rem;padding:clamp(1rem,3vw,1.6rem)}
+    ul{padding-inline-start:1.2rem;margin:.5rem 0}li{margin:.65rem 0;color:var(--muted)}strong{color:var(--text)}.links{display:flex;flex-wrap:wrap;gap:.55rem 1.25rem}.rule{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--stroke)}
+    footer{margin-top:3rem;padding:1.8rem 0 2.3rem;border-top:1px solid var(--stroke);color:var(--muted)}
+    @media(max-width:44rem){.cols{grid-template-columns:1fr}.wrap{width:min(72rem,calc(100% - 2rem))}}
+  </style>
+</head>
+<body>
+  <nav class="wrap" aria-label="Release navigation"><a href="./">AudioEnhancerMAX</a><a href="download.html">Downloads</a><a href="companion.html">Companion</a><a href="#italiano" lang="it">Italiano</a></nav>
+  <main class="wrap" id="main">
+    <header>
+      <p class="tag">4.3.1 development preview</p>
+      <h1>Voice Production</h1>
+      <p class="intro">Deliver several languages in one video, turn a document into chaptered narration, and bring a recording from your phone into Mac Studio.</p>
+      <p>Mac 4.3.1 (build 4.3.3) was Developer ID signed and tested locally on Apple Silicon. The GitHub preview provides source and release notes. The Mac preview has not been notarized. Mobile builds are QA previews.</p>
+      <p class="links"><a href="https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.3.1-dev.1">Source and release notes on GitHub</a><a href="status.html#voice-production-431">Validation status</a></p>
+    </header>
+    <section aria-labelledby="desktop-title">
+      <h2 id="desktop-title">Desktop · macOS Apple Silicon</h2>
+      <div class="cols">
+        <article class="card"><h3>What you can do</h3><ul>
+          <li><strong>Dub and deliver.</strong> Cast voices by speaker and language, import paired SRT cues, reuse individual takes and compare versions. Deliver up to eight alternative-language tracks with the original audio in one MP4.</li>
+          <li><strong>Narrate documents.</strong> Review and edit text imported from TXT, Markdown, EPUB or unlocked PDFs with selectable text. Render by chapter and export a WAV bundle or chaptered M4B.</li>
+          <li><strong>Work with local voice and background.</strong> Extract separate voice and background assets using UVR. With a configured RVC Project runtime and authorized weights, convert isolated speech or mix two converted outputs.</li>
+          <li><strong>Resume work.</strong> Restart incomplete batches, monitor an approved folder and use local push-to-talk dictation. Transfer authorized voice profiles, revoke consent for future synthesis and resume supported model downloads.</li>
+        </ul></article>
+        <article class="card"><h3>What changed technically</h3><ul>
+          <li>FFmpeg copies original encoded streams. Each alternate WAV is checked against its source hash and timeline anchor. SQLite-backed Studio revisions and render receipts retain the provenance of each track.</li>
+          <li>EPUB follows the reading order. PDFKit extracts text in a separate local process. Whisper can check generated dubbing. Local Italian and English Voice Design and voice profiles depend on their respective model packs.</li>
+          <li>UVR runs locally with a pinned model and frame-aligned stems. The opt-in RVC adapter checks model hashes and runs with network isolation. The adapter and blend were verified with a QA substitute command. Real RVC inference still needs a compatible runtime and authorized weights.</li>
+          <li>Local MCP defaults to read-only. Write access can resume only the saved batch or narration jobs explicitly authorized at launch. MP4 and M4B require local FFmpeg.</li>
+        </ul></article>
+      </div>
+    </section>
+    <section aria-labelledby="mobile-title">
+      <h2 id="mobile-title">Mobile · iPhone and Android Companion</h2>
+      <div class="cols">
+        <article class="card"><h3>What you can do</h3><ul>
+          <li>Choose an original recording or an edited revision. Select <strong>Send to Mac Studio</strong>, then open the source in Studio from <strong>Connections</strong> on the paired Mac.</li>
+          <li>Use the phone for recording selection and local edits. Dubbing, document narration and stem extraction run in Mac Studio.</li>
+          <li>Android QA also restores the Music Brief presets and keeps the editor usable when the optional presets cannot load.</li>
+        </ul></article>
+        <article class="card"><h3>What changed technically</h3><ul>
+          <li>The phone checks that the paired Mac supports the handoff, transfers the selected WAV over pinned TLS and verifies both its SHA-256 and the Studio intent in the receipt. The Mac operator chooses when to open it.</li>
+          <li><strong>iOS 4.3.1 build 20</strong> passed a simulator transfer to a Mac QA backend. <strong>Android 4.3.1 build 27</strong> was debug-signed and the native client transfer passed against the same backend. These builds are for QA.</li>
+        </ul></article>
+      </div>
+      <p class="links"><a href="https://github.com/sev7enITA/AudioEnhancerMAX/tree/codex/voice-production-companion-handoff/ios-companion">iOS source</a><a href="https://github.com/sev7enITA/AudioEnhancerMAX/tree/codex/voice-production-android-handoff/android-worker">Android source</a><a href="companion.html#pairing">Pairing guide</a></p>
+    </section>
+    <section lang="it" id="italiano" class="rule" aria-labelledby="italiano-title">
+      <h2 id="italiano-title">Novità in italiano</h2>
+      <p>AudioEnhancerMAX 4.3.1 è un’anteprima di sviluppo. La build Mac 4.3.3 è firmata Developer ID e collaudata su Apple Silicon. GitHub pubblica il sorgente e le note. Le build Companion sono di collaudo.</p>
+      <div class="cols">
+        <article class="card"><h3>Desktop Mac</h3><ul>
+          <li><strong>Funzionali.</strong> Doppiaggio da Dialogue o sottotitoli rivisti con cast per speaker e lingua, riuso take e confronto A/B. Un MP4 può contenere fino a otto lingue aggiuntive, oltre all’audio originale. EPUB e PDF con testo selezionabile entrano nell’editor di narrazione. Disponibili anche separazione voce e ambiente, dettatura locale, cartelle sorvegliate, ripresa batch e trasferimento dei profili vocali con revoca del consenso per le sintesi future.</li>
+          <li><strong>Tecniche.</strong> FFmpeg copia i flussi originali. I WAV di doppiaggio sono associati all’impronta del video e alla posizione in timeline. EPUB segue l’ordine di lettura. PDFKit lavora in un processo locale. UVR usa un modello verificato. MCP consente di riprendere solo i job autorizzati.</li>
+          <li><strong>RVC.</strong> Il runtime locale opzionale converte il parlato e consente di mixare due conversioni. L’adattatore è stato provato con un eseguibile di collaudo. Per verificare l’inferenza reale servono un runtime compatibile e pesi vocali autorizzati.</li>
+        </ul></article>
+        <article class="card"><h3>Companion iPhone e Android</h3><ul>
+          <li><strong>Funzionali.</strong> Da <em>Send to Mac Studio</em> invii l’originale o la revisione editata. Sul Mac trovi il file pronto da aprire in <em>Connections</em>. Android ripristina anche i preset Music Brief.</li>
+          <li><strong>Tecniche.</strong> Il trasferimento usa TLS con certificato verificato e il telefono controlla SHA-256 e destinazione Studio nella ricevuta. iOS build 20 è stato provato su simulatore. Android build 27 è un APK con firma debug e il client nativo ha superato la prova sul Mac di test.</li>
+        </ul></article>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">AudioEnhancerMAX · <a href="download.html">Download channels</a> · <a href="support.html">Support</a></footer>
+</body>
+</html>

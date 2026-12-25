@@ -2,6 +2,15 @@
 
 All notable changes to AudioEnhancerMAX are documented here. [Latest public release](https://github.com/sev7enITA/AudioEnhancerMAX/releases/latest) · [Download channels](README.md#downloads)
 
+## 4.3.1 development preview (2026-12-25)
+
+- Mac 4.3.1, build 4.3.3. Add up to eight alternate audio tracks to one verified MP4, EPUB and PDF manuscript import, local UVR stem separation and opt-in resume tools for saved jobs over MCP.
+- Provide an optional local RVC adapter for isolated speech and mixing two conversion outputs. Verified with a QA substitute command. Real inference requires the local runtime and authorized model weights.
+- iOS Companion build 20 and Android Companion build 27 add a native, checksum-verified Studio handoff. Android restores the Music Brief presets. Both builds are QA previews.
+- The signed local Mac package passed the release smoke test and 396 automated tests with 33 additional subtests.
+
+[Release notes and source](https://github.com/sev7enITA/AudioEnhancerMAX/releases/tag/v4.3.1-dev.1) · [Desktop and mobile feature guide](https://www.fabriziodegni.com/AudioEnhancerMAX/whats-new-4-3-1.html)
+
 ## 4.2.6 development preview (2026-12-13)
 
 Development source preview for macOS. The QA artifact used version and build 4.2.6. Public stable distribution remains on hold. [Workflow and evidence](docs/studio-4-2-development.md).
